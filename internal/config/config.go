@@ -9,6 +9,7 @@ import (
 	"os"
 	"reflect"
 	"strings"
+	"time"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -16,11 +17,21 @@ import (
 const prefix = "CORALSPACE"
 
 type Config struct {
-	Serve Serve `yaml:"serve"`
+	Serve          Serve    `yaml:"serve"`
+	OIDC           OIDC     `yaml:"oidc"`
+	PlatformAdmins []string `yaml:"platform_admins"`
 }
 
 type Serve struct {
-	PublicURL URL `yaml:"public_url"`
+	PublicURL       URL           `yaml:"public_url"`
+	SessionLifetime time.Duration `yaml:"session_lifetime"`
+}
+
+type OIDC struct {
+	// Text, not a URL: it must equal the issuer in the provider's tokens to the letter.
+	Issuer      string `yaml:"issuer"`
+	InternalURL string `yaml:"internal_url"`
+	ClientID    string `yaml:"client_id"`
 }
 
 type URL struct {
@@ -40,7 +51,7 @@ func (u *URL) UnmarshalText(text []byte) error {
 }
 
 func Load(path string) (Config, error) {
-	var cfg Config
+	cfg := Config{Serve: Serve{SessionLifetime: 12 * time.Hour}}
 	file, err := os.ReadFile(path)
 	if err != nil {
 		return Config{}, fmt.Errorf("read configuration: %w", err)
@@ -51,10 +62,24 @@ func Load(path string) (Config, error) {
 	if err := override(reflect.ValueOf(&cfg).Elem(), prefix); err != nil {
 		return Config{}, err
 	}
-	if cfg.Serve.PublicURL.URL == nil {
-		return Config{}, errors.New("configuration: serve.public_url is not set")
+	if err := cfg.check(); err != nil {
+		return Config{}, fmt.Errorf("configuration: %w", err)
 	}
 	return cfg, nil
+}
+
+func (c Config) check() error {
+	switch {
+	case c.Serve.PublicURL.URL == nil:
+		return errors.New("serve.public_url is not set")
+	case c.Serve.SessionLifetime < time.Second:
+		return fmt.Errorf("serve.session_lifetime is %s: it must be at least 1s", c.Serve.SessionLifetime)
+	case c.OIDC.Issuer == "":
+		return errors.New("oidc.issuer is not set")
+	case c.OIDC.ClientID == "":
+		return errors.New("oidc.client_id is not set")
+	}
+	return nil
 }
 
 func override(v reflect.Value, name string) error {

@@ -23,6 +23,12 @@ check:
 sqlc:
     go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.32.0 generate
 
+# Generate the platform API's OpenAPI document, and the console's client in console/src/api from it
+openapi:
+    go run ./cmd/coralspace openapi website/openapi.json
+    bun install --cwd scripts/api-client --frozen-lockfile
+    bun run --cwd scripts/api-client generate
+
 # Delete the platform's database and start again with an empty one
 [working-directory: 'deploy/compose']
 db-reset:

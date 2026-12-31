@@ -51,7 +51,7 @@
     <text class="s" x="40" y="136">Outside</text>
 
     <rect class="box" x="40" y="150" width="240" height="56" rx="8"/>
-    <text class="h3" x="56" y="174">People</text>
+    <text class="h3" x="56" y="174">Users</text>
     <text class="s" x="56" y="194">the console, in a browser</text>
 
     <rect class="box" x="40" y="222" width="240" height="56" rx="8"/>
@@ -97,7 +97,7 @@
     <line class="div" x1="370" y1="362" x2="770" y2="362"/>
     <text class="h3" x="370" y="388">The only container with keys</text>
     <text class="s" x="370" y="410">token signing key · database password · storage root key</text>
-    <text class="s" x="370" y="426">key that encrypts stored secrets</text>
+    <text class="s" x="370" y="426">key that encrypts stored secrets · OIDC client secret</text>
     <text class="s" x="370" y="448">Reaches storage outside directly, on edge, for table</text>
     <text class="s" x="370" y="465">metadata and short-lived keys (STS)</text>
 

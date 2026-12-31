@@ -4,3 +4,17 @@
 serve:
   # Where browsers and outside clients reach Coralspace.
   public_url: http://127.0.0.1:8080
+  # How long a user stays signed in.
+  session_lifetime: 12h
+
+# The OpenID Connect provider that signs users in: docs/sign-in.md. While the example with Keycloak is on, it sets
+# these keys and platform_admins instead.
+oidc:
+  # As in the provider's tokens, to the letter. Browsers must reach it.
+  issuer:
+  # Where serve reaches the provider, if not at the issuer's address.
+  internal_url:
+  client_id:
+
+# Emails of the users who create projects and name their owners. The role reaches no data.
+platform_admins: []

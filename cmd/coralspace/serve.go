@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/moez-rd/coralspace/console"
+	"github.com/moez-rd/coralspace/internal/access"
 	"github.com/moez-rd/coralspace/internal/api"
 	"github.com/moez-rd/coralspace/internal/config"
 	"github.com/moez-rd/coralspace/internal/db"
@@ -57,6 +58,10 @@ func runServe(ctx context.Context, configPath string) error {
 	if err != nil {
 		return err
 	}
+	oidcClientSecret, err := config.Secret("CORALSPACE_OIDC_CLIENT_SECRET")
+	if err != nil {
+		return err
+	}
 	consoleFiles, err := fs.Sub(console.Dist, "dist")
 	if err != nil {
 		return err
@@ -73,7 +78,13 @@ func runServe(ctx context.Context, configPath string) error {
 		return fmt.Errorf("open the public listener: %w", err)
 	}
 	slog.Info("serve is ready", "address", listener.Addr().String(), "public_url", cfg.Serve.PublicURL.String())
-	return answer(ctx, listener, api.Public(database, consoleFiles))
+	users := access.New(database, access.Provider{
+		Issuer:       cfg.OIDC.Issuer,
+		InternalURL:  cfg.OIDC.InternalURL,
+		ClientID:     cfg.OIDC.ClientID,
+		ClientSecret: oidcClientSecret,
+	}, cfg.Serve.SessionLifetime)
+	return answer(ctx, listener, api.Public(database, users, cfg.Serve.PublicURL.URL, consoleFiles))
 }
 
 func answer(ctx context.Context, listener net.Listener, handler http.Handler) error {

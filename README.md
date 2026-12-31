@@ -16,7 +16,7 @@ application. Default tools are included, so it works from the start.
 - **Built-in engine.** DuckDB, and other engines by choice.
 - **Integrations through a protocol.** Each tool that can be connected gets a guide in the docs.
 
-**Status:** design stage. The platform starts and shows an empty console; there is no sign-in and no release yet.
+**Status:** design stage. Users can sign in to the console, which is still empty. There is no release yet.
 
 ## Run
 
@@ -28,17 +28,15 @@ cp .env.example .env
 docker compose up --build
 ```
 
-The console is at <http://127.0.0.1:8080>. Settings are in `deploy/compose/coralspace.yaml` and `.env`.
+Open <http://127.0.0.1:8080> and sign in as `alice`, password `alice`.
 
-## Develop
+## Docs
 
-Needs Go, Bun, [just](https://just.systems), golangci-lint 2.16 or newer, and Docker. No C compiler. `just --list`
-shows every recipe.
-
-- `go test ./...` works without Docker and skips the tests that need PostgreSQL. `just test` runs them too.
-- After a change of `internal/db/schema.sql` or `internal/db/queries/`, run `just sqlc`. `serve` then refuses the
-  database it made before; `just db-reset` deletes that database and starts with an empty one.
-- `just console dev` serves the console with live reload and passes `/api` on to `serve`.
+- [Introduction](docs/index.md)
+- [Run](docs/run.md)
+- [Sign-in](docs/sign-in.md)
+- [Develop](docs/develop.md)
+- [Integrations](docs/integrations/index.md)
 
 ## License
 

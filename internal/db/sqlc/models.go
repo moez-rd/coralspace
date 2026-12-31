@@ -4,6 +4,29 @@
 
 package sqlc
 
+import (
+	"github.com/jackc/pgx/v5/pgtype"
+	"uuid"
+)
+
 type CoralspaceSchema struct {
 	Hash string
+}
+
+type Session struct {
+	TokenHash []byte
+	UserID    uuid.UUID
+	IDToken   string
+	CreatedAt pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
+}
+
+type User struct {
+	ID          uuid.UUID
+	Issuer      string
+	Subject     string
+	Email       string
+	Name        string
+	FirstSignIn pgtype.Timestamptz
+	LastSignIn  pgtype.Timestamptz
 }

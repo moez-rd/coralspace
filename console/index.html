@@ -6,6 +6,10 @@
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <title>Coralspace</title>
+    <script>
+      const theme = localStorage.getItem("coralspace:theme");
+      if (theme === "light" || theme === "dark") document.documentElement.classList.add(theme);
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -26,6 +26,7 @@
     "@fontsource/ibm-plex-sans": "^6.0.1",
     "@keyline-icons/react": "^4.1.0",
     "@lezer/highlight": "^1.2.5",
+    "@tanstack/react-query": "^5.109.0",
     "@tanstack/react-router": "^1.172.1",
     "clsx": "^2.1.1",
     "react": "^19.3.1",

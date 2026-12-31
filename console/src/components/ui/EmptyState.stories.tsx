@@ -22,7 +22,7 @@ export const WithAction = meta.story({
   },
 });
 
-/** For people who cannot create: a sentence saying who can, in place of the action. */
+/** For users who cannot create: a sentence saying who can, in place of the action. */
 export const NoPermission = meta.story({
   args: { children: "The project owners add them." },
 });

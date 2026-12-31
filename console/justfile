@@ -1,6 +1,6 @@
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 
-# Vite dev server; `/api` goes to serve on :8080
+# Vite dev server; `/api` and `/auth` go to serve on :8080
 dev:
     bun run dev
 

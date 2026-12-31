@@ -4,34 +4,25 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"testing"
 	"testing/fstest"
 
-	"github.com/moez-rd/coralspace/internal/api"
 	"github.com/moez-rd/coralspace/internal/db"
-	"github.com/moez-rd/coralspace/internal/db/dbtest"
 )
 
-const page = "<!doctype html><title>Coralspace</title>"
+const consolePage = "<!doctype html><title>Coralspace</title>"
 
 var builtConsole = fstest.MapFS{
-	"index.html":           {Data: []byte(page)},
+	"index.html":           {Data: []byte(consolePage)},
 	"icon.svg":             {Data: []byte("<svg/>")},
 	"assets/index-1a2b.js": {Data: []byte("start()")},
 }
 
 func serve(t *testing.T, console fs.FS) (url string, database *db.DB) {
 	t.Helper()
-	database, err := db.Open(t.Context(), dbtest.New(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(database.Close)
-	server := httptest.NewServer(api.Public(database, console))
-	t.Cleanup(server.Close)
-	return server.URL, database
+	started := start(t, settings{console: console})
+	return started.url, started.database
 }
 
 type answer struct {
@@ -46,7 +37,13 @@ func request(t *testing.T, method, url string) answer {
 	if err != nil {
 		t.Fatal(err)
 	}
-	res, err := http.DefaultClient.Do(req)
+	got, _ := do(t, http.DefaultClient, req)
+	return got
+}
+
+func do(t *testing.T, client *http.Client, req *http.Request) (got answer, at string) {
+	t.Helper()
+	res, err := client.Do(req)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +52,7 @@ func request(t *testing.T, method, url string) answer {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return answer{res.StatusCode, res.Header, string(body)}
+	return answer{res.StatusCode, res.Header, string(body)}, res.Request.URL.String()
 }
 
 func TestConsole(t *testing.T) {
@@ -66,9 +63,9 @@ func TestConsole(t *testing.T) {
 		body, contentType string
 		cache             string
 	}{
-		"the root is the page":             {"GET", "/", 200, page, "text/html", "no-cache"},
-		"a route of the app is the page":   {"GET", "/alpha/catalogs/lake", 200, page, "text/html", "no-cache"},
-		"a folder is not listed":           {"GET", "/assets", 200, page, "text/html", "no-cache"},
+		"the root is the page":             {"GET", "/", 200, consolePage, "text/html", "no-cache"},
+		"a route of the app is the page":   {"GET", "/alpha/catalogs/lake", 200, consolePage, "text/html", "no-cache"},
+		"a folder is not listed":           {"GET", "/assets", 200, consolePage, "text/html", "no-cache"},
 		"a file is itself":                 {"GET", "/icon.svg", 200, "<svg/>", "image/svg+xml", "no-cache"},
 		"an asset is kept by the browser":  {"GET", "/assets/index-1a2b.js", 200, "start()", "text/javascript", "public, max-age=31536000, immutable"},
 		"an asset that is gone is 404":     {"GET", "/assets/index-old.js", 404, "404 page not found\n", "text/plain", ""},

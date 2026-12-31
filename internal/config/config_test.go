@@ -3,8 +3,10 @@ package config_test
 import (
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/moez-rd/coralspace/internal/config"
 )
@@ -18,18 +20,63 @@ func write(t *testing.T, name, text string) string {
 	return path
 }
 
+const oidc = "oidc: {issuer: https://id.example.test, client_id: lake}\n"
+
 func TestFileSetsKeys(t *testing.T) {
-	cfg, err := config.Load(write(t, "coralspace.yaml", "serve:\n  public_url: https://lake.example.test\n"))
+	cfg, err := config.Load(write(t, "coralspace.yaml", `
+serve:
+  public_url: https://lake.example.test
+  session_lifetime: 30m
+oidc:
+  issuer: https://id.example.test/realms/lake
+  internal_url: http://keycloak:8080/realms/lake
+  client_id: lake
+platform_admins: [ana@example.test]
+`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := cfg.Serve.PublicURL.String(); got != "https://lake.example.test" {
 		t.Errorf("public URL = %q", got)
 	}
+	if got := cfg.Serve.SessionLifetime; got != 30*time.Minute {
+		t.Errorf("session lifetime = %s", got)
+	}
+	if want := (config.OIDC{
+		Issuer:      "https://id.example.test/realms/lake",
+		InternalURL: "http://keycloak:8080/realms/lake",
+		ClientID:    "lake",
+	}); cfg.OIDC != want {
+		t.Errorf("oidc = %+v, want %+v", cfg.OIDC, want)
+	}
+	if !slices.Equal(cfg.PlatformAdmins, []string{"ana@example.test"}) {
+		t.Errorf("platform admins = %q", cfg.PlatformAdmins)
+	}
+}
+
+func TestSessionsLastTwelveHoursUnlessSet(t *testing.T) {
+	cfg, err := config.Load(write(t, "coralspace.yaml", "serve: {public_url: https://lake.example.test}\n"+oidc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cfg.Serve.SessionLifetime; got != 12*time.Hour {
+		t.Errorf("session lifetime = %s", got)
+	}
+}
+
+func TestEnvironmentVariableSetsAList(t *testing.T) {
+	t.Setenv("CORALSPACE_PLATFORM_ADMINS", "[ana@example.test, budi@example.test]")
+	cfg, err := config.Load(write(t, "coralspace.yaml", "serve: {public_url: https://lake.example.test}\n"+oidc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(cfg.PlatformAdmins, []string{"ana@example.test", "budi@example.test"}) {
+		t.Errorf("platform admins = %q", cfg.PlatformAdmins)
+	}
 }
 
 func TestEnvironmentVariableOverridesKey(t *testing.T) {
-	path := write(t, "coralspace.yaml", "serve:\n  public_url: https://file.example.test\n")
+	path := write(t, "coralspace.yaml", "serve:\n  public_url: https://file.example.test\n"+oidc)
 	for name, test := range map[string]struct{ variable, value, want string }{
 		"one key":      {"CORALSPACE_SERVE_PUBLIC_URL", "https://env.example.test", "https://env.example.test"},
 		"a whole part": {"CORALSPACE_SERVE", "{public_url: https://env.example.test}", "https://env.example.test"},
@@ -50,17 +97,22 @@ func TestEnvironmentVariableOverridesKey(t *testing.T) {
 
 func TestEnvironmentVariableSetsKeyTheFileLeavesOut(t *testing.T) {
 	t.Setenv("CORALSPACE_SERVE_PUBLIC_URL", "https://env.example.test")
-	if _, err := config.Load(write(t, "coralspace.yaml", "")); err != nil {
+	if _, err := config.Load(write(t, "coralspace.yaml", oidc)); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestWrongConfigurationIsRefusedNamingItsCause(t *testing.T) {
-	const valid = "serve: {public_url: https://lake.example.test}\n"
+	const serve = "serve: {public_url: https://lake.example.test}\n"
+	const valid = serve + oidc
 	for name, test := range map[string]struct{ file, variable, want string }{
 		"unknown key":      {file: valid + "sevre: {}\n", want: "sevre"},
 		"secret in file":   {file: valid + "database_url: postgres://db\n", want: "database_url"},
-		"missing key":      {file: "serve: {}\n", want: "serve.public_url"},
+		"client secret":    {file: serve + "oidc: {client_secret: hunter2}\n", want: "client_secret"},
+		"no public URL":    {file: "serve: {}\n" + oidc, want: "serve.public_url"},
+		"no issuer":        {file: serve + "oidc: {client_id: lake}\n", want: "oidc.issuer"},
+		"no client id":     {file: serve + "oidc: {issuer: https://id.example.test}\n", want: "oidc.client_id"},
+		"no lifetime":      {file: "serve: {public_url: https://lake.example.test, session_lifetime: 0s}\n" + oidc, want: "serve.session_lifetime"},
 		"relative URL":     {file: "serve: {public_url: lake.example.test}\n", want: "lake.example.test"},
 		"wrong variable":   {file: valid, variable: "ftp://lake.example.test", want: "CORALSPACE_SERVE_PUBLIC_URL"},
 		"not YAML at all":  {file: "serve: [", want: "coralspace.yaml"},

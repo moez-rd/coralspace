@@ -6,7 +6,7 @@ const SIZES = {
   md: "size-7 text-xs",
 } as const;
 
-/** A person's picture from the IdP, falling back to their initial when absent or broken. */
+/** A user's picture from the IdP, falling back to their initial when absent or broken. */
 export function Avatar({
   name,
   picture,

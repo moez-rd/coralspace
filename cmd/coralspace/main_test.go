@@ -37,7 +37,7 @@ func TestHealthExitsZeroOnlyOn200(t *testing.T) {
 }
 
 func TestWrongUseExitsTwo(t *testing.T) {
-	for _, args := range [][]string{{}, {"unknown"}, {"health"}, {"serve", "extra"}, {"serve", "-unknown"}} {
+	for _, args := range [][]string{{}, {"unknown"}, {"health"}, {"serve", "extra"}, {"serve", "-unknown"}, {"openapi"}} {
 		if got := run(args, t.Output()); got != 2 {
 			t.Errorf("coralspace %v = %d, want 2", args, got)
 		}

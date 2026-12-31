@@ -29,6 +29,11 @@ jobs:
         with:
           version: v2.16.0
       - run: just test
+      - name: The OpenAPI document and the console's client are up to date
+        run: |
+          just openapi
+          git add --intent-to-add .
+          git diff --exit-code
 
   console:
     name: Console
@@ -57,6 +62,8 @@ jobs:
           cp .env.example .env
           docker compose up --no-build --detach --wait
           curl --fail --silent --show-error http://127.0.0.1:8080/ | grep Coralspace
+          curl --fail --silent --show-error --output /dev/null --write-out '%{redirect_url}\n' \
+            http://127.0.0.1:8080/auth/login | grep http://127.0.0.1:8180/realms/coralspace/
         working-directory: deploy/compose
       - name: Logs
         if: failure()

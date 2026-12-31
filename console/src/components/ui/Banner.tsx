@@ -7,7 +7,7 @@ import { cn } from "#/lib/cn";
 /**
  * A message about the page, in context: a tinted box with the tone's icon, an optional bold
  * title, and the message in `text`. With `onDismiss` it has a close button. Give `role="alert"`
- * to a failure the person just caused, `role="status"` to one that appears on its own.
+ * to a failure the user just caused, `role="status"` to one that appears on its own.
  */
 export function Banner({
   tone,

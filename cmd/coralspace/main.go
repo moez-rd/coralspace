@@ -10,6 +10,7 @@ const usage = `usage: coralspace <command>
 
   serve [-config <file>]   run the control plane and the console
   health <url>             exit 0 if the URL answers 200
+  openapi <file>           write the OpenAPI document of the platform API
 `
 
 func main() {
@@ -26,6 +27,8 @@ func run(args []string, stderr io.Writer) int {
 		return serve(args[1:], stderr)
 	case "health":
 		return health(args[1:], stderr)
+	case "openapi":
+		return openapi(args[1:], stderr)
 	default:
 		_, _ = fmt.Fprintf(stderr, "coralspace: unknown command %q\n%s", args[0], usage)
 		return 2
