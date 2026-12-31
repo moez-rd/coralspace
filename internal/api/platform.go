@@ -49,6 +49,7 @@ func platformAPI(mux *http.ServeMux, users *access.Access, projects *project.Pro
 	}, getMe(projects))
 	platformRoutes(api, projects)
 	projectRoutes(api, projects)
+	memberRoutes(api, projects)
 	return api
 }
 

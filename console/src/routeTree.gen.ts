@@ -17,6 +17,8 @@ import { Route as AppPProjectRouteImport } from './routes/_app/p/$project'
 import { Route as AppPlatformProjectsRouteImport } from './routes/_app/platform/projects'
 import { Route as AppPProjectIndexRouteImport } from './routes/_app/p/$project/index'
 import { Route as AppPProjectSettingsRouteImport } from './routes/_app/p/$project/settings'
+import { Route as AppPProjectAccessIndexRouteImport } from './routes/_app/p/$project/access/index'
+import { Route as AppPProjectAccessMembersRouteImport } from './routes/_app/p/$project/access/members'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -57,6 +59,17 @@ const AppPProjectSettingsRoute = AppPProjectSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppPProjectRoute,
 } as any)
+const AppPProjectAccessIndexRoute = AppPProjectAccessIndexRouteImport.update({
+  id: '/access/',
+  path: '/access/',
+  getParentRoute: () => AppPProjectRoute,
+} as any)
+const AppPProjectAccessMembersRoute =
+  AppPProjectAccessMembersRouteImport.update({
+    id: '/access/members',
+    path: '/access/members',
+    getParentRoute: () => AppPProjectRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -66,6 +79,8 @@ export interface FileRoutesByFullPath {
   '/platform/projects': typeof AppPlatformProjectsRoute
   '/p/$project/settings': typeof AppPProjectSettingsRoute
   '/p/$project/': typeof AppPProjectIndexRoute
+  '/p/$project/access/members': typeof AppPProjectAccessMembersRoute
+  '/p/$project/access/': typeof AppPProjectAccessIndexRoute
 }
 export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
@@ -74,6 +89,8 @@ export interface FileRoutesByTo {
   '/platform/projects': typeof AppPlatformProjectsRoute
   '/p/$project/settings': typeof AppPProjectSettingsRoute
   '/p/$project': typeof AppPProjectIndexRoute
+  '/p/$project/access/members': typeof AppPProjectAccessMembersRoute
+  '/p/$project/access': typeof AppPProjectAccessIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -85,6 +102,8 @@ export interface FileRoutesById {
   '/_app/platform/projects': typeof AppPlatformProjectsRoute
   '/_app/p/$project/settings': typeof AppPProjectSettingsRoute
   '/_app/p/$project/': typeof AppPProjectIndexRoute
+  '/_app/p/$project/access/members': typeof AppPProjectAccessMembersRoute
+  '/_app/p/$project/access/': typeof AppPProjectAccessIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -96,6 +115,8 @@ export interface FileRouteTypes {
     | '/platform/projects'
     | '/p/$project/settings'
     | '/p/$project/'
+    | '/p/$project/access/members'
+    | '/p/$project/access/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/sign-in'
@@ -104,6 +125,8 @@ export interface FileRouteTypes {
     | '/platform/projects'
     | '/p/$project/settings'
     | '/p/$project'
+    | '/p/$project/access/members'
+    | '/p/$project/access'
   id:
     | '__root__'
     | '/_app'
@@ -114,6 +137,8 @@ export interface FileRouteTypes {
     | '/_app/platform/projects'
     | '/_app/p/$project/settings'
     | '/_app/p/$project/'
+    | '/_app/p/$project/access/members'
+    | '/_app/p/$project/access/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -179,17 +204,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPProjectSettingsRouteImport
       parentRoute: typeof AppPProjectRoute
     }
+    '/_app/p/$project/access/': {
+      id: '/_app/p/$project/access/'
+      path: '/access'
+      fullPath: '/p/$project/access/'
+      preLoaderRoute: typeof AppPProjectAccessIndexRouteImport
+      parentRoute: typeof AppPProjectRoute
+    }
+    '/_app/p/$project/access/members': {
+      id: '/_app/p/$project/access/members'
+      path: '/access/members'
+      fullPath: '/p/$project/access/members'
+      preLoaderRoute: typeof AppPProjectAccessMembersRouteImport
+      parentRoute: typeof AppPProjectRoute
+    }
   }
 }
 
 interface AppPProjectRouteChildren {
   AppPProjectSettingsRoute: typeof AppPProjectSettingsRoute
   AppPProjectIndexRoute: typeof AppPProjectIndexRoute
+  AppPProjectAccessMembersRoute: typeof AppPProjectAccessMembersRoute
+  AppPProjectAccessIndexRoute: typeof AppPProjectAccessIndexRoute
 }
 
 const AppPProjectRouteChildren: AppPProjectRouteChildren = {
   AppPProjectSettingsRoute: AppPProjectSettingsRoute,
   AppPProjectIndexRoute: AppPProjectIndexRoute,
+  AppPProjectAccessMembersRoute: AppPProjectAccessMembersRoute,
+  AppPProjectAccessIndexRoute: AppPProjectAccessIndexRoute,
 }
 
 const AppPProjectRouteWithChildren = AppPProjectRoute._addFileChildren(

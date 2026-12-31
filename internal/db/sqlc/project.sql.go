@@ -167,6 +167,16 @@ func (q *Queries) ListProjectsOfUser(ctx context.Context, userID uuid.UUID) ([]L
 	return items, nil
 }
 
+const lockMembers = `-- name: LockMembers :exec
+SELECT 1 FROM projects WHERE name = $1 FOR NO KEY UPDATE
+`
+
+// Changes of one project's members wait for each other until the transaction ends.
+func (q *Queries) LockMembers(ctx context.Context, name string) error {
+	_, err := q.db.Exec(ctx, lockMembers, name)
+	return err
+}
+
 const setDisplayName = `-- name: SetDisplayName :exec
 UPDATE projects SET display_name = $2 WHERE id = $1
 `

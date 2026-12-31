@@ -15,7 +15,13 @@ interface Page {
 
 const PAGES: { group?: string; pages: Page[] }[] = [
   { pages: [{ label: "Overview", icon: "overview", to: "/p/$project" }] },
-  { group: "Setup", pages: [{ label: "Settings", icon: "settings", to: "/p/$project/settings", owners: true }] },
+  {
+    group: "Setup",
+    pages: [
+      { label: "Access", icon: "access", to: "/p/$project/access" },
+      { label: "Settings", icon: "settings", to: "/p/$project/settings", owners: true },
+    ],
+  },
 ];
 
 export function Sidebar() {

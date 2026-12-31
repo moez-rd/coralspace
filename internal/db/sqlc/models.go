@@ -18,6 +18,7 @@ type Member struct {
 	ProjectID uuid.UUID
 	UserID    uuid.UUID
 	Role      string
+	AddedAt   time.Time
 }
 
 type Project struct {

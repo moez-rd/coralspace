@@ -7,9 +7,65 @@ package sqlc
 
 import (
 	"context"
+	"time"
 
 	"uuid"
 )
+
+const addMember = `-- name: AddMember :one
+INSERT INTO members (project_id, user_id, role)
+VALUES ($1, $2, $3)
+ON CONFLICT (project_id, user_id) DO NOTHING
+RETURNING added_at
+`
+
+type AddMemberParams struct {
+	ProjectID uuid.UUID
+	UserID    uuid.UUID
+	Role      string
+}
+
+func (q *Queries) AddMember(ctx context.Context, arg AddMemberParams) (time.Time, error) {
+	row := q.db.QueryRow(ctx, addMember, arg.ProjectID, arg.UserID, arg.Role)
+	var added_at time.Time
+	err := row.Scan(&added_at)
+	return added_at, err
+}
+
+const changeRole = `-- name: ChangeRole :one
+UPDATE members m
+SET role = $3
+FROM users u
+WHERE m.project_id = $1 AND m.user_id = $2 AND u.id = m.user_id
+RETURNING u.id, u.email, u.name, m.role, m.added_at
+`
+
+type ChangeRoleParams struct {
+	ProjectID uuid.UUID
+	UserID    uuid.UUID
+	Role      string
+}
+
+type ChangeRoleRow struct {
+	ID      uuid.UUID
+	Email   string
+	Name    string
+	Role    string
+	AddedAt time.Time
+}
+
+func (q *Queries) ChangeRole(ctx context.Context, arg ChangeRoleParams) (ChangeRoleRow, error) {
+	row := q.db.QueryRow(ctx, changeRole, arg.ProjectID, arg.UserID, arg.Role)
+	var i ChangeRoleRow
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.Role,
+		&i.AddedAt,
+	)
+	return i, err
+}
 
 const createSession = `-- name: CreateSession :exec
 INSERT INTO sessions (token_hash, user_id, id_token, expires_at)
@@ -90,6 +146,59 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEm
 	return i, err
 }
 
+const hasOwner = `-- name: HasOwner :one
+SELECT EXISTS (SELECT 1 FROM members WHERE project_id = $1 AND role = 'owner')
+`
+
+func (q *Queries) HasOwner(ctx context.Context, projectID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, hasOwner, projectID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const listMembers = `-- name: ListMembers :many
+SELECT u.id, u.email, u.name, m.role, m.added_at
+FROM members m
+JOIN users u ON u.id = m.user_id
+WHERE m.project_id = $1
+ORDER BY lower(u.name), u.email
+`
+
+type ListMembersRow struct {
+	ID      uuid.UUID
+	Email   string
+	Name    string
+	Role    string
+	AddedAt time.Time
+}
+
+func (q *Queries) ListMembers(ctx context.Context, projectID uuid.UUID) ([]ListMembersRow, error) {
+	rows, err := q.db.Query(ctx, listMembers, projectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListMembersRow
+	for rows.Next() {
+		var i ListMembersRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.Name,
+			&i.Role,
+			&i.AddedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOwners = `-- name: ListOwners :many
 SELECT m.project_id, u.id, u.email, u.name
 FROM members m
@@ -143,6 +252,23 @@ type MakeOwnerParams struct {
 
 func (q *Queries) MakeOwner(ctx context.Context, arg MakeOwnerParams) (int64, error) {
 	result, err := q.db.Exec(ctx, makeOwner, arg.ProjectID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const removeMember = `-- name: RemoveMember :execrows
+DELETE FROM members WHERE project_id = $1 AND user_id = $2
+`
+
+type RemoveMemberParams struct {
+	ProjectID uuid.UUID
+	UserID    uuid.UUID
+}
+
+func (q *Queries) RemoveMember(ctx context.Context, arg RemoveMemberParams) (int64, error) {
+	result, err := q.db.Exec(ctx, removeMember, arg.ProjectID, arg.UserID)
 	if err != nil {
 		return 0, err
 	}

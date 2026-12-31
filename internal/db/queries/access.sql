@@ -35,3 +35,29 @@ FROM members m
 JOIN users u ON u.id = m.user_id
 WHERE m.role = 'owner'
 ORDER BY lower(u.name), u.email;
+
+-- name: ListMembers :many
+SELECT u.id, u.email, u.name, m.role, m.added_at
+FROM members m
+JOIN users u ON u.id = m.user_id
+WHERE m.project_id = $1
+ORDER BY lower(u.name), u.email;
+
+-- name: AddMember :one
+INSERT INTO members (project_id, user_id, role)
+VALUES ($1, $2, $3)
+ON CONFLICT (project_id, user_id) DO NOTHING
+RETURNING added_at;
+
+-- name: ChangeRole :one
+UPDATE members m
+SET role = $3
+FROM users u
+WHERE m.project_id = $1 AND m.user_id = $2 AND u.id = m.user_id
+RETURNING u.id, u.email, u.name, m.role, m.added_at;
+
+-- name: RemoveMember :execrows
+DELETE FROM members WHERE project_id = $1 AND user_id = $2;
+
+-- name: HasOwner :one
+SELECT EXISTS (SELECT 1 FROM members WHERE project_id = $1 AND role = 'owner');

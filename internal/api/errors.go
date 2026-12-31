@@ -30,7 +30,18 @@ var refusals = []struct {
 	{project.ErrDisplayNameTaken, http.StatusConflict, "displayName"},
 	{access.ErrUnknownEmail, http.StatusUnprocessableEntity, "ownerEmail"},
 	{access.ErrAlreadyOwner, http.StatusConflict, "ownerEmail"},
+	{access.ErrAlreadyMember, http.StatusConflict, "email"},
+	{access.ErrNotMember, http.StatusNotFound, ""},
+	{access.ErrLastOwner, http.StatusConflict, ""},
 }
+
+// For an operation whose body has another name for the field than refusals.
+type atField struct {
+	error
+	field string
+}
+
+func (e atField) Unwrap() error { return e.error }
 
 func register[I, O any](api huma.API, operation huma.Operation, answer func(context.Context, *I) (*O, error)) {
 	huma.Register(api, operation, func(ctx context.Context, input *I) (*O, error) {
@@ -48,6 +59,9 @@ func toHTTP(ctx context.Context, operation huma.Operation, err error) error {
 			continue
 		}
 		reason := refusal.err.Error()
+		if at, ok := errors.AsType[atField](err); ok {
+			refusal.field = at.field
+		}
 		if refusal.field == "" {
 			return huma.NewError(refusal.status, reason)
 		}

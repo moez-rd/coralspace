@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddProjectOwnerData, AddProjectOwnerErrors, AddProjectOwnerResponses, ChangeProjectData, ChangeProjectErrors, ChangeProjectResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, GetMeData, GetMeErrors, GetMeResponses, GetProjectData, GetProjectErrors, GetProjectResponses, ListPlatformProjectsData, ListPlatformProjectsErrors, ListPlatformProjectsResponses } from './types.gen';
+import type { AddMemberData, AddMemberErrors, AddMemberResponses, AddProjectOwnerData, AddProjectOwnerErrors, AddProjectOwnerResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangeProjectData, ChangeProjectErrors, ChangeProjectResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, GetMeData, GetMeErrors, GetMeResponses, GetProjectData, GetProjectErrors, GetProjectResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListPlatformProjectsData, ListPlatformProjectsErrors, ListPlatformProjectsResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -126,6 +126,74 @@ export const changeProject = <ThrowOnError extends boolean = true>(options: Opti
             type: 'apiKey'
         }],
     url: '/projects/{project}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List a project's members
+ *
+ * For its members.
+ */
+export const listMembers = <ThrowOnError extends boolean = true>(options: Options<ListMembersData, ThrowOnError>): RequestResult<ListMembersResponses, ListMembersErrors, ThrowOnError> => (options.client ?? client).get<ListMembersResponses, ListMembersErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/members',
+    ...options
+});
+
+/**
+ * Add a member to a project
+ *
+ * For its owners.
+ */
+export const addMember = <ThrowOnError extends boolean = true>(options: Options<AddMemberData, ThrowOnError>): RequestResult<AddMemberResponses, AddMemberErrors, ThrowOnError> => (options.client ?? client).post<AddMemberResponses, AddMemberErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/members',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Remove a member from a project
+ *
+ * For the project's owners. A project keeps at least one owner.
+ */
+export const removeMember = <ThrowOnError extends boolean = true>(options: Options<RemoveMemberData, ThrowOnError>): RequestResult<RemoveMemberResponses, RemoveMemberErrors, ThrowOnError> => (options.client ?? client).delete<RemoveMemberResponses, RemoveMemberErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/members/{user}',
+    ...options
+});
+
+/**
+ * Change a member's role
+ *
+ * For the project's owners. A project keeps at least one owner.
+ */
+export const changeMember = <ThrowOnError extends boolean = true>(options: Options<ChangeMemberData, ThrowOnError>): RequestResult<ChangeMemberResponses, ChangeMemberErrors, ThrowOnError> => (options.client ?? client).patch<ChangeMemberResponses, ChangeMemberErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/members/{user}',
     ...options,
     headers: {
         'Content-Type': 'application/json',

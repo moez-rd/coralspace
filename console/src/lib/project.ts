@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { type LinkProps, useParams } from "@tanstack/react-router";
 import { meQuery } from "#/lib/api.ts";
 
@@ -20,4 +20,19 @@ export function useProject() {
   const project = useCurrentProject();
   if (!project) throw new Error("This page is not in a project of the user");
   return project;
+}
+
+/** A change of projects or their members. It may be the user's own project or role, so everything is read again. */
+export function useProjectChange<Answer, Input = void>(
+  change: (input: Input) => Promise<Answer>,
+  onDone: (answer: Answer) => void,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: change,
+    onSuccess: async (answer) => {
+      await queryClient.invalidateQueries();
+      onDone(answer);
+    },
+  });
 }

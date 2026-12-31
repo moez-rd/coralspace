@@ -13,6 +13,7 @@ import {
   TableRow,
   TableRowHeader,
 } from "#/components/ui/Table";
+import { type TabLink, Tabs } from "#/components/ui/Tabs";
 import { nextSort, type Sort, type SortValue, sortRows } from "#/lib/sort";
 
 export interface ListColumn<T> {
@@ -27,6 +28,7 @@ export function ListPage<T>({
   breadcrumb,
   title,
   action,
+  tabs,
   banner,
   noun,
   rows,
@@ -35,11 +37,14 @@ export function ListPage<T>({
   rowActions,
   filterText,
   empty,
+  below,
   children,
 }: {
   breadcrumb: BreadcrumbItem[];
   title: string;
   action?: ReactNode;
+  /** Of a page that is several lists, this one among them. */
+  tabs?: TabLink[];
   banner?: ReactNode;
   /** One and many: ["project", "projects"]. */
   noun: [string, string];
@@ -52,6 +57,8 @@ export function ListPage<T>({
   filterText: (row: T) => string;
   /** Stands in for the table while there is no row at all. */
   empty: ReactNode;
+  /** A note under the table. */
+  below?: ReactNode;
   /** The page's dialogs. */
   children?: ReactNode;
 }) {
@@ -66,7 +73,14 @@ export function ListPage<T>({
 
   return (
     <div className="flex flex-col gap-5 px-8 pt-6 pb-12">
-      <PageHeader breadcrumb={breadcrumb} title={title} actions={action} />
+      {tabs ? (
+        <div className="-mx-8 flex flex-col gap-3 border-border border-b px-8">
+          <PageHeader breadcrumb={breadcrumb} title={title} actions={action} />
+          <Tabs label={title} tabs={tabs} />
+        </div>
+      ) : (
+        <PageHeader breadcrumb={breadcrumb} title={title} actions={action} />
+      )}
       {banner}
       {rows.length === 0 ? (
         empty
@@ -128,6 +142,7 @@ export function ListPage<T>({
           )}
         </>
       )}
+      {below}
       {children}
     </div>
   );

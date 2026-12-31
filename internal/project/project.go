@@ -45,7 +45,11 @@ func New(database *db.DB, platformAdmins []string) *Projects {
 }
 
 func (p *Projects) Get(ctx context.Context, user access.User, name string) (Project, error) {
-	found, err := p.database.GetProjectOfUser(ctx, sqlc.GetProjectOfUserParams{Name: name, UserID: user.ID})
+	return get(ctx, p.database.Queries, user, name)
+}
+
+func get(ctx context.Context, queries *sqlc.Queries, user access.User, name string) (Project, error) {
+	found, err := queries.GetProjectOfUser(ctx, sqlc.GetProjectOfUserParams{Name: name, UserID: user.ID})
 	if errors.Is(err, db.ErrNotFound) {
 		return Project{}, ErrNotFound
 	}

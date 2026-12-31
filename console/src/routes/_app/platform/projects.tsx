@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { addProjectOwner, createProject, deleteProject, type PlatformProject } from "#/api";
@@ -15,6 +15,7 @@ import { Input } from "#/components/ui/Input";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "#/components/ui/Menu";
 import { fieldError, formError, platformProjectsQuery } from "#/lib/api.ts";
 import { when } from "#/lib/format.ts";
+import { useProjectChange } from "#/lib/project.ts";
 import { toast } from "#/lib/toast";
 
 export const Route = createFileRoute("/_app/platform/projects")({
@@ -117,18 +118,6 @@ function PlatformProjects() {
       {open?.dialog === "delete" && <DeleteProject project={open.project} onClose={close} />}
     </ListPage>
   );
-}
-
-/** A change of the platform's projects. The admin may be a member of the project too, so the selector follows. */
-function useProjectChange<Answer>(change: () => Promise<Answer>, onDone: (answer: Answer) => void) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: change,
-    onSuccess: async (answer) => {
-      await queryClient.invalidateQueries();
-      onDone(answer);
-    },
-  });
 }
 
 function CreateProject({ onClose }: { onClose: () => void }) {

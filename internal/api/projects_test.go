@@ -2,15 +2,12 @@ package api_test
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"reflect"
 	"strings"
 	"sync"
 	"testing"
 	"time"
-
-	"github.com/moez-rd/coralspace/internal/db/dbtest"
 )
 
 // Citra is the platform admin of these tests.
@@ -78,13 +75,6 @@ func (b *browser) create(name, ownerEmail string) {
 	}
 }
 
-// No request makes a plain member yet.
-func (p platform) addMember(t *testing.T, project, email string) {
-	t.Helper()
-	dbtest.Exec(t, p.databaseURL, fmt.Sprintf(`INSERT INTO members (project_id, user_id, role)
-		SELECT p.id, u.id, 'member' FROM projects p, users u WHERE p.name = '%s' AND u.email = '%s'`, project, email))
-}
-
 func mustBe(t *testing.T, got page, status int, reason, field string) {
 	t.Helper()
 	var problem struct {
@@ -135,14 +125,14 @@ func TestOwnerFindsTheProjectAPlatformAdminCreatedForThem(t *testing.T) {
 func TestPlatformAdminListsProjectsWithTheirOwnersOnly(t *testing.T) {
 	platform, admin := startWithAdmin(t)
 	platform.signIn(t, ana)
-	platform.signIn(t, budi)
+	ownerOfSales := platform.signIn(t, budi)
 	if got := admin.open("/api/platform/projects"); strings.TrimSpace(got.body) != "[]" {
 		t.Errorf("without a project, the list = %s", got.body)
 	}
 	before := time.Now().Add(-time.Minute)
 	admin.create("sales", "budi@example.test")
 	admin.create("marketing", "ana@example.test")
-	platform.addMember(t, "sales", "ana@example.test")
+	ownerOfSales.addMember("sales", "ana@example.test", "member")
 
 	got := admin.platformProjects()
 	for i, want := range []platformProject{
@@ -259,11 +249,11 @@ func TestFirstOwnerMustHaveSignedInOnce(t *testing.T) {
 
 func TestPlatformAdminAddsAnOwnerToAnyProject(t *testing.T) {
 	platform, admin := startWithAdmin(t)
-	platform.signIn(t, ana)
+	first := platform.signIn(t, ana)
 	colleague := platform.signIn(t, budi)
 	admin.create("sales", "ana@example.test")
 	admin.create("marketing", "ana@example.test")
-	platform.addMember(t, "marketing", "budi@example.test")
+	first.addMember("marketing", "budi@example.test", "member")
 
 	for _, project := range []string{"sales", "marketing"} {
 		owners := "/api/platform/projects/" + project + "/owners"
@@ -375,9 +365,9 @@ func TestProjectDoesNotExistForWhoIsNotAMember(t *testing.T) {
 
 func TestPlatformAdminWorksInAProjectByTheirRoleThere(t *testing.T) {
 	platform, admin := startWithAdmin(t)
-	platform.signIn(t, ana)
+	owner := platform.signIn(t, ana)
 	admin.create("sales", "ana@example.test")
-	platform.addMember(t, "sales", "citra@example.test")
+	owner.addMember("sales", "citra@example.test", "member")
 
 	if got := admin.projects(); len(got) != 1 || got[0].Role != "member" {
 		t.Errorf("projects = %+v", got)
@@ -390,7 +380,7 @@ func TestMembersReadAProjectAndOwnersChangeItsDisplayName(t *testing.T) {
 	owner := platform.signIn(t, ana)
 	member := platform.signIn(t, budi)
 	admin.create("sales", "ana@example.test")
-	platform.addMember(t, "sales", "budi@example.test")
+	owner.addMember("sales", "budi@example.test", "member")
 
 	mustBe(t, member.call("PATCH", "/api/projects/sales", input{"displayName": "Budi's"}, nil), 403, "only owners", "")
 	var changed projectOfUser
