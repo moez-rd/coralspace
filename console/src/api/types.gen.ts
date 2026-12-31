@@ -27,7 +27,7 @@ export type ErrorModel = {
     /**
      * Optional list of individual error details
      */
-    errors?: Array<ErrorDetail> | null;
+    errors?: Array<ErrorDetail>;
     /**
      * A URI reference that identifies the specific occurrence of the problem.
      */
@@ -50,6 +50,70 @@ export type Me = {
     email: string;
     id: string;
     name: string;
+    /**
+     * Whether the user creates and deletes projects and names their owners.
+     */
+    platformAdmin: boolean;
+    /**
+     * The projects the user is a member of.
+     */
+    projects: Array<Project>;
+};
+
+export type NewOwner = {
+    /**
+     * A user who has signed in once. A member becomes an owner.
+     */
+    ownerEmail: string;
+};
+
+export type NewProject = {
+    /**
+     * 1 to 80 characters. Unique on the platform, whatever the case. The name, if left out.
+     */
+    displayName?: string;
+    /**
+     * 1 to 40 lowercase letters, digits and _, starting with a letter. Unique on the platform, and fixed.
+     */
+    name: string;
+    /**
+     * The first owner, a user who has signed in once.
+     */
+    ownerEmail: string;
+};
+
+export type Owner = {
+    email: string;
+    name: string;
+};
+
+export type PlatformProject = {
+    createdAt: string;
+    displayName: string;
+    name: string;
+    owners: Array<Owner>;
+};
+
+export type Project = {
+    /**
+     * What the console shows.
+     */
+    displayName: string;
+    /**
+     * Fixed. Clients use it.
+     */
+    name: string;
+    /**
+     * The role of the user who asks.
+     */
+    role: 'owner' | 'member';
+};
+
+export type ProjectChange = {
+    /**
+     * 1 to 80 characters. Unique on the platform, whatever the case.
+     */
+    displayName: string;
 };
 
 export type GetMeData = {
@@ -80,3 +144,265 @@ export type GetMeResponses = {
 };
 
 export type GetMeResponse = GetMeResponses[keyof GetMeResponses];
+
+export type ListPlatformProjectsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/platform/projects';
+};
+
+export type ListPlatformProjectsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type ListPlatformProjectsError = ListPlatformProjectsErrors[keyof ListPlatformProjectsErrors];
+
+export type ListPlatformProjectsResponses = {
+    /**
+     * OK
+     */
+    200: Array<PlatformProject>;
+};
+
+export type ListPlatformProjectsResponse = ListPlatformProjectsResponses[keyof ListPlatformProjectsResponses];
+
+export type CreateProjectData = {
+    body: NewProject;
+    path?: never;
+    query?: never;
+    url: '/platform/projects';
+};
+
+export type CreateProjectErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Conflict
+     */
+    409: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type CreateProjectError = CreateProjectErrors[keyof CreateProjectErrors];
+
+export type CreateProjectResponses = {
+    /**
+     * Created
+     */
+    201: PlatformProject;
+};
+
+export type CreateProjectResponse = CreateProjectResponses[keyof CreateProjectResponses];
+
+export type DeleteProjectData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/platform/projects/{project}';
+};
+
+export type DeleteProjectErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type DeleteProjectError = DeleteProjectErrors[keyof DeleteProjectErrors];
+
+export type DeleteProjectResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteProjectResponse = DeleteProjectResponses[keyof DeleteProjectResponses];
+
+export type AddProjectOwnerData = {
+    body: NewOwner;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/platform/projects/{project}/owners';
+};
+
+export type AddProjectOwnerErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Conflict
+     */
+    409: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type AddProjectOwnerError = AddProjectOwnerErrors[keyof AddProjectOwnerErrors];
+
+export type AddProjectOwnerResponses = {
+    /**
+     * Created
+     */
+    201: Owner;
+};
+
+export type AddProjectOwnerResponse = AddProjectOwnerResponses[keyof AddProjectOwnerResponses];
+
+export type GetProjectData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/projects/{project}';
+};
+
+export type GetProjectErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type GetProjectError = GetProjectErrors[keyof GetProjectErrors];
+
+export type GetProjectResponses = {
+    /**
+     * OK
+     */
+    200: Project;
+};
+
+export type GetProjectResponse = GetProjectResponses[keyof GetProjectResponses];
+
+export type ChangeProjectData = {
+    body: ProjectChange;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/projects/{project}';
+};
+
+export type ChangeProjectErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Conflict
+     */
+    409: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type ChangeProjectError = ChangeProjectErrors[keyof ChangeProjectErrors];
+
+export type ChangeProjectResponses = {
+    /**
+     * OK
+     */
+    200: Project;
+};
+
+export type ChangeProjectResponse = ChangeProjectResponses[keyof ChangeProjectResponses];

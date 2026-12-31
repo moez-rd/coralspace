@@ -7,7 +7,8 @@ import { ApiError, meQuery } from "#/lib/api.ts";
 export const Route = createFileRoute("/_app")({
   beforeLoad: async ({ context, location }) => {
     try {
-      return { me: await context.queryClient.ensureQueryData(meQuery) };
+      // Read again on the way to every page, so that an ended session or membership shows at the next click.
+      await context.queryClient.fetchQuery(meQuery);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         throw redirect({ to: "/sign-in", search: location.href === "/" ? {} : { next: location.href } });
@@ -20,10 +21,9 @@ export const Route = createFileRoute("/_app")({
 });
 
 function App() {
-  const { me } = Route.useRouteContext();
   return (
     <div className="flex min-h-dvh">
-      <Sidebar me={me} />
+      <Sidebar />
       <main className="min-w-0 flex-1">
         <Outlet />
       </main>

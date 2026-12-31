@@ -84,7 +84,7 @@ const config: Config = {
   themes: ["docusaurus-theme-openapi-docs"],
 
   themeConfig: {
-    api: { layout: "modern" },
+    api: { layout: "modern", sidebarMethodBadges: true },
     navbar: {
       title: "Coralspace",
       logo: { alt: "Coralspace logo", src: "img/icon.svg" },

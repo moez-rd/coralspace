@@ -10,14 +10,17 @@ import (
 
 	"github.com/moez-rd/coralspace/internal/access"
 	"github.com/moez-rd/coralspace/internal/db"
+	"github.com/moez-rd/coralspace/internal/project"
 )
 
 const healthTimeout = 2 * time.Second
 
-func Public(database *db.DB, users *access.Access, publicURL *url.URL, console fs.FS) http.Handler {
+func Public(database *db.DB, users *access.Access, projects *project.Projects, publicURL *url.URL,
+	console fs.FS,
+) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", health(database))
-	platformAPI(mux, users)
+	platformAPI(mux, users, projects)
 	signInRoutes(mux, users, publicURL)
 	mux.HandleFunc("/", serveConsole(console))
 	// Programs call these paths. The console's page, with status 200, would hide that a path is wrong.

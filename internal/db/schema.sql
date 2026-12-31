@@ -25,3 +25,21 @@ CREATE TABLE sessions (
     expires_at timestamptz NOT NULL
 );
 CREATE INDEX sessions_expires_at ON sessions (expires_at);
+
+CREATE TABLE projects (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    name text NOT NULL,
+    display_name text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    created_by uuid NOT NULL REFERENCES users
+);
+CREATE UNIQUE INDEX projects_name ON projects (name);
+CREATE UNIQUE INDEX projects_display_name ON projects (lower(display_name));
+
+CREATE TABLE members (
+    project_id uuid NOT NULL REFERENCES projects ON DELETE CASCADE,
+    user_id uuid NOT NULL REFERENCES users,
+    role text NOT NULL CHECK (role IN ('owner', 'member')),
+    PRIMARY KEY (project_id, user_id)
+);
+CREATE INDEX members_user_id ON members (user_id);

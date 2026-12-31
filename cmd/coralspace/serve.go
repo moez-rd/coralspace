@@ -19,6 +19,7 @@ import (
 	"github.com/moez-rd/coralspace/internal/api"
 	"github.com/moez-rd/coralspace/internal/config"
 	"github.com/moez-rd/coralspace/internal/db"
+	"github.com/moez-rd/coralspace/internal/project"
 )
 
 const (
@@ -84,7 +85,7 @@ func runServe(ctx context.Context, configPath string) error {
 		ClientID:     cfg.OIDC.ClientID,
 		ClientSecret: oidcClientSecret,
 	}, cfg.Serve.SessionLifetime)
-	return answer(ctx, listener, api.Public(database, users, cfg.Serve.PublicURL.URL, consoleFiles))
+	return answer(ctx, listener, api.Public(database, users, project.New(database, cfg.PlatformAdmins), cfg.Serve.PublicURL.URL, consoleFiles))
 }
 
 func answer(ctx context.Context, listener net.Listener, handler http.Handler) error {

@@ -50,7 +50,7 @@ A reader has only this repository, so nothing may point at how the design came a
 - Describe what is decided. A proposal is marked as one.
 - Leave out what the code, the config or `--help` already shows.
 
-## Project status: design stage
+## Project status: early development
 
 Coralspace has no users and no releases, so there is no data or installation to protect.
 

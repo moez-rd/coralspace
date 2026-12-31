@@ -10,4 +10,12 @@ test("only the Sign in page is open to a visitor who is not signed in", () => {
   expect(matches("/sign-in")).not.toContain("/_app");
   expect(matches("/")).toContain("/_app");
   expect(matches("/no/such/page")).toContain("/_app");
+  expect(matches("/platform/projects")).toContain("/_app");
+  expect(matches("/p/sales/settings")).toContain("/_app");
+});
+
+test("every page of a project is inside the part that only its members see", () => {
+  for (const path of ["/p/sales", "/p/sales/settings"]) {
+    expect(matches(path)).toContain("/_app/p/$project");
+  }
 });

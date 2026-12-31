@@ -1,28 +1,52 @@
 import { queryOptions } from "@tanstack/react-query";
-import { getMe } from "#/api";
+import { type ErrorModel, getMe, listPlatformProjects } from "#/api";
 import { client } from "#/api/client.gen.ts";
 
 export class ApiError extends Error {
   readonly status: number;
+  /** The field of the request's body that was refused, such as `displayName`. */
+  readonly field: string | undefined;
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, field?: string) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.field = field;
   }
 }
 
 // The generated client throws the body of an error answer, which holds no status when a proxy in between wrote it.
 client.interceptors.error.use((error, response) => {
   if (!response || response.ok) return error;
-  const detail = (error as { detail?: unknown }).detail;
-  return new ApiError(
-    response.status,
-    typeof detail === "string" ? detail : `${response.status} ${response.statusText}`.trim(),
-  );
+  return apiError(response, error);
 });
+
+export function apiError(response: Pick<Response, "status" | "statusText">, body: unknown) {
+  const { detail, errors } = (body ?? {}) as Partial<ErrorModel>;
+  if (typeof detail !== "string") {
+    return new ApiError(response.status, `${response.status} ${response.statusText}`.trim());
+  }
+  const field = errors?.[0]?.location?.match(/^body\.(\w+)$/)?.[1];
+  // The API writes reasons as Go does, without a capital letter and a full stop.
+  return new ApiError(response.status, `${detail.charAt(0).toUpperCase()}${detail.slice(1)}.`, field);
+}
+
+/** What a form shows under its field `name`. */
+export function fieldError(error: Error | null, name: string) {
+  return error instanceof ApiError && error.field === name ? error.message : null;
+}
+
+/** What a form shows for all of it: an error that belongs to none of its `fields`. */
+export function formError(error: Error | null, fields: string[]) {
+  return fields.some((name) => fieldError(error, name)) ? null : error;
+}
 
 export const meQuery = queryOptions({
   queryKey: ["me"],
   queryFn: async () => (await getMe()).data,
+});
+
+export const platformProjectsQuery = queryOptions({
+  queryKey: ["platform", "projects"],
+  queryFn: async () => (await listPlatformProjects()).data,
 });

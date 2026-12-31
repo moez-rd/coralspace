@@ -1,11 +1,13 @@
 package api_test
 
 import (
+	"bytes"
 	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
 	"encoding/json"
+	"io"
 	"io/fs"
 	"maps"
 	"net"
@@ -25,6 +27,7 @@ import (
 	"github.com/moez-rd/coralspace/internal/api"
 	"github.com/moez-rd/coralspace/internal/db"
 	"github.com/moez-rd/coralspace/internal/db/dbtest"
+	"github.com/moez-rd/coralspace/internal/project"
 )
 
 const (
@@ -148,17 +151,24 @@ type settings struct {
 	console         fs.FS
 	publicURL       string
 	sessionLifetime time.Duration
+	platformAdmins  []string
+	// Empty for a new database.
+	databaseURL string
 }
 
 type platform struct {
-	url      string
-	database *db.DB
-	provider *provider
+	url         string
+	database    *db.DB
+	databaseURL string
+	provider    *provider
 }
 
 func start(t *testing.T, s settings) platform {
 	t.Helper()
-	database, err := db.Open(t.Context(), dbtest.New(t))
+	if s.databaseURL == "" {
+		s.databaseURL = dbtest.New(t)
+	}
+	database, err := db.Open(t.Context(), s.databaseURL)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -186,10 +196,10 @@ func start(t *testing.T, s settings) platform {
 		ClientID:     clientID,
 		ClientSecret: clientSecret,
 	}, s.sessionLifetime)
-	server.Config.Handler = api.Public(database, users, publicURL, s.console)
+	server.Config.Handler = api.Public(database, users, project.New(database, s.platformAdmins), publicURL, s.console)
 	server.Start()
 	t.Cleanup(server.Close)
-	return platform{address, database, idp}
+	return platform{address, database, s.databaseURL, idp}
 }
 
 type browser struct {
@@ -222,10 +232,15 @@ type page struct {
 
 func (b *browser) send(method, target string, header http.Header) page {
 	b.t.Helper()
+	return b.sendBody(method, target, header, nil)
+}
+
+func (b *browser) sendBody(method, target string, header http.Header, body io.Reader) page {
+	b.t.Helper()
 	if strings.HasPrefix(target, "/") {
 		target = b.platform.url + target
 	}
-	req, err := http.NewRequestWithContext(b.t.Context(), method, target, nil)
+	req, err := http.NewRequestWithContext(b.t.Context(), method, target, body)
 	if err != nil {
 		b.t.Fatal(err)
 	}
@@ -273,6 +288,23 @@ func (b *browser) setCookie(cookie *http.Cookie) {
 		b.t.Fatal(err)
 	}
 	b.client.Jar.SetCookies(at, []*http.Cookie{cookie})
+}
+
+// Sends the body as the console does, and reads a good answer into `into`, unless that is nil.
+func (b *browser) call(method, target string, body, into any) page {
+	b.t.Helper()
+	text, err := json.Marshal(body)
+	if err != nil {
+		b.t.Fatal(err)
+	}
+	header := http.Header{"Origin": {b.platform.url}, "Content-Type": {"application/json"}}
+	got := b.sendBody(method, target, header, bytes.NewReader(text))
+	if into != nil && got.status < 300 {
+		if err := json.Unmarshal([]byte(got.body), into); err != nil {
+			b.t.Fatalf("%s %s = %d %q: %v", method, target, got.status, got.body, err)
+		}
+	}
+	return got
 }
 
 type me struct{ ID, Email, Name string }

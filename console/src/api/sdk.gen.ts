@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetMeData, GetMeErrors, GetMeResponses } from './types.gen';
+import type { AddProjectOwnerData, AddProjectOwnerErrors, AddProjectOwnerResponses, ChangeProjectData, ChangeProjectErrors, ChangeProjectResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, GetMeData, GetMeErrors, GetMeResponses, GetProjectData, GetProjectErrors, GetProjectResponses, ListPlatformProjectsData, ListPlatformProjectsErrors, ListPlatformProjectsResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -29,4 +29,106 @@ export const getMe = <ThrowOnError extends boolean = true>(options?: Options<Get
         }],
     url: '/me',
     ...options
+});
+
+/**
+ * List projects
+ *
+ * For platform admins. Lists all projects on the platform, without what they hold.
+ */
+export const listPlatformProjects = <ThrowOnError extends boolean = true>(options?: Options<ListPlatformProjectsData, ThrowOnError>): RequestResult<ListPlatformProjectsResponses, ListPlatformProjectsErrors, ThrowOnError> => (options?.client ?? client).get<ListPlatformProjectsResponses, ListPlatformProjectsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/platform/projects',
+    ...options
+});
+
+/**
+ * Create a project
+ *
+ * For platform admins.
+ */
+export const createProject = <ThrowOnError extends boolean = true>(options: Options<CreateProjectData, ThrowOnError>): RequestResult<CreateProjectResponses, CreateProjectErrors, ThrowOnError> => (options.client ?? client).post<CreateProjectResponses, CreateProjectErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/platform/projects',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a project
+ *
+ * For platform admins. The name can be used again.
+ */
+export const deleteProject = <ThrowOnError extends boolean = true>(options: Options<DeleteProjectData, ThrowOnError>): RequestResult<DeleteProjectResponses, DeleteProjectErrors, ThrowOnError> => (options.client ?? client).delete<DeleteProjectResponses, DeleteProjectErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/platform/projects/{project}',
+    ...options
+});
+
+/**
+ * Add an owner to a project
+ *
+ * For platform admins.
+ */
+export const addProjectOwner = <ThrowOnError extends boolean = true>(options: Options<AddProjectOwnerData, ThrowOnError>): RequestResult<AddProjectOwnerResponses, AddProjectOwnerErrors, ThrowOnError> => (options.client ?? client).post<AddProjectOwnerResponses, AddProjectOwnerErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/platform/projects/{project}/owners',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Read a project
+ *
+ * For its members. To anyone else, the project does not exist.
+ */
+export const getProject = <ThrowOnError extends boolean = true>(options: Options<GetProjectData, ThrowOnError>): RequestResult<GetProjectResponses, GetProjectErrors, ThrowOnError> => (options.client ?? client).get<GetProjectResponses, GetProjectErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}',
+    ...options
+});
+
+/**
+ * Change a project's display name
+ *
+ * For its owners.
+ */
+export const changeProject = <ThrowOnError extends boolean = true>(options: Options<ChangeProjectData, ThrowOnError>): RequestResult<ChangeProjectResponses, ChangeProjectErrors, ThrowOnError> => (options.client ?? client).patch<ChangeProjectResponses, ChangeProjectErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });

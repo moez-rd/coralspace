@@ -20,3 +20,18 @@ DELETE FROM sessions WHERE token_hash = $1 RETURNING id_token;
 
 -- name: DeleteExpiredSessions :exec
 DELETE FROM sessions WHERE expires_at <= now();
+
+-- name: GetUserByEmail :one
+SELECT id, email, name FROM users WHERE lower(email) = lower(@email);
+
+-- name: MakeOwner :execrows
+INSERT INTO members (project_id, user_id, role)
+VALUES ($1, $2, 'owner')
+ON CONFLICT (project_id, user_id) DO UPDATE SET role = 'owner' WHERE members.role <> 'owner';
+
+-- name: ListOwners :many
+SELECT m.project_id, u.id, u.email, u.name
+FROM members m
+JOIN users u ON u.id = m.user_id
+WHERE m.role = 'owner'
+ORDER BY lower(u.name), u.email;

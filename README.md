@@ -16,7 +16,7 @@ application. Default tools are included, so it works from the start.
 - **Built-in engine.** DuckDB, and other engines by choice.
 - **Integrations through a protocol.** Each tool that can be connected gets a guide in the docs.
 
-**Status:** design stage. Users can sign in to the console, which is still empty. There is no release yet.
+**Status:** early development.
 
 ## Run
 
@@ -35,6 +35,7 @@ Open <http://127.0.0.1:8080> and sign in as `alice`, password `alice`.
 - [Introduction](docs/index.md)
 - [Run](docs/run.md)
 - [Sign-in](docs/sign-in.md)
+- [Projects](docs/projects.md)
 - [Develop](docs/develop.md)
 - [Integrations](docs/integrations/index.md)
 

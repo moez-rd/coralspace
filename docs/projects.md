@@ -1,0 +1,32 @@
+---
+title: Projects
+sidebar_position: 4
+---
+
+# Projects
+
+A project is the unit of tenancy: it has its own members, and to anyone else it does not exist.
+
+## Platform admins
+
+Platform admins create and delete projects and name their owners, in the console under **Platform → Projects** in the
+account menu. They are the emails in `platform_admins` of `coralspace.yaml`, or in
+`CORALSPACE_PLATFORM_ADMINS=[ana@example.com, budi@example.com]`. A change counts once `serve` has restarted.
+
+The role reaches no data: an admin sees every project's names, owners and creation date, and nothing it holds. To work
+in a project, an admin must be its member.
+
+## Names
+
+| | Name | Display name |
+|---|---|---|
+| Used by | Clients | The console |
+| Takes | 1 to 40 lowercase letters, digits and `_`, starting with a letter | 1 to 80 characters |
+| Unique on the platform | Yes | Yes, whatever the case |
+| Can change | Never | By the project's owners, in its Settings |
+
+## Owners and members
+
+- The first owner is named when the project is created. They must have signed in once.
+- An admin can add an owner to any project, for example when its owners have left. A member becomes an owner.
+- The name of a deleted project can be used again.

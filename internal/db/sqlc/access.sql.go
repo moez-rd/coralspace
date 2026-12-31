@@ -73,6 +73,82 @@ func (q *Queries) GetSessionUser(ctx context.Context, tokenHash []byte) (GetSess
 	return i, err
 }
 
+const getUserByEmail = `-- name: GetUserByEmail :one
+SELECT id, email, name FROM users WHERE lower(email) = lower($1)
+`
+
+type GetUserByEmailRow struct {
+	ID    uuid.UUID
+	Email string
+	Name  string
+}
+
+func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEmailRow, error) {
+	row := q.db.QueryRow(ctx, getUserByEmail, email)
+	var i GetUserByEmailRow
+	err := row.Scan(&i.ID, &i.Email, &i.Name)
+	return i, err
+}
+
+const listOwners = `-- name: ListOwners :many
+SELECT m.project_id, u.id, u.email, u.name
+FROM members m
+JOIN users u ON u.id = m.user_id
+WHERE m.role = 'owner'
+ORDER BY lower(u.name), u.email
+`
+
+type ListOwnersRow struct {
+	ProjectID uuid.UUID
+	ID        uuid.UUID
+	Email     string
+	Name      string
+}
+
+func (q *Queries) ListOwners(ctx context.Context) ([]ListOwnersRow, error) {
+	rows, err := q.db.Query(ctx, listOwners)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListOwnersRow
+	for rows.Next() {
+		var i ListOwnersRow
+		if err := rows.Scan(
+			&i.ProjectID,
+			&i.ID,
+			&i.Email,
+			&i.Name,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const makeOwner = `-- name: MakeOwner :execrows
+INSERT INTO members (project_id, user_id, role)
+VALUES ($1, $2, 'owner')
+ON CONFLICT (project_id, user_id) DO UPDATE SET role = 'owner' WHERE members.role <> 'owner'
+`
+
+type MakeOwnerParams struct {
+	ProjectID uuid.UUID
+	UserID    uuid.UUID
+}
+
+func (q *Queries) MakeOwner(ctx context.Context, arg MakeOwnerParams) (int64, error) {
+	result, err := q.db.Exec(ctx, makeOwner, arg.ProjectID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const signInUser = `-- name: SignInUser :one
 INSERT INTO users (issuer, subject, email, name)
 VALUES ($1, $2, $3, $4)

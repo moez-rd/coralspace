@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import type { Me } from "#/api";
 import { Avatar } from "#/components/Avatar";
@@ -61,6 +62,16 @@ export function AccountMenu({ me }: { me: Me }) {
             </MenuRadioItem>
           ))}
         </MenuRadioGroup>
+        {me.platformAdmin && (
+          <>
+            <MenuSeparator />
+            <p className="m-0 px-3 py-1 font-semibold text-muted text-xs">Platform</p>
+            <MenuItem render={<Link to="/platform/projects" />}>
+              <Icon name="projects" className="text-muted" />
+              Projects
+            </MenuItem>
+          </>
+        )}
         <MenuSeparator />
         <MenuItem onClick={signOut}>
           <Icon name="logout" className="text-muted" />

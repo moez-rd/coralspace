@@ -1,0 +1,35 @@
+import type { ProjectPage } from "#/lib/project.ts";
+import preview from "#.storybook/preview";
+import { page, withRouter } from "#.storybook/router";
+import { SetupChecklist } from "./SetupChecklist";
+
+const STEPS = [
+  {
+    title: "Create a catalog",
+    hint: "Where tables live.",
+    done: true,
+    to: page("/p/$project/catalogs") as ProjectPage,
+  },
+  {
+    title: "Add a connection",
+    hint: "A PostgreSQL database to load from, or a Git repository with dbt models.",
+    done: false,
+    to: page("/p/$project/connections") as ProjectPage,
+  },
+  {
+    title: "Create a service account",
+    hint: "Runs act as one; Spark signs in with one.",
+    done: false,
+    to: page("/p/$project/access") as ProjectPage,
+  },
+];
+
+const meta = preview.meta({
+  title: "Components/SetupChecklist",
+  component: SetupChecklist,
+  decorators: [withRouter("/p/sales")],
+  args: { project: { name: "sales", displayName: "Sales analytics" }, steps: STEPS },
+});
+
+export const Started = meta.story({});
+export const NoSteps = meta.story({ args: { steps: [] } });

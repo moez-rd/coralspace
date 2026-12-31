@@ -18,6 +18,7 @@ coverage.*
 
 # JavaScript / Bun (console, website)
 node_modules/
+console/.tanstack/
 console/dist/*
 !console/dist/.gitkeep
 website/build/

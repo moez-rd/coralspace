@@ -7,7 +7,7 @@ sidebar_position: 3
 
 Users sign in through an OpenID Connect provider of your choice. Coralspace keeps no passwords. Whoever the provider
 lets in becomes a user of the platform, if the provider has verified their email, and reaches nothing until someone
-adds them to a project.
+adds them to a [project](projects.md).
 
 ## Keycloak, to try it out
 

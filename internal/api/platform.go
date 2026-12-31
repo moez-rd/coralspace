@@ -13,11 +13,17 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 
 	"github.com/moez-rd/coralspace/internal/access"
+	"github.com/moez-rd/coralspace/internal/project"
 )
 
 const sessionScheme = "session"
 
-func platformAPI(mux *http.ServeMux, users *access.Access) huma.API {
+func init() {
+	// An empty list is [] in every answer. By default the document says that it may also be null.
+	huma.DefaultArrayNullable = false
+}
+
+func platformAPI(mux *http.ServeMux, users *access.Access, projects *project.Projects) huma.API {
 	config := huma.DefaultConfig("Coralspace API", "0.0.0")
 	config.Info.Description = "The platform API, which the console uses. It takes the session of a user who signed in."
 	config.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
@@ -33,19 +39,21 @@ func platformAPI(mux *http.ServeMux, users *access.Access) huma.API {
 	api := humago.NewWithPrefix(mux, "/api", config)
 	api.UseMiddleware(requireSession(api, users))
 
-	huma.Register(api, huma.Operation{
+	register(api, huma.Operation{
 		OperationID: "get-me",
 		Method:      http.MethodGet,
 		Path:        "/me",
 		Summary:     "Who is signed in",
 		Tags:        []string{"Me"},
 		Errors:      []int{http.StatusUnauthorized},
-	}, getMe)
+	}, getMe(projects))
+	platformRoutes(api, projects)
+	projectRoutes(api, projects)
 	return api
 }
 
 func OpenAPI() ([]byte, error) {
-	document, err := json.Marshal(platformAPI(http.NewServeMux(), nil).OpenAPI())
+	document, err := json.Marshal(platformAPI(http.NewServeMux(), nil, nil).OpenAPI())
 	if err != nil {
 		return nil, err
 	}
@@ -75,24 +83,36 @@ func requireSession(api huma.API, users *access.Access) func(huma.Context, func(
 		}
 		if err != nil {
 			slog.ErrorContext(ctx.Context(), "request failed", "path", ctx.URL().Path, "error", err)
-			_ = huma.WriteErr(api, ctx, http.StatusInternalServerError, "the request failed; the log of serve says why")
+			_ = huma.WriteErr(api, ctx, http.StatusInternalServerError, failedRequest)
 			return
 		}
 		next(huma.WithValue(ctx, userKey{}, user))
 	}
 }
 
+func userOf(ctx context.Context) access.User {
+	return ctx.Value(userKey{}).(access.User)
+}
+
 type Me struct {
-	ID    uuid.UUID `json:"id"`
-	Email string    `json:"email"`
-	Name  string    `json:"name"`
+	ID            uuid.UUID `json:"id"`
+	Email         string    `json:"email"`
+	Name          string    `json:"name"`
+	PlatformAdmin bool      `json:"platformAdmin" doc:"Whether the user creates and deletes projects and names their owners."`
+	Projects      []Project `json:"projects" doc:"The projects the user is a member of."`
 }
 
-type getMeOutput struct {
-	Body Me
-}
-
-func getMe(ctx context.Context, _ *struct{}) (*getMeOutput, error) {
-	user := ctx.Value(userKey{}).(access.User)
-	return &getMeOutput{Body: Me(user)}, nil
+func getMe(projects *project.Projects) func(context.Context, *struct{}) (*body[Me], error) {
+	return func(ctx context.Context, _ *struct{}) (*body[Me], error) {
+		user := userOf(ctx)
+		found, err := projects.OfUser(ctx, user)
+		if err != nil {
+			return nil, err
+		}
+		me := Me{user.ID, user.Email, user.Name, projects.IsPlatformAdmin(user), make([]Project, len(found))}
+		for i, one := range found {
+			me.Projects[i] = memberProject(one)
+		}
+		return &body[Me]{me}, nil
+	}
 }

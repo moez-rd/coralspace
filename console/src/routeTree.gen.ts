@@ -13,6 +13,10 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSplatRouteImport } from './routes/_app/$'
+import { Route as AppPProjectRouteImport } from './routes/_app/p/$project'
+import { Route as AppPlatformProjectsRouteImport } from './routes/_app/platform/projects'
+import { Route as AppPProjectIndexRouteImport } from './routes/_app/p/$project/index'
+import { Route as AppPProjectSettingsRouteImport } from './routes/_app/p/$project/settings'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -33,16 +37,43 @@ const AppSplatRoute = AppSplatRouteImport.update({
   path: '/$',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPProjectRoute = AppPProjectRouteImport.update({
+  id: '/p/$project',
+  path: '/p/$project',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPlatformProjectsRoute = AppPlatformProjectsRouteImport.update({
+  id: '/platform/projects',
+  path: '/platform/projects',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPProjectIndexRoute = AppPProjectIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppPProjectRoute,
+} as any)
+const AppPProjectSettingsRoute = AppPProjectSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AppPProjectRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
   '/sign-in': typeof SignInRoute
   '/$': typeof AppSplatRoute
+  '/p/$project': typeof AppPProjectRouteWithChildren
+  '/platform/projects': typeof AppPlatformProjectsRoute
+  '/p/$project/settings': typeof AppPProjectSettingsRoute
+  '/p/$project/': typeof AppPProjectIndexRoute
 }
 export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/$': typeof AppSplatRoute
   '/': typeof AppIndexRoute
+  '/platform/projects': typeof AppPlatformProjectsRoute
+  '/p/$project/settings': typeof AppPProjectSettingsRoute
+  '/p/$project': typeof AppPProjectIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -50,13 +81,39 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/_app/$': typeof AppSplatRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/p/$project': typeof AppPProjectRouteWithChildren
+  '/_app/platform/projects': typeof AppPlatformProjectsRoute
+  '/_app/p/$project/settings': typeof AppPProjectSettingsRoute
+  '/_app/p/$project/': typeof AppPProjectIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/sign-in' | '/$'
+  fullPaths:
+    | '/'
+    | '/sign-in'
+    | '/$'
+    | '/p/$project'
+    | '/platform/projects'
+    | '/p/$project/settings'
+    | '/p/$project/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/sign-in' | '/$' | '/'
-  id: '__root__' | '/_app' | '/sign-in' | '/_app/$' | '/_app/'
+  to:
+    | '/sign-in'
+    | '/$'
+    | '/'
+    | '/platform/projects'
+    | '/p/$project/settings'
+    | '/p/$project'
+  id:
+    | '__root__'
+    | '/_app'
+    | '/sign-in'
+    | '/_app/$'
+    | '/_app/'
+    | '/_app/p/$project'
+    | '/_app/platform/projects'
+    | '/_app/p/$project/settings'
+    | '/_app/p/$project/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -94,17 +151,63 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSplatRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/p/$project': {
+      id: '/_app/p/$project'
+      path: '/p/$project'
+      fullPath: '/p/$project'
+      preLoaderRoute: typeof AppPProjectRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/platform/projects': {
+      id: '/_app/platform/projects'
+      path: '/platform/projects'
+      fullPath: '/platform/projects'
+      preLoaderRoute: typeof AppPlatformProjectsRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/p/$project/': {
+      id: '/_app/p/$project/'
+      path: '/'
+      fullPath: '/p/$project/'
+      preLoaderRoute: typeof AppPProjectIndexRouteImport
+      parentRoute: typeof AppPProjectRoute
+    }
+    '/_app/p/$project/settings': {
+      id: '/_app/p/$project/settings'
+      path: '/settings'
+      fullPath: '/p/$project/settings'
+      preLoaderRoute: typeof AppPProjectSettingsRouteImport
+      parentRoute: typeof AppPProjectRoute
+    }
   }
 }
+
+interface AppPProjectRouteChildren {
+  AppPProjectSettingsRoute: typeof AppPProjectSettingsRoute
+  AppPProjectIndexRoute: typeof AppPProjectIndexRoute
+}
+
+const AppPProjectRouteChildren: AppPProjectRouteChildren = {
+  AppPProjectSettingsRoute: AppPProjectSettingsRoute,
+  AppPProjectIndexRoute: AppPProjectIndexRoute,
+}
+
+const AppPProjectRouteWithChildren = AppPProjectRoute._addFileChildren(
+  AppPProjectRouteChildren,
+)
 
 interface AppRouteChildren {
   AppSplatRoute: typeof AppSplatRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppPProjectRoute: typeof AppPProjectRouteWithChildren
+  AppPlatformProjectsRoute: typeof AppPlatformProjectsRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppSplatRoute: AppSplatRoute,
   AppIndexRoute: AppIndexRoute,
+  AppPProjectRoute: AppPProjectRouteWithChildren,
+  AppPlatformProjectsRoute: AppPlatformProjectsRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
