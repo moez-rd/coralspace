@@ -10,7 +10,7 @@ import (
 )
 
 type snapshot struct {
-	WrittenAt              time.Time
+	WrittenAt              string
 	Operation              string
 	AddedRows, Rows, Bytes *int64
 }
@@ -78,9 +78,9 @@ func TestUserSeesATable(t *testing.T) {
 
 	n := func(n int64) *int64 { return &n }
 	snapshots := []snapshot{
-		{on(2), "overwrite", n(20), n(110), n(2400)},
-		{on(1), "delete", nil, nil, n(2148)},
-		{on(0), "append", n(100), n(100), n(2048)},
+		{on(2).Format(time.RFC3339), "overwrite", n(20), n(110), n(2400)},
+		{on(1).Format(time.RFC3339), "delete", nil, nil, n(2148)},
+		{on(0).Format(time.RFC3339), "append", n(100), n(100), n(2048)},
 	}
 	if got, want := owner.tables("lake.raw"), []tableSummary{{"customers", nil}, {"orders", &snapshots[0]}}; !reflect.DeepEqual(got, want) {
 		t.Errorf("tables = %+v, want %+v", got, want)
