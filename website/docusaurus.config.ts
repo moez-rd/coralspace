@@ -4,8 +4,8 @@ import type { Config } from "@docusaurus/types";
 import type * as OpenApiPlugin from "docusaurus-plugin-openapi-docs";
 import { themes as prism } from "prism-react-renderer";
 
-// The sidebar "docs" leaves out what has its own navbar entry: docs/integrations/ (sidebar "integrations")
-// and the changelog. One docs plugin holds both: Docusaurus breaks on plugins whose folders nest.
+// The sidebar "docs" leaves out docs/integrations/, which has its own navbar entry and sidebar. One docs plugin holds
+// both: Docusaurus breaks on plugins whose folders nest.
 type Generator = NonNullable<DocsOptions["sidebarItemsGenerator"]>;
 type Item = Awaited<ReturnType<Generator>>[number];
 
@@ -19,14 +19,14 @@ function docIds(item: Item): string[] {
 const sidebarItemsGenerator: Generator = async ({ defaultSidebarItemsGenerator, ...args }) => {
   const items = await defaultSidebarItemsGenerator(args);
   if (args.item.dirName !== ".") return items;
-  return items.filter((item) => !docIds(item).some((id) => id === "changelog" || id.startsWith("integrations/")));
+  return items.filter((item) => !docIds(item).some((id) => id.startsWith("integrations/")));
 };
 
 const config: Config = {
-  title: "Cuttlefish",
+  title: "Coralspace",
   tagline: "A self-hosted data lakehouse platform.",
   favicon: "img/favicon.ico",
-  url: "https://cuttlefish.example",
+  url: "https://coralspace.example",
   baseUrl: "/",
   onBrokenLinks: "throw",
   markdown: { format: "detect", hooks: { onBrokenMarkdownLinks: "throw" } },
@@ -71,7 +71,7 @@ const config: Config = {
         id: "openapi",
         docsPluginId: "api",
         config: {
-          cuttlefish: {
+          coralspace: {
             specPath: "openapi.json",
             outputDir: "api",
             sidebarOptions: { groupPathsBy: "tag" },
@@ -86,14 +86,14 @@ const config: Config = {
   themeConfig: {
     api: { layout: "modern" },
     navbar: {
-      title: "Cuttlefish",
-      logo: { alt: "Cuttlefish logo", src: "img/icon.svg" },
+      title: "Coralspace",
+      logo: { alt: "Coralspace logo", src: "img/icon.svg" },
       items: [
         { type: "docSidebar", sidebarId: "docs", label: "Docs", position: "left" },
         { type: "docSidebar", sidebarId: "integrations", label: "Integrations", position: "left" },
         { type: "docSidebar", sidebarId: "api", docsPluginId: "api", label: "REST API", position: "left" },
-        { type: "doc", docId: "changelog", label: "Changelog", position: "left" },
-        { href: "https://github.com/moez-rd/cuttlefish", label: "GitHub", position: "right" },
+        { to: "/changelog", label: "Changelog", position: "left" },
+        { href: "https://github.com/moez-rd/coralspace", label: "GitHub", position: "right" },
       ],
     },
     prism: { theme: prism.github, darkTheme: prism.dracula },

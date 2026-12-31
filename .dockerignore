@@ -1,0 +1,11 @@
+*
+!go.mod
+!go.sum
+!cmd
+!internal
+!console
+
+**/node_modules
+console/dist
+console/storybook-static
+**/*.tsbuildinfo

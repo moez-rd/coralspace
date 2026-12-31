@@ -1,0 +1,18 @@
+name: coralspace-test
+
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: coralspace
+      POSTGRES_PASSWORD: coralspace
+    # Nothing here outlives the tests, so it may be fast instead of safe.
+    command: [postgres, -c, fsync=off]
+    tmpfs: [/var/lib/postgresql/data]
+    # A free port, since another PostgreSQL may run on 5432.
+    ports: ["127.0.0.1::5432"]
+    cap_drop: [NET_RAW]
+    healthcheck:
+      test: [CMD, pg_isready, --host=127.0.0.1, --username=coralspace]
+      interval: 1s
+      retries: 60

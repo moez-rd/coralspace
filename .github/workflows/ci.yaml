@@ -1,0 +1,64 @@
+name: CI
+
+on: push
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: Go
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: console/package.json
+      - uses: extractions/setup-just@v4
+      - name: gofmt
+        run: test -z "$(gofmt -l . | tee /dev/stderr)"
+      - run: go vet ./...
+      - uses: golangci/golangci-lint-action@v10
+        with:
+          version: v2.16.0
+      - run: just test
+
+  console:
+    name: Console
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: console/package.json
+      - uses: extractions/setup-just@v4
+      - run: bun install --frozen-lockfile
+        working-directory: console
+      - run: just console check
+      - run: just console test
+
+  images:
+    name: Images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: extractions/setup-just@v4
+      - run: just images
+      # The only place where the internal networks run in gateway mode `isolated`.
+      - name: Start the platform
+        run: |
+          cp .env.example .env
+          docker compose up --no-build --detach --wait
+          curl --fail --silent --show-error http://127.0.0.1:8080/ | grep Coralspace
+        working-directory: deploy/compose
+      - name: Logs
+        if: failure()
+        run: docker compose logs
+        working-directory: deploy/compose

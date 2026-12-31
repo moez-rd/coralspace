@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1000" viewBox="0 0 1280 1000" role="img" aria-labelledby="title desc">
-  <title id="title">Cuttlefish and the tools around it</title>
+  <title id="title">Coralspace and the tools around it</title>
   <desc id="desc">People, applications and AI agents use the platform; downstream systems get data from it through integrations. Serving is built in. Tools that the platform runs, tools that connect to its catalog, and tools that report lineage all meet at the catalog. Storage is chosen per catalog. dlt, dbt and RustFS are the default integrations. Tools the platform runs are declared by the operator, and the launcher runs only the images it allows. Reported tools are planned.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -31,7 +31,7 @@
   <rect width="1280" height="1000" fill="#FFFFFF"/>
 
   <!-- Title -->
-  <text class="h1" x="40" y="52">Cuttlefish and the tools around it</text>
+  <text class="h1" x="40" y="52">Coralspace and the tools around it</text>
   <text class="sub" x="40" y="78">Tools never talk to each other. They meet at the catalog, so each tool needs one integration. State of 2026-12-31.</text>
 
   <!-- Layer 1: people, agents and downstream systems -->
@@ -66,7 +66,7 @@
   <!-- Layer 2: the platform -->
   <g>
     <rect class="platform" x="40" y="220" width="1200" height="210" rx="12"/>
-    <text class="h2" x="64" y="252">Cuttlefish platform<tspan class="s" dx="8">one control plane in Go</tspan></text>
+    <text class="h2" x="64" y="252">Coralspace platform<tspan class="s" dx="8">one control plane in Go</tspan></text>
 
     <rect class="catalog" x="64" y="272" width="280" height="64" rx="8"/>
     <text class="h3" x="80" y="298">Catalog</text>

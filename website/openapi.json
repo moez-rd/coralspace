@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Cuttlefish API",
+    "title": "Coralspace API",
     "version": "0.0.0",
     "description": "A placeholder until serve writes the document that huma makes from its Go types."
   },

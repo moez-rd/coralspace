@@ -1,0 +1,66 @@
+# Copy .env.example to .env, then run `docker compose up` here. Needs Docker Engine 28 or newer.
+#
+# Every container drops NET_RAW, so that one taken over cannot forge packets to read tokens on the way. A container on
+# two networks or more also turns off IP forwarding, so that it is no way from one network into another.
+
+name: coralspace
+
+services:
+  serve:
+    image: coralspace:dev
+    build:
+      context: ../..
+      platforms: [linux/amd64]
+    platform: linux/amd64
+    command: [serve]
+    # Any key of coralspace.yaml can be overridden in .env.
+    env_file: [.env]
+    environment:
+      CORALSPACE_DATABASE_URL: postgres://coralspace:${POSTGRES_PASSWORD:?copy .env.example to .env}@postgres:5432/coralspace
+    volumes: ["./coralspace.yaml:/etc/coralspace/coralspace.yaml:ro"]
+    networks: [edge, data, db, launch, runs]
+    ports: ["${CORALSPACE_BIND:-127.0.0.1}:8080:8080"]
+    cap_drop: [NET_RAW]
+    sysctls:
+      net.ipv4.ip_forward: 0
+    healthcheck:
+      test: [CMD, /coralspace, health, "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 6s
+      start_period: 30s
+      start_interval: 1s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: coralspace
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    networks: [db]
+    cap_drop: [NET_RAW]
+    healthcheck:
+      # Over TCP: while the image prepares a new database, PostgreSQL answers on its socket only.
+      test: [CMD, pg_isready, --host=127.0.0.1, --username=coralspace]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 1s
+    restart: unless-stopped
+
+networks:
+  edge:
+  runs:
+  # `internal` alone leaves the bridge's address, through which containers could reach services of the host.
+  data: &internal
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+  db: *internal
+  launch: *internal
+
+volumes:
+  postgres:

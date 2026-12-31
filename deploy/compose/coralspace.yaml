@@ -1,0 +1,6 @@
+# The settings of Coralspace. An environment variable overrides any key: CORALSPACE_SERVE_PUBLIC_URL sets
+# serve.public_url. Secrets do not go here, only into the environment or a file.
+
+serve:
+  # Where browsers and outside clients reach Coralspace.
+  public_url: http://127.0.0.1:8080

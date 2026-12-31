@@ -1,0 +1,10 @@
+# For development on Kiri, where gateway mode `isolated` also cuts the traffic between the containers of a network.
+# .env.example shows how to turn this file on.
+
+networks:
+  data:
+    driver_opts: !reset {}
+  db:
+    driver_opts: !reset {}
+  launch:
+    driver_opts: !reset {}

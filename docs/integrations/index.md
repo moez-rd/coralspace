@@ -5,7 +5,7 @@ sidebar_position: 1
 
 # Integrations
 
-Cuttlefish owns the catalog, orchestration, governance and security. Ingestion, transformation, compute and storage
+Coralspace owns the catalog, orchestration, governance and security. Ingestion, transformation, compute and storage
 are done by tools you choose inside the application. Each tool that can be connected gets a guide here.
 
 | Part | Default | Others, for example |

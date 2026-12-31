@@ -1,6 +1,6 @@
 # Contributing
 
-The rules for working on Cuttlefish, for people and coding agents alike.
+The rules for working on Coralspace, for people and coding agents alike.
 
 ## Language: English only
 
@@ -34,8 +34,10 @@ A reader has only this repository, so nothing may point at how the design came a
   or the clock. Elsewhere, call the code directly.
 - **Readable**: names from the product's terms, never `Manager`, `Helper` or `Util`. One way to do one thing across
   the repository: errors, logging, transactions. No pass-through wrappers, no checks for cases that cannot happen, no
-  dead code, no code for a need that does not exist yet. Comments say why, not what. Errors carry the context an
-  operator needs: `register storage "s3-prod": AssumeRole: access denied`.
+  dead code, no code for a need that does not exist yet. Errors carry the context an operator needs:
+  `register storage "s3-prod": AssumeRole: access denied`.
+- **Comments** only for what the code does not show: the reason for something that makes a reader ask why it is there.
+  None that repeats a name, a signature or the lines below it, Go doc and package comments included.
 - **Tests** go through a package's public interface and are named in the product's terms, so that their names read
   as the package's rules.
 - **Format and lint**: `gofmt`, `go vet` and golangci-lint for Go, Biome for the console. CI runs them.
@@ -50,7 +52,7 @@ A reader has only this repository, so nothing may point at how the design came a
 
 ## Project status: design stage
 
-Cuttlefish has no users and no releases, so there is no data or installation to protect.
+Coralspace has no users and no releases, so there is no data or installation to protect.
 
 - **Breaking changes are normal.** Make each one whole: update or remove everything that depends on the old design,
   including code, tests, configuration, compose files and docs. Keep one design: no compatibility layers,

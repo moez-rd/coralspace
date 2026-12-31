@@ -1,4 +1,4 @@
-const STORAGE_KEY = "cuttlefish:grid-statistics";
+const STORAGE_KEY = "coralspace:grid-statistics";
 
 /** Whether the statistics of data grids were last folded in this browser. One choice for every grid. */
 export function loadStatisticsFolded(): boolean {
