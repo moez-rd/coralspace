@@ -44,6 +44,13 @@ type Member struct {
 	AddedAt   time.Time
 }
 
+type Namespace struct {
+	ID         uuid.UUID
+	CatalogID  uuid.UUID
+	Name       string
+	Properties []byte
+}
+
 type Project struct {
 	ID                     uuid.UUID
 	Name                   string

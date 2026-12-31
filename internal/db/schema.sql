@@ -99,6 +99,16 @@ CREATE TABLE catalogs (
 CREATE UNIQUE INDEX catalogs_name ON catalogs (project_id, name);
 CREATE UNIQUE INDEX catalogs_bucket ON catalogs (storage_id, bucket);
 
+CREATE TABLE namespaces (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    -- Without ON DELETE: a catalog that holds a namespace is not deleted.
+    catalog_id uuid NOT NULL CONSTRAINT namespaces_catalog REFERENCES catalogs,
+    name text NOT NULL,
+    -- Not jsonb, which refuses the character \u0000 that a client may send.
+    properties json NOT NULL
+);
+CREATE UNIQUE INDEX namespaces_name ON namespaces (catalog_id, name);
+
 -- On names, not ids: a grant outlives its object, and may be given before anything has the name.
 CREATE TABLE grants (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

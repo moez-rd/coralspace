@@ -50,7 +50,15 @@ func TestClientGetsTheConfigurationOfItsCatalog(t *testing.T) {
 	want := catalogConfig{
 		Defaults:  map[string]string{"rest-catalog-purge": "true"},
 		Overrides: map[string]string{"prefix": lake.Overrides["prefix"], "token-exchange-enabled": "false"},
-		Endpoints: []string{"GET /v1/config"},
+		Endpoints: []string{
+			"GET /v1/config",
+			"GET /v1/{prefix}/namespaces",
+			"POST /v1/{prefix}/namespaces",
+			"GET /v1/{prefix}/namespaces/{namespace}",
+			"HEAD /v1/{prefix}/namespaces/{namespace}",
+			"DELETE /v1/{prefix}/namespaces/{namespace}",
+			"POST /v1/{prefix}/namespaces/{namespace}/properties",
+		},
 	}
 	if !reflect.DeepEqual(lake, want) {
 		t.Errorf("config = %+v, want %+v", lake, want)

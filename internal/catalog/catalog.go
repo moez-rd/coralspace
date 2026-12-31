@@ -21,6 +21,7 @@ var (
 	ErrNotFound  = errors.New("there is no such catalog")
 	ErrNameTaken = errors.New("another catalog of the project has this name")
 	ErrNotMade   = errors.New("the catalog was not made")
+	ErrNotEmpty  = errors.New("the catalog holds a namespace; drop its namespaces first")
 )
 
 type Catalogs struct {
@@ -113,6 +114,9 @@ func (c *Catalogs) Delete(ctx context.Context, user access.User, projectName, na
 		bucket, err := queries.DeleteCatalog(ctx, sqlc.DeleteCatalogParams{ProjectID: in.ID, Name: name})
 		if errors.Is(err, db.ErrNotFound) {
 			return ErrNotFound
+		}
+		if db.IsInUse(err, "namespaces_catalog") {
+			return ErrNotEmpty
 		}
 		if err == nil {
 			err = access.TakeGrantsInCatalog(ctx, queries, in.ID, name)

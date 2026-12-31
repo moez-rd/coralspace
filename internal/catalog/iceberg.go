@@ -29,20 +29,27 @@ var (
 	errBadToken = &icebergError{access.ErrBadToken.Error(), "NotAuthorizedException", http.StatusUnauthorized}
 	// Also for one that the caller may not read, who must not learn that it exists.
 	errNoWarehouse = &icebergError{"there is no such warehouse", "NoSuchWarehouseException", http.StatusNotFound}
-	errNameNone    = &icebergError{"name the warehouse: ?warehouse=<project>/<catalog>", "BadRequestException", http.StatusBadRequest}
+	errNameNone    = badRequest("name the warehouse: ?warehouse=<project>/<catalog>")
 	errNotServed   = &icebergError{"the catalog does not serve this", "UnsupportedOperationException", http.StatusNotAcceptable}
 	errFailed      = &icebergError{"the request failed; the log of serve says why", "InternalServerError", http.StatusInternalServerError}
 )
 
 type icebergEndpoint struct {
 	// As in Iceberg's OpenAPI document. Clients get it, and it is also the pattern of the route.
-	name   string
+	name string
+	// A nil answer goes out as 204, without a body.
 	answer func(context.Context, access.Bearer, *http.Request) (any, error)
 }
 
 func (c *Catalogs) icebergEndpoints() []icebergEndpoint {
 	return []icebergEndpoint{
 		{"GET /v1/config", c.config},
+		{"GET /v1/{prefix}/namespaces", c.listNamespaces},
+		{"POST /v1/{prefix}/namespaces", c.createNamespace},
+		{"GET /v1/{prefix}/namespaces/{namespace}", c.loadNamespace},
+		{"HEAD /v1/{prefix}/namespaces/{namespace}", c.namespaceExists},
+		{"DELETE /v1/{prefix}/namespaces/{namespace}", c.dropNamespace},
+		{"POST /v1/{prefix}/namespaces/{namespace}/properties", c.changeNamespaceProperties},
 	}
 }
 
@@ -58,6 +65,10 @@ func (c *Catalogs) IcebergREST(tokens *access.Tokens) http.Handler {
 			answer, err := endpoint.answer(r.Context(), bearer, r)
 			if err != nil {
 				refuse(w, r, err)
+				return
+			}
+			if answer == nil {
+				w.WriteHeader(http.StatusNoContent)
 				return
 			}
 			writeJSON(w, http.StatusOK, answer)

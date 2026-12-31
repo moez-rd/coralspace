@@ -102,9 +102,17 @@ func signedBy(t *testing.T, token string) string {
 
 func (p platform) asCatalogClient(t *testing.T, token, path string) answer {
 	t.Helper()
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, p.url+"/iceberg/v1/"+path, nil)
+	return p.sendToCatalog(t, token, http.MethodGet, path, "")
+}
+
+func (p platform) sendToCatalog(t *testing.T, token, method, path, body string) answer {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), method, p.url+"/iceberg/v1/"+path, strings.NewReader(body))
 	if err != nil {
 		t.Fatal(err)
+	}
+	if body != "" {
+		req.Header.Set("Content-Type", "application/json")
 	}
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)

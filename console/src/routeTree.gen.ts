@@ -25,6 +25,8 @@ import { Route as AppPProjectAccessServiceAccountsRouteImport } from './routes/_
 import { Route as AppPProjectCatalogsIndexRouteImport } from './routes/_app/p/$project/catalogs/index'
 import { Route as AppPProjectCatalogsCatalogRouteImport } from './routes/_app/p/$project/catalogs/$catalog'
 import { Route as AppPProjectCatalogsNewCatalogRouteImport } from './routes/_app/p/$project/catalogs/new-catalog'
+import { Route as AppPProjectCatalogsCatalogIndexRouteImport } from './routes/_app/p/$project/catalogs/$catalog/index'
+import { Route as AppPProjectCatalogsCatalogNamespaceRouteImport } from './routes/_app/p/$project/catalogs/$catalog/$namespace'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -110,6 +112,18 @@ const AppPProjectCatalogsNewCatalogRoute =
     path: '/new-catalog',
     getParentRoute: () => AppPProjectCatalogsRoute,
   } as any)
+const AppPProjectCatalogsCatalogIndexRoute =
+  AppPProjectCatalogsCatalogIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppPProjectCatalogsCatalogRoute,
+  } as any)
+const AppPProjectCatalogsCatalogNamespaceRoute =
+  AppPProjectCatalogsCatalogNamespaceRouteImport.update({
+    id: '/$namespace',
+    path: '/$namespace',
+    getParentRoute: () => AppPProjectCatalogsCatalogRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AppIndexRoute
@@ -123,10 +137,12 @@ export interface FileRoutesByFullPath {
   '/p/$project/access/grants': typeof AppPProjectAccessGrantsRoute
   '/p/$project/access/members': typeof AppPProjectAccessMembersRoute
   '/p/$project/access/service-accounts': typeof AppPProjectAccessServiceAccountsRoute
-  '/p/$project/catalogs/$catalog': typeof AppPProjectCatalogsCatalogRoute
+  '/p/$project/catalogs/$catalog': typeof AppPProjectCatalogsCatalogRouteWithChildren
   '/p/$project/catalogs/new-catalog': typeof AppPProjectCatalogsNewCatalogRoute
   '/p/$project/access/': typeof AppPProjectAccessIndexRoute
   '/p/$project/catalogs/': typeof AppPProjectCatalogsIndexRoute
+  '/p/$project/catalogs/$catalog/$namespace': typeof AppPProjectCatalogsCatalogNamespaceRoute
+  '/p/$project/catalogs/$catalog/': typeof AppPProjectCatalogsCatalogIndexRoute
 }
 export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
@@ -138,10 +154,11 @@ export interface FileRoutesByTo {
   '/p/$project/access/grants': typeof AppPProjectAccessGrantsRoute
   '/p/$project/access/members': typeof AppPProjectAccessMembersRoute
   '/p/$project/access/service-accounts': typeof AppPProjectAccessServiceAccountsRoute
-  '/p/$project/catalogs/$catalog': typeof AppPProjectCatalogsCatalogRoute
   '/p/$project/catalogs/new-catalog': typeof AppPProjectCatalogsNewCatalogRoute
   '/p/$project/access': typeof AppPProjectAccessIndexRoute
   '/p/$project/catalogs': typeof AppPProjectCatalogsIndexRoute
+  '/p/$project/catalogs/$catalog/$namespace': typeof AppPProjectCatalogsCatalogNamespaceRoute
+  '/p/$project/catalogs/$catalog': typeof AppPProjectCatalogsCatalogIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -157,10 +174,12 @@ export interface FileRoutesById {
   '/_app/p/$project/access/grants': typeof AppPProjectAccessGrantsRoute
   '/_app/p/$project/access/members': typeof AppPProjectAccessMembersRoute
   '/_app/p/$project/access/service-accounts': typeof AppPProjectAccessServiceAccountsRoute
-  '/_app/p/$project/catalogs/$catalog': typeof AppPProjectCatalogsCatalogRoute
+  '/_app/p/$project/catalogs/$catalog': typeof AppPProjectCatalogsCatalogRouteWithChildren
   '/_app/p/$project/catalogs/new-catalog': typeof AppPProjectCatalogsNewCatalogRoute
   '/_app/p/$project/access/': typeof AppPProjectAccessIndexRoute
   '/_app/p/$project/catalogs/': typeof AppPProjectCatalogsIndexRoute
+  '/_app/p/$project/catalogs/$catalog/$namespace': typeof AppPProjectCatalogsCatalogNamespaceRoute
+  '/_app/p/$project/catalogs/$catalog/': typeof AppPProjectCatalogsCatalogIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -180,6 +199,8 @@ export interface FileRouteTypes {
     | '/p/$project/catalogs/new-catalog'
     | '/p/$project/access/'
     | '/p/$project/catalogs/'
+    | '/p/$project/catalogs/$catalog/$namespace'
+    | '/p/$project/catalogs/$catalog/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/sign-in'
@@ -191,10 +212,11 @@ export interface FileRouteTypes {
     | '/p/$project/access/grants'
     | '/p/$project/access/members'
     | '/p/$project/access/service-accounts'
-    | '/p/$project/catalogs/$catalog'
     | '/p/$project/catalogs/new-catalog'
     | '/p/$project/access'
     | '/p/$project/catalogs'
+    | '/p/$project/catalogs/$catalog/$namespace'
+    | '/p/$project/catalogs/$catalog'
   id:
     | '__root__'
     | '/_app'
@@ -213,6 +235,8 @@ export interface FileRouteTypes {
     | '/_app/p/$project/catalogs/new-catalog'
     | '/_app/p/$project/access/'
     | '/_app/p/$project/catalogs/'
+    | '/_app/p/$project/catalogs/$catalog/$namespace'
+    | '/_app/p/$project/catalogs/$catalog/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -334,17 +358,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPProjectCatalogsNewCatalogRouteImport
       parentRoute: typeof AppPProjectCatalogsRoute
     }
+    '/_app/p/$project/catalogs/$catalog/': {
+      id: '/_app/p/$project/catalogs/$catalog/'
+      path: '/'
+      fullPath: '/p/$project/catalogs/$catalog/'
+      preLoaderRoute: typeof AppPProjectCatalogsCatalogIndexRouteImport
+      parentRoute: typeof AppPProjectCatalogsCatalogRoute
+    }
+    '/_app/p/$project/catalogs/$catalog/$namespace': {
+      id: '/_app/p/$project/catalogs/$catalog/$namespace'
+      path: '/$namespace'
+      fullPath: '/p/$project/catalogs/$catalog/$namespace'
+      preLoaderRoute: typeof AppPProjectCatalogsCatalogNamespaceRouteImport
+      parentRoute: typeof AppPProjectCatalogsCatalogRoute
+    }
   }
 }
 
+interface AppPProjectCatalogsCatalogRouteChildren {
+  AppPProjectCatalogsCatalogNamespaceRoute: typeof AppPProjectCatalogsCatalogNamespaceRoute
+  AppPProjectCatalogsCatalogIndexRoute: typeof AppPProjectCatalogsCatalogIndexRoute
+}
+
+const AppPProjectCatalogsCatalogRouteChildren: AppPProjectCatalogsCatalogRouteChildren =
+  {
+    AppPProjectCatalogsCatalogNamespaceRoute:
+      AppPProjectCatalogsCatalogNamespaceRoute,
+    AppPProjectCatalogsCatalogIndexRoute: AppPProjectCatalogsCatalogIndexRoute,
+  }
+
+const AppPProjectCatalogsCatalogRouteWithChildren =
+  AppPProjectCatalogsCatalogRoute._addFileChildren(
+    AppPProjectCatalogsCatalogRouteChildren,
+  )
+
 interface AppPProjectCatalogsRouteChildren {
-  AppPProjectCatalogsCatalogRoute: typeof AppPProjectCatalogsCatalogRoute
+  AppPProjectCatalogsCatalogRoute: typeof AppPProjectCatalogsCatalogRouteWithChildren
   AppPProjectCatalogsNewCatalogRoute: typeof AppPProjectCatalogsNewCatalogRoute
   AppPProjectCatalogsIndexRoute: typeof AppPProjectCatalogsIndexRoute
 }
 
 const AppPProjectCatalogsRouteChildren: AppPProjectCatalogsRouteChildren = {
-  AppPProjectCatalogsCatalogRoute: AppPProjectCatalogsCatalogRoute,
+  AppPProjectCatalogsCatalogRoute: AppPProjectCatalogsCatalogRouteWithChildren,
   AppPProjectCatalogsNewCatalogRoute: AppPProjectCatalogsNewCatalogRoute,
   AppPProjectCatalogsIndexRoute: AppPProjectCatalogsIndexRoute,
 }

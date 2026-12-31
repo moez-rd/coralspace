@@ -39,6 +39,29 @@ func (q *Queries) CreateCatalog(ctx context.Context, arg CreateCatalogParams) (t
 	return created_at, err
 }
 
+const createNamespace = `-- name: CreateNamespace :execrows
+INSERT INTO namespaces (catalog_id, name, properties)
+SELECT c.id, $1::text, $2::json
+FROM catalogs c
+WHERE c.id = $3
+FOR KEY SHARE
+`
+
+type CreateNamespaceParams struct {
+	Name       string
+	Properties []byte
+	CatalogID  uuid.UUID
+}
+
+// Creates none if the catalog was deleted meanwhile.
+func (q *Queries) CreateNamespace(ctx context.Context, arg CreateNamespaceParams) (int64, error) {
+	result, err := q.db.Exec(ctx, createNamespace, arg.Name, arg.Properties, arg.CatalogID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteCatalog = `-- name: DeleteCatalog :one
 DELETE FROM catalogs WHERE project_id = $1 AND name = $2 RETURNING bucket
 `
@@ -53,6 +76,23 @@ func (q *Queries) DeleteCatalog(ctx context.Context, arg DeleteCatalogParams) (s
 	var bucket string
 	err := row.Scan(&bucket)
 	return bucket, err
+}
+
+const deleteNamespace = `-- name: DeleteNamespace :execrows
+DELETE FROM namespaces WHERE catalog_id = $1 AND name = $2
+`
+
+type DeleteNamespaceParams struct {
+	CatalogID uuid.UUID
+	Name      string
+}
+
+func (q *Queries) DeleteNamespace(ctx context.Context, arg DeleteNamespaceParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteNamespace, arg.CatalogID, arg.Name)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const getCatalog = `-- name: GetCatalog :one
@@ -96,6 +136,38 @@ func (q *Queries) GetCatalogID(ctx context.Context, arg GetCatalogIDParams) (uui
 	return id, err
 }
 
+const getCatalogName = `-- name: GetCatalogName :one
+SELECT name FROM catalogs WHERE id = $1 AND project_id = $2
+`
+
+type GetCatalogNameParams struct {
+	ID        uuid.UUID
+	ProjectID uuid.UUID
+}
+
+func (q *Queries) GetCatalogName(ctx context.Context, arg GetCatalogNameParams) (string, error) {
+	row := q.db.QueryRow(ctx, getCatalogName, arg.ID, arg.ProjectID)
+	var name string
+	err := row.Scan(&name)
+	return name, err
+}
+
+const getNamespaceProperties = `-- name: GetNamespaceProperties :one
+SELECT properties FROM namespaces WHERE catalog_id = $1 AND name = $2
+`
+
+type GetNamespacePropertiesParams struct {
+	CatalogID uuid.UUID
+	Name      string
+}
+
+func (q *Queries) GetNamespaceProperties(ctx context.Context, arg GetNamespacePropertiesParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, getNamespaceProperties, arg.CatalogID, arg.Name)
+	var properties []byte
+	err := row.Scan(&properties)
+	return properties, err
+}
+
 const listCatalogs = `-- name: ListCatalogs :many
 SELECT name, created_at FROM catalogs WHERE project_id = $1 ORDER BY name
 `
@@ -123,4 +195,60 @@ func (q *Queries) ListCatalogs(ctx context.Context, projectID uuid.UUID) ([]List
 		return nil, err
 	}
 	return items, nil
+}
+
+const listNamespaces = `-- name: ListNamespaces :many
+SELECT name FROM namespaces WHERE catalog_id = $1 ORDER BY name
+`
+
+func (q *Queries) ListNamespaces(ctx context.Context, catalogID uuid.UUID) ([]string, error) {
+	rows, err := q.db.Query(ctx, listNamespaces, catalogID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		items = append(items, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockNamespaceProperties = `-- name: LockNamespaceProperties :one
+SELECT properties FROM namespaces WHERE catalog_id = $1 AND name = $2 FOR NO KEY UPDATE
+`
+
+type LockNamespacePropertiesParams struct {
+	CatalogID uuid.UUID
+	Name      string
+}
+
+// Changes of one namespace's properties wait for each other until the transaction ends.
+func (q *Queries) LockNamespaceProperties(ctx context.Context, arg LockNamespacePropertiesParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, lockNamespaceProperties, arg.CatalogID, arg.Name)
+	var properties []byte
+	err := row.Scan(&properties)
+	return properties, err
+}
+
+const setNamespaceProperties = `-- name: SetNamespaceProperties :exec
+UPDATE namespaces SET properties = $3 WHERE catalog_id = $1 AND name = $2
+`
+
+type SetNamespacePropertiesParams struct {
+	CatalogID  uuid.UUID
+	Name       string
+	Properties []byte
+}
+
+func (q *Queries) SetNamespaceProperties(ctx context.Context, arg SetNamespacePropertiesParams) error {
+	_, err := q.db.Exec(ctx, setNamespaceProperties, arg.CatalogID, arg.Name, arg.Properties)
+	return err
 }

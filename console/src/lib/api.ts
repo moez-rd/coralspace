@@ -5,6 +5,7 @@ import {
   listCatalogs,
   listGrants,
   listMembers,
+  listNamespaces,
   listPlatformProjects,
   listServiceAccounts,
 } from "#/api";
@@ -77,6 +78,12 @@ export const catalogsQuery = (project: string) =>
   queryOptions({
     queryKey: ["projects", project, "catalogs"],
     queryFn: async () => (await listCatalogs({ path: { project } })).data,
+  });
+
+export const namespacesQuery = (project: string, catalog: string) =>
+  queryOptions({
+    queryKey: ["projects", project, "catalogs", catalog, "namespaces"],
+    queryFn: async () => (await listNamespaces({ path: { project, catalog } })).data,
   });
 
 export const platformProjectsQuery = queryOptions({

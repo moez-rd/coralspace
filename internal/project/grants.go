@@ -12,8 +12,11 @@ import (
 	"github.com/moez-rd/coralspace/internal/db/sqlc"
 )
 
-var ErrBadObject = errors.New("name a catalog, catalog.namespace or catalog.namespace.table; a catalog's name has " +
-	"1 to 40 lowercase letters, digits and _, and starts with a letter, the others have 1 to 128")
+var (
+	ErrBadObject = errors.New("name a catalog, catalog.namespace or catalog.namespace.table; a catalog's name has " +
+		"1 to 40 lowercase letters, digits and _, and starts with a letter, the others have 1 to 128")
+	ErrBadNameInCatalog = errors.New("the name of a namespace or table has 1 to 128 lowercase letters, digits and _")
+)
 
 var validNameInCatalog = regexp.MustCompile(`^[a-z0-9_]{1,128}$`)
 
@@ -50,10 +53,18 @@ func (p *Projects) TakeGrant(ctx context.Context, owner access.User, name string
 
 func parseObject(name string) (access.Object, error) {
 	names := strings.Split(name, ".")
-	isBad := func(name string) bool { return !validNameInCatalog.MatchString(name) }
+	isBad := func(name string) bool { return CheckNameInCatalog(name) != nil }
 	if len(names) > 3 || CheckName(names[0]) != nil || slices.ContainsFunc(names[1:], isBad) {
 		return access.Object{}, ErrBadObject
 	}
 	names = append(names, "", "")
 	return access.Object{Catalog: names[0], Namespace: names[1], Table: names[2]}, nil
+}
+
+// The rule for the names of what a catalog holds.
+func CheckNameInCatalog(name string) error {
+	if !validNameInCatalog.MatchString(name) {
+		return ErrBadNameInCatalog
+	}
+	return nil
 }

@@ -15,12 +15,20 @@ test("only the Sign in page is open to a visitor who is not signed in", () => {
 });
 
 test("a catalog may be called new, beside the page that creates one", () => {
-  expect(matches("/p/sales/catalogs/new").at(-1)).toBe("/_app/p/$project/catalogs/$catalog");
+  expect(matches("/p/sales/catalogs/new").at(-1)).toBe("/_app/p/$project/catalogs/$catalog/");
   expect(matches("/p/sales/catalogs/new-catalog").at(-1)).toBe("/_app/p/$project/catalogs/new-catalog");
 });
 
 test("every page of a project is inside the part that only its members see", () => {
-  const pages = ["", "/access/members", "/access/service-accounts", "/access/grants", "/catalogs/lake", "/settings"];
+  const pages = [
+    "",
+    "/access/members",
+    "/access/service-accounts",
+    "/access/grants",
+    "/catalogs/lake",
+    "/catalogs/lake/raw",
+    "/settings",
+  ];
   for (const page of pages) {
     expect(matches(`/p/sales${page}`)).toContain("/_app/p/$project");
   }

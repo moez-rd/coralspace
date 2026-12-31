@@ -334,8 +334,12 @@ const listGrants = `-- name: ListGrants :many
 SELECT g.id, g.principal_kind, g.principal_id,
     coalesce(u.name, a.name)::text AS name, coalesce(u.email, '')::text AS email,
     g.catalog_name, g.namespace_name, g.table_name, g.level,
-    (g.object_kind <> 'catalog' OR NOT EXISTS (
-        SELECT 1 FROM catalogs c WHERE c.project_id = g.project_id AND c.name = g.catalog_name
+    (g.object_kind = 'table' OR NOT EXISTS (
+        SELECT 1
+        FROM catalogs c
+        LEFT JOIN namespaces n ON n.catalog_id = c.id AND n.name = g.namespace_name
+        WHERE c.project_id = g.project_id AND c.name = g.catalog_name
+          AND (g.object_kind = 'catalog' OR n.id IS NOT NULL)
     ))::boolean AS waiting,
     giver.name AS given_by, g.given_at
 FROM grants g

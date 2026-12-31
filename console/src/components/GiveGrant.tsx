@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { type Grant, giveGrant } from "#/api";
 import { AddMember } from "#/components/AddMember";
@@ -11,7 +11,14 @@ import { Dialog, DialogContent } from "#/components/ui/Dialog";
 import { Field, Fieldset } from "#/components/ui/Field";
 import { RadioGroup, RadioItem } from "#/components/ui/RadioGroup";
 import { Select } from "#/components/ui/Select";
-import { catalogsQuery, fieldError, formError, membersQuery, serviceAccountsQuery } from "#/lib/api.ts";
+import {
+  catalogsQuery,
+  fieldError,
+  formError,
+  membersQuery,
+  namespacesQuery,
+  serviceAccountsQuery,
+} from "#/lib/api.ts";
 import { useProject, useProjectChange } from "#/lib/project.ts";
 import { toast } from "#/lib/toast";
 
@@ -38,7 +45,12 @@ export function GiveGrant({ on = "", onClose }: { on?: string; onClose: () => vo
   const [addingMember, setAddingMember] = useState(false);
   const [creatingAccount, setCreatingAccount] = useState(false);
   const kind = accounts.some(({ id }) => id === to) ? "service_account" : "user";
-  const names = catalogs.map((catalog) => catalog.name);
+  const [catalog = ""] = object.split(".");
+  const { data: namespaces = [], isLoading } = useQuery({
+    ...namespacesQuery(project.name, catalog),
+    enabled: catalogs.some(({ name }) => name === catalog),
+  });
+  const names = [...catalogs.map(({ name }) => name), ...namespaces.map(({ name }) => `${catalog}.${name}`)];
   const give = useProjectChange(
     () => giveGrant({ path: { project: project.name }, body: { principal: { kind, id: to }, level, object } }),
     ({ data }) => {
@@ -88,7 +100,7 @@ export function GiveGrant({ on = "", onClose }: { on?: string; onClose: () => vo
               onValueChange={setObject}
             />
           </Field>
-          {new RegExp(`^${OBJECT_NAME}$`).test(object) && !names.includes(object) && (
+          {new RegExp(`^${OBJECT_NAME}$`).test(object) && !isLoading && !names.includes(object) && (
             <p className="flex flex-wrap items-center gap-2 text-muted text-sm">
               <Waiting />
               The grant waits; whatever gets this name is covered.

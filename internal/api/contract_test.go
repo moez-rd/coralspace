@@ -106,6 +106,10 @@ func checkContract(t *testing.T, next http.Handler) http.Handler {
 		recorder := httptest.NewRecorder()
 		next.ServeHTTP(recorder, r)
 		answered := recorder.Body.Bytes()
+		if r.Method == http.MethodHead {
+			// The server of net/http drops it too.
+			answered = nil
+		}
 		for _, breach := range icebergContract().breaches(r, sent, recorder.Code, recorder.Header(), answered) {
 			t.Errorf("%s %s = %d %s breaks Iceberg's OpenAPI document: %s", r.Method, r.URL, recorder.Code, answered, breach)
 		}

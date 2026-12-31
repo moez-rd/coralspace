@@ -19,6 +19,10 @@ type NewCatalog struct {
 	Name string `json:"name" doc:"1 to 40 lowercase letters, digits and _, starting with a letter. Unique in the project, and fixed."`
 }
 
+type Namespace struct {
+	Name string `json:"name" doc:"1 to 128 lowercase letters, digits and _. Unique in the catalog."`
+}
+
 type ofCatalog struct {
 	Project string `path:"project" doc:"The project's name."`
 	Catalog string `path:"catalog" doc:"The catalog's name."`
@@ -85,10 +89,31 @@ func catalogRoutes(api huma.API, catalogs *catalog.Catalogs) {
 		Method:      http.MethodDelete,
 		Path:        "/projects/{project}/catalogs/{catalog}",
 		Summary:     "Delete a catalog",
-		Description: "For the project's owners. Takes the grants on the catalog and on what it holds. The name can be used again.",
-		Tags:        tags,
-		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound},
+		Description: "For the project's owners. The catalog must hold no namespace. Takes the grants on the catalog and on names " +
+			"in it. The name can be used again.",
+		Tags:   tags,
+		Errors: []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusConflict},
 	}, func(ctx context.Context, input *ofCatalog) (*struct{}, error) {
 		return nil, catalogs.Delete(ctx, userOf(ctx), input.Project, input.Catalog)
+	})
+
+	register(api, huma.Operation{
+		OperationID: "list-namespaces",
+		Method:      http.MethodGet,
+		Path:        "/projects/{project}/catalogs/{catalog}/namespaces",
+		Summary:     "List a catalog's namespaces",
+		Description: "Lists the namespaces that the user may read. Clients create and drop them through the Iceberg REST catalog.",
+		Tags:        tags,
+		Errors:      []int{http.StatusUnauthorized, http.StatusNotFound},
+	}, func(ctx context.Context, input *ofCatalog) (*body[[]Namespace], error) {
+		names, err := catalogs.Namespaces(ctx, userOf(ctx), input.Project, input.Catalog)
+		if err != nil {
+			return nil, err
+		}
+		answer := make([]Namespace, len(names))
+		for i, name := range names {
+			answer[i] = Namespace{name}
+		}
+		return &body[[]Namespace]{answer}, nil
 	})
 }

@@ -113,6 +113,13 @@ export type MemberChange = {
     role: 'owner' | 'member';
 };
 
+export type Namespace = {
+    /**
+     * 1 to 128 lowercase letters, digits and _. Unique in the catalog.
+     */
+    name: string;
+};
+
 export type NewCatalog = {
     /**
      * 1 to 40 lowercase letters, digits and _, starting with a letter. Unique in the project, and fixed.
@@ -670,6 +677,10 @@ export type DeleteCatalogErrors = {
      */
     404: ErrorModel;
     /**
+     * Conflict
+     */
+    409: ErrorModel;
+    /**
      * Unprocessable Entity
      */
     422: ErrorModel;
@@ -735,6 +746,52 @@ export type GetCatalogResponses = {
 };
 
 export type GetCatalogResponse = GetCatalogResponses[keyof GetCatalogResponses];
+
+export type ListNamespacesData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        /**
+         * The catalog's name.
+         */
+        catalog: string;
+    };
+    query?: never;
+    url: '/projects/{project}/catalogs/{catalog}/namespaces';
+};
+
+export type ListNamespacesErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type ListNamespacesError = ListNamespacesErrors[keyof ListNamespacesErrors];
+
+export type ListNamespacesResponses = {
+    /**
+     * OK
+     */
+    200: Array<Namespace>;
+};
+
+export type ListNamespacesResponse = ListNamespacesResponses[keyof ListNamespacesResponses];
 
 export type ListGrantsData = {
     body?: never;
