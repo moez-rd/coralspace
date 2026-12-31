@@ -7,6 +7,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
+	"net/http/httputil"
 	"net/url"
 	"strings"
 	"testing"
@@ -26,6 +28,46 @@ func TestUserSignsInAndLandsWhereTheyWanted(t *testing.T) {
 	if user.Email != "ana@example.test" || user.Name != "Ana Wijaya" || user.ID == "" {
 		t.Errorf("me = %+v", user)
 	}
+}
+
+func TestSignInBegunAtAnotherAddressEndsAtThePublicOne(t *testing.T) {
+	platform := start(t, settings{})
+	browser := platform.browser(t)
+	other := strings.Replace(platform.url, "127.0.0.1", "localhost", 1)
+	if got := browser.open(other + "/auth/login?next=/alpha"); got.at != "/alpha" {
+		t.Errorf("landed on %q", got.at)
+	}
+	browser.mustBeSignedIn()
+}
+
+func TestSignInWorksBehindAProxyThatChangesTheHost(t *testing.T) {
+	var serve *url.URL
+	proxy := httptest.NewServer(&httputil.ReverseProxy{Rewrite: func(r *httputil.ProxyRequest) { r.SetURL(serve) }})
+	defer proxy.Close()
+	platform := start(t, settings{publicURL: proxy.URL})
+	var err error
+	if serve, err = url.Parse(platform.url); err != nil {
+		t.Fatal(err)
+	}
+	browser := platform.browser(t)
+	if got := browser.open(proxy.URL + "/auth/login?next=/alpha"); got.at != proxy.URL+"/alpha" {
+		t.Errorf("landed on %q", got.at)
+	}
+	browser.mustBeSignedIn()
+}
+
+func TestSignInsBegunInTwoTabsBothWork(t *testing.T) {
+	browser := start(t, settings{}).browser(t)
+	callbacks := map[string]string{}
+	for _, next := range []string{"/alpha", "/beta"} {
+		callbacks[next] = browser.step(browser.step("/auth/login?next=" + next).header.Get("Location")).header.Get("Location")
+	}
+	for next, callback := range callbacks {
+		if got := browser.open(callback); got.at != next {
+			t.Errorf("landed on %q, want %q", got.at, next)
+		}
+	}
+	browser.mustBeSignedIn()
 }
 
 func TestSignInAsksTheProviderForACodeWithPKCEAndTheAccount(t *testing.T) {
@@ -126,7 +168,7 @@ func TestSignInThatThisBrowserDidNotStartIsRefused(t *testing.T) {
 	// Changes one value that the browser keeps between the start and the end of a sign-in.
 	change := func(key string) func(*browser, string) string {
 		return func(b *browser, callback string) string {
-			cookie := b.cookie("coralspace_sign_in")
+			cookie := b.cookie("coralspace_sign_in_" + stateIn(t, callback))
 			text, err := base64.RawURLEncoding.DecodeString(cookie.Value)
 			if err != nil {
 				t.Fatal(err)
@@ -262,13 +304,15 @@ func TestCookiesAreOutOfReachOfScriptsAndOtherSites(t *testing.T) {
 		t.Run(publicURL, func(t *testing.T) {
 			platform := start(t, settings{publicURL: publicURL})
 			browser := platform.browser(t)
-			begun := browser.step("/auth/login")
+			// Nothing answers at the public address here, so the test asks the platform for what the browser would there.
+			atPublic := func(target string) string { return strings.TrimPrefix(target, publicURL) }
+			begun := browser.step(atPublic(browser.step("/auth/login").header.Get("Location")))
 			callback := browser.step(begun.header.Get("Location")).header.Get("Location")
 			// The jar keeps a Secure cookie from this plain HTTP address, so the test carries it.
-			attempt := setCookies(t, begun)["coralspace_sign_in"]
+			attempt := setCookies(t, begun)["coralspace_sign_in_"+stateIn(t, callback)]
 			browser.client.Jar = nil
 			browser.client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-			finished := browser.send(http.MethodGet, strings.TrimPrefix(callback, publicURL),
+			finished := browser.send(http.MethodGet, atPublic(callback),
 				http.Header{"Cookie": {attempt.Name + "=" + attempt.Value}})
 			session := setCookies(t, finished)["coralspace_session"]
 
@@ -285,6 +329,15 @@ func TestCookiesAreOutOfReachOfScriptsAndOtherSites(t *testing.T) {
 			}
 		})
 	}
+}
+
+func stateIn(t *testing.T, callback string) string {
+	t.Helper()
+	target, err := url.Parse(callback)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return target.Query().Get("state")
 }
 
 func setCookies(t *testing.T, from page) map[string]*http.Cookie {

@@ -14,12 +14,14 @@ import (
 )
 
 const (
+	loginPath    = "/auth/login"
 	callbackPath = "/auth/callback"
 	// The console's page. It shows the text for the outcome, which it reads from `state`: a provider sends only that
 	// parameter back after a sign-out.
 	signInPage = "/sign-in"
 
-	attemptCookie   = "coralspace_sign_in"
+	// The attempt's state follows, so that sign-ins begun in two tabs do not overwrite each other.
+	attemptCookie   = "coralspace_sign_in_"
 	attemptLifetime = 10 * time.Minute
 )
 
@@ -46,30 +48,39 @@ type attempt struct {
 
 func signInRoutes(mux *http.ServeMux, users *access.Access, publicURL *url.URL) {
 	s := signIn{users, publicURL}
-	mux.HandleFunc("GET /auth/login", s.begin)
+	mux.HandleFunc("GET "+loginPath, s.begin)
 	mux.HandleFunc("GET "+callbackPath, s.finish)
 	mux.HandleFunc("POST /auth/logout", s.signOut)
 }
 
 func (s signIn) begin(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+	// The provider sends the browser back to the public address, where a cookie set at another one, such as localhost
+	// for 127.0.0.1, is missing. Only once: behind a proxy that changes the host, every request seems to be at another.
+	if r.Host != s.publicURL.Host && !query.Has("moved") {
+		query.Set("moved", "true")
+		http.Redirect(w, r, s.absolute(loginPath)+"?"+query.Encode(), http.StatusFound)
+		return
+	}
 	providerURL, started, err := s.users.BeginSignIn(r.Context(), s.absolute(callbackPath))
 	if err != nil {
 		slog.ErrorContext(r.Context(), "sign-in failed", "error", err)
 		showOutcome(w, r, failed)
 		return
 	}
-	value, err := json.Marshal(attempt{started, r.URL.Query().Get("next")})
+	value, err := json.Marshal(attempt{started, query.Get("next")})
 	if err != nil {
 		panic(err)
 	}
-	http.SetCookie(w, s.cookie(attemptCookie, base64.RawURLEncoding.EncodeToString(value), callbackPath, attemptLifetime))
+	http.SetCookie(w, s.cookie(attemptCookie+started.State, base64.RawURLEncoding.EncodeToString(value), callbackPath, attemptLifetime))
 	http.Redirect(w, r, providerURL, http.StatusFound)
 }
 
 func (s signIn) finish(w http.ResponseWriter, r *http.Request) {
-	started, ok := readAttempt(r)
-	http.SetCookie(w, s.cookie(attemptCookie, "", callbackPath, -1))
 	query := r.URL.Query()
+	cookie := attemptCookie + query.Get("state")
+	started, ok := readAttempt(r, cookie)
+	http.SetCookie(w, s.cookie(cookie, "", callbackPath, -1))
 	if !ok || query.Get("state") != started.State {
 		slog.InfoContext(r.Context(), "sign-in refused: this browser did not start it, or took too long")
 		showOutcome(w, r, expired)
@@ -166,8 +177,8 @@ func (s signIn) cookie(name, value, path string, lifetime time.Duration) *http.C
 	}
 }
 
-func readAttempt(r *http.Request) (attempt, bool) {
-	cookie, err := r.Cookie(attemptCookie)
+func readAttempt(r *http.Request, name string) (attempt, bool) {
+	cookie, err := r.Cookie(name)
 	if err != nil {
 		return attempt{}, false
 	}
