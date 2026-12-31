@@ -447,6 +447,40 @@ func (q *Queries) LockNamespaceProperties(ctx context.Context, arg LockNamespace
 	return properties, err
 }
 
+const lockTable = `-- name: LockTable :one
+SELECT t.id, t.location, t.metadata_location, t.metadata
+FROM tables t
+JOIN namespaces n ON n.id = t.namespace_id
+WHERE n.catalog_id = $1 AND n.name = $2 AND t.name = $3
+FOR UPDATE OF t
+`
+
+type LockTableParams struct {
+	CatalogID uuid.UUID
+	Namespace string
+	Name      string
+}
+
+type LockTableRow struct {
+	ID               uuid.UUID
+	Location         string
+	MetadataLocation string
+	Metadata         []byte
+}
+
+// Commits to one table wait for each other until the transaction ends, as its drop and rename do.
+func (q *Queries) LockTable(ctx context.Context, arg LockTableParams) (LockTableRow, error) {
+	row := q.db.QueryRow(ctx, lockTable, arg.CatalogID, arg.Namespace, arg.Name)
+	var i LockTableRow
+	err := row.Scan(
+		&i.ID,
+		&i.Location,
+		&i.MetadataLocation,
+		&i.Metadata,
+	)
+	return i, err
+}
+
 const renameTable = `-- name: RenameTable :execrows
 UPDATE tables SET name = $1 WHERE namespace_id = $2 AND name = $3
 `
@@ -477,6 +511,21 @@ type SetNamespacePropertiesParams struct {
 
 func (q *Queries) SetNamespaceProperties(ctx context.Context, arg SetNamespacePropertiesParams) error {
 	_, err := q.db.Exec(ctx, setNamespaceProperties, arg.CatalogID, arg.Name, arg.Properties)
+	return err
+}
+
+const setTableMetadata = `-- name: SetTableMetadata :exec
+UPDATE tables SET metadata_location = $2, metadata = $3 WHERE id = $1
+`
+
+type SetTableMetadataParams struct {
+	ID               uuid.UUID
+	MetadataLocation string
+	Metadata         []byte
+}
+
+func (q *Queries) SetTableMetadata(ctx context.Context, arg SetTableMetadataParams) error {
+	_, err := q.db.Exec(ctx, setTableMetadata, arg.ID, arg.MetadataLocation, arg.Metadata)
 	return err
 }
 

@@ -31,11 +31,20 @@ Clients create, register, rename and drop tables through the same Iceberg REST c
 columns, snapshots and size, and who may reach it.
 
 - A name follows the rules of a namespace's, and is unique in the namespace.
-- A table can be renamed inside its namespace only. Its files and its UUID stay.
+- A table can be renamed inside its namespace only. Its UUID and its location never change.
 - Each table's files lie in a place of their own. A client may choose it, inside the place of the namespace and apart
   from every other table's. A table can be registered when its files are already there.
 - **Dropping a table deletes its files**, whether or not the client asks to purge them. Nothing brings them back.
 - [Grants](grants.md#namespaces-and-tables) say who may do what.
+
+## Writing to tables
+
+A client first writes new files into the storage, then sends a commit, which makes them part of the table.
+
+- A commit changes one table, or several of the same catalog. Either all of it lands or nothing does.
+- Many clients can write to one table at once. A commit based on a state of the table that another one has changed since
+  is refused as a conflict, and changes nothing. Clients that append rows usually try again on their own.
+- A client that got no answer can send the same commit again: if it added rows and had landed, it does not land twice.
 
 ## Storage keys
 

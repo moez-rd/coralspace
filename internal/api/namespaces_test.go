@@ -206,7 +206,7 @@ func TestRequestThatCannotBeReadIsRefused(t *testing.T) {
 	loader.createNamespace("raw")
 	for _, body := range []any{
 		nil, "raw", input{}, input{"namespace": "marts"}, input{"namespace": []string{"marts"}, "properties": input{"clients": 4}},
-		input{"namespace": []string{"marts"}, "properties": input{"note": strings.Repeat("x", 1<<20)}},
+		input{"namespace": []string{"marts"}, "properties": input{"note": strings.Repeat("x", 8<<20)}},
 	} {
 		mustBeIcebergError(t, loader.send("POST", "", body), 400, "BadRequestException")
 	}

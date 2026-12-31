@@ -31,7 +31,7 @@ A grant gives one member or service account a level on one object:
 | Change its properties, drop it | `write` on the namespace |
 | Create, register or rename a table | `write` on the namespace |
 | Load a table and read its files | `read` on the table |
-| Change its files, drop it | `write` on the table |
+| Write to it, change its columns or properties, drop it | `write` on the table |
 
 ## What a member sees
 

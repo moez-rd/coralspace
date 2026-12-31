@@ -95,6 +95,17 @@ FROM tables t
 JOIN namespaces n ON n.id = t.namespace_id
 WHERE n.catalog_id = @catalog_id AND n.name = @namespace AND t.name = @name;
 
+-- name: LockTable :one
+-- Commits to one table wait for each other until the transaction ends, as its drop and rename do.
+SELECT t.id, t.location, t.metadata_location, t.metadata
+FROM tables t
+JOIN namespaces n ON n.id = t.namespace_id
+WHERE n.catalog_id = @catalog_id AND n.name = @namespace AND t.name = @name
+FOR UPDATE OF t;
+
+-- name: SetTableMetadata :exec
+UPDATE tables SET metadata_location = $2, metadata = $3 WHERE id = $1;
+
 -- name: RenameTable :execrows
 UPDATE tables SET name = @new_name WHERE namespace_id = @namespace_id AND name = @name;
 

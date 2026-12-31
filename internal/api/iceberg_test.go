@@ -63,9 +63,11 @@ func TestClientGetsTheConfigurationOfItsCatalog(t *testing.T) {
 			"POST /v1/{prefix}/namespaces/{namespace}/register",
 			"GET /v1/{prefix}/namespaces/{namespace}/tables/{table}",
 			"HEAD /v1/{prefix}/namespaces/{namespace}/tables/{table}",
+			"POST /v1/{prefix}/namespaces/{namespace}/tables/{table}",
 			"DELETE /v1/{prefix}/namespaces/{namespace}/tables/{table}",
 			"GET /v1/{prefix}/namespaces/{namespace}/tables/{table}/credentials",
 			"POST /v1/{prefix}/tables/rename",
+			"POST /v1/{prefix}/transactions/commit",
 		},
 	}
 	if !reflect.DeepEqual(lake, want) {

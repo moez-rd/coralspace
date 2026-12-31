@@ -48,6 +48,11 @@ type savedTable struct {
 	metadata         []byte
 }
 
+func (s savedTable) store(ctx context.Context, files storage.Files) error {
+	file := folderAt(s.metadataLocation)
+	return files.Write(ctx, file.Bucket, file.Path, s.metadata)
+}
+
 func (in opened) table(namespace, name string) access.Object {
 	return access.Object{Catalog: in.name, Namespace: namespace, Table: name}
 }
@@ -173,11 +178,8 @@ func (c *Catalogs) createTable(ctx context.Context, bearer access.Bearer, r *htt
 	if wanted.StageCreate {
 		return c.addTable(ctx, bearer, in, made, func(context.Context, storage.Files) error { return nil })
 	}
-	made.metadataLocation = made.location + "/metadata/00000-" + uuid.New().String() + ".metadata.json"
-	return c.addTable(ctx, bearer, in, made, func(ctx context.Context, files storage.Files) error {
-		file := folderAt(made.metadataLocation)
-		return files.Write(ctx, file.Bucket, file.Path, made.metadata)
-	})
+	made.metadataLocation = newMetadataLocation(made.location, "")
+	return c.addTable(ctx, bearer, in, made, made.store)
 }
 
 func (c *Catalogs) registerTable(ctx context.Context, bearer access.Bearer, r *http.Request) (any, error) {
@@ -262,16 +264,8 @@ func (c *Catalogs) addTable(ctx context.Context, bearer access.Bearer, in opened
 		if err != nil {
 			return err
 		}
-		conflict, err := queries.FindTableConflict(ctx, sqlc.FindTableConflictParams{
-			NamespaceID: holder, Name: made.name, Location: made.location,
-		})
-		switch {
-		case err != nil:
-			return fmt.Errorf("look for a table in the place of %s: %w", in.table(made.namespace, made.name), err)
-		case conflict.NameTaken:
-			return errTableExists
-		case conflict.LocationTaken:
-			return errLocationTaken
+		if err := in.mustBeFree(ctx, queries, holder, made); err != nil {
+			return err
 		}
 		files, err := c.storages.FilesOf(ctx, queries, in.project)
 		if err != nil {
@@ -284,12 +278,8 @@ func (c *Catalogs) addTable(ctx context.Context, bearer access.Bearer, in opened
 		if made.metadataLocation == "" {
 			return nil
 		}
-		err = queries.CreateTable(ctx, sqlc.CreateTableParams{
-			NamespaceID: holder, Name: made.name, Location: made.location,
-			MetadataLocation: made.metadataLocation, Metadata: made.metadata,
-		})
-		if err != nil {
-			return fmt.Errorf("save table %s: %w", in.table(made.namespace, made.name), err)
+		if err := in.create(ctx, queries, holder, made); err != nil {
+			return err
 		}
 		return store(ctx, files)
 	})
@@ -308,6 +298,33 @@ func (in opened) lockNamespace(ctx context.Context, queries *sqlc.Queries, names
 		return uuid.UUID{}, fmt.Errorf("lock namespace %s: %w", in.object(namespace), err)
 	}
 	return id, nil
+}
+
+// Holds as long as the namespace is locked.
+func (in opened) mustBeFree(ctx context.Context, queries *sqlc.Queries, holder uuid.UUID, made savedTable) error {
+	conflict, err := queries.FindTableConflict(ctx, sqlc.FindTableConflictParams{
+		NamespaceID: holder, Name: made.name, Location: made.location,
+	})
+	switch {
+	case err != nil:
+		return fmt.Errorf("look for a table in the place of %s: %w", in.table(made.namespace, made.name), err)
+	case conflict.NameTaken:
+		return errTableExists
+	case conflict.LocationTaken:
+		return errLocationTaken
+	}
+	return nil
+}
+
+func (in opened) create(ctx context.Context, queries *sqlc.Queries, holder uuid.UUID, made savedTable) error {
+	err := queries.CreateTable(ctx, sqlc.CreateTableParams{
+		NamespaceID: holder, Name: made.name, Location: made.location,
+		MetadataLocation: made.metadataLocation, Metadata: made.metadata,
+	})
+	if err != nil {
+		return fmt.Errorf("save table %s: %w", in.table(made.namespace, made.name), err)
+	}
+	return nil
 }
 
 type storageCredential struct {

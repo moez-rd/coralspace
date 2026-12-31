@@ -55,9 +55,11 @@ func (c *Catalogs) icebergEndpoints() []icebergEndpoint {
 		{"POST /v1/{prefix}/namespaces/{namespace}/register", c.registerTable},
 		{"GET /v1/{prefix}/namespaces/{namespace}/tables/{table}", c.loadTable},
 		{"HEAD /v1/{prefix}/namespaces/{namespace}/tables/{table}", c.tableExists},
+		{"POST /v1/{prefix}/namespaces/{namespace}/tables/{table}", c.commitTable},
 		{"DELETE /v1/{prefix}/namespaces/{namespace}/tables/{table}", c.dropTable},
 		{"GET /v1/{prefix}/namespaces/{namespace}/tables/{table}/credentials", c.loadCredentials},
 		{"POST /v1/{prefix}/tables/rename", c.renameTable},
+		{"POST /v1/{prefix}/transactions/commit", c.commitTransaction},
 	}
 }
 
@@ -101,8 +103,10 @@ func readBearer(r *http.Request, tokens *access.Tokens) (access.Bearer, error) {
 func refuse(w http.ResponseWriter, r *http.Request, err error) {
 	reason, ok := errors.AsType[*icebergError](err)
 	if !ok {
-		slog.ErrorContext(r.Context(), "request failed", "path", r.URL.Path, "error", err)
 		reason = errFailed
+	}
+	if reason.Code >= http.StatusInternalServerError {
+		slog.ErrorContext(r.Context(), "request failed", "path", r.URL.Path, "error", err)
 	}
 	if reason.Code == http.StatusUnauthorized {
 		w.Header().Set("WWW-Authenticate", "Bearer")

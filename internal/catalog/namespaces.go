@@ -16,7 +16,8 @@ import (
 	"github.com/moez-rd/coralspace/internal/project"
 )
 
-const maxIcebergRequest = 1 << 20
+// A commit can bring the schemas of many wide tables.
+const maxIcebergRequest = 8 << 20
 
 var (
 	// Also for one that the caller may not read, who must not learn that it exists.

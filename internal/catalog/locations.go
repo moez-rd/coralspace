@@ -4,8 +4,11 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
+	"path"
 	"regexp"
+	"strconv"
 	"strings"
+	"uuid"
 
 	"github.com/moez-rd/coralspace/internal/storage"
 )
@@ -48,6 +51,16 @@ func (in opened) checkPlace(namespace, place string) error {
 		}
 	}
 	return nil
+}
+
+// Numbered after the file that it replaces, unless that one, which a client registered, has no number.
+func newMetadataLocation(location, replaces string) string {
+	version := 0
+	number, _, _ := strings.Cut(path.Base(replaces), "-")
+	if last, err := strconv.Atoi(number); err == nil {
+		version = last + 1
+	}
+	return fmt.Sprintf("%s/metadata/%05d-%s.metadata.json", location, version, uuid.New())
 }
 
 func folderAt(location string) storage.Folder {
