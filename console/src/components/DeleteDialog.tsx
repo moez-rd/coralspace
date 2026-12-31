@@ -13,20 +13,22 @@ import { Input } from "#/components/ui/Input";
 
 /** Asks before a delete that nothing brings back: what goes, then the object's name, typed. Render it to open it. */
 export function DeleteDialog({
-  kind,
   name,
   title,
+  submit,
+  pending = "Deleting…",
   isPending,
   error,
   onDelete,
   onClose,
   children,
 }: {
-  /** What is deleted, as in the button: "project". */
-  kind: string;
   /** What to type. */
   name: string;
   title: string;
+  /** The button's label, and what it says while it works. */
+  submit: string;
+  pending?: string;
   isPending: boolean;
   error: Error | null;
   onDelete: () => void;
@@ -35,14 +37,14 @@ export function DeleteDialog({
   children: ReactNode;
 }) {
   const [typed, setTyped] = useState("");
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function confirm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (typed === name) onDelete();
   }
   return (
     <AlertDialog open onOpenChange={(open) => !open && onClose()}>
       <AlertDialogContent>
-        <form onSubmit={submit}>
+        <form onSubmit={confirm}>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <div className="mb-4 text-muted">{children}</div>
           <Field
@@ -60,7 +62,7 @@ export function DeleteDialog({
           <AlertDialogActions>
             <AlertDialogClose render={<Button type="button" variant="quiet" />}>Cancel</AlertDialogClose>
             <Button type="submit" variant="danger" disabled={typed !== name || isPending}>
-              {isPending ? "Deleting…" : `Delete ${kind}`}
+              {isPending ? pending : submit}
             </Button>
           </AlertDialogActions>
         </form>

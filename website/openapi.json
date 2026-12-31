@@ -19,6 +19,27 @@
         ],
         "type": "object"
       },
+      "Column": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "type": {
+            "description": "As SQL on the platform names it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "required"
+        ],
+        "type": "object"
+      },
       "ErrorDetail": {
         "additionalProperties": false,
         "properties": {
@@ -573,6 +594,119 @@
           "id",
           "ending",
           "createdAt"
+        ],
+        "type": "object"
+      },
+      "Snapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "addedRows": {
+            "description": "Null if the writer did not say.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "bytes": {
+            "description": "The size of the snapshot's files. Null if the writer did not say.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "operation": {
+            "description": "append, overwrite, replace or delete. Empty if the writer did not say.",
+            "type": "string"
+          },
+          "rows": {
+            "description": "Null if the writer did not say, and while files that delete rows make the count too high.",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "writtenAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "writtenAt",
+          "operation",
+          "addedRows",
+          "rows",
+          "bytes"
+        ],
+        "type": "object"
+      },
+      "Table": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/Column"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "description": "When the catalog got the table.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "current": {
+            "$ref": "#/components/schemas/Snapshot",
+            "description": "What the table holds now. Missing before the first write."
+          },
+          "level": {
+            "description": "What the user may do with the table.",
+            "enum": [
+              "read",
+              "write"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "1 to 128 lowercase letters, digits and _. Unique in the namespace.",
+            "type": "string"
+          },
+          "snapshots": {
+            "description": "The newest first.",
+            "items": {
+              "$ref": "#/components/schemas/Snapshot"
+            },
+            "type": "array"
+          },
+          "uuid": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "uuid",
+          "createdAt",
+          "level",
+          "columns",
+          "snapshots",
+          "name"
+        ],
+        "type": "object"
+      },
+      "TableSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "current": {
+            "$ref": "#/components/schemas/Snapshot",
+            "description": "What the table holds now. Missing before the first write."
+          },
+          "name": {
+            "description": "1 to 128 lowercase letters, digits and _. Unique in the namespace.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
         ],
         "type": "object"
       }
@@ -1577,6 +1711,312 @@
         "summary": "List a catalog's namespaces",
         "tags": [
           "Catalogs"
+        ]
+      }
+    },
+    "/projects/{project}/catalogs/{catalog}/namespaces/{namespace}/tables": {
+      "get": {
+        "description": "Lists the tables that the user may read. Clients create them through the Iceberg REST catalog.",
+        "operationId": "list-tables",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The catalog's name.",
+            "in": "path",
+            "name": "catalog",
+            "required": true,
+            "schema": {
+              "description": "The catalog's name.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The namespace's name.",
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "description": "The namespace's name.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TableSummary"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List a namespace's tables",
+        "tags": [
+          "Tables"
+        ]
+      }
+    },
+    "/projects/{project}/catalogs/{catalog}/namespaces/{namespace}/tables/{table}": {
+      "delete": {
+        "description": "Takes write on the table. Deletes its files, and the grants on it. There is no undrop.",
+        "operationId": "drop-table",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The catalog's name.",
+            "in": "path",
+            "name": "catalog",
+            "required": true,
+            "schema": {
+              "description": "The catalog's name.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The namespace's name.",
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "description": "The namespace's name.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The table's name.",
+            "in": "path",
+            "name": "table",
+            "required": true,
+            "schema": {
+              "description": "The table's name.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Drop a table",
+        "tags": [
+          "Tables"
+        ]
+      },
+      "get": {
+        "description": "To a user who may not read it, the table does not exist.",
+        "operationId": "get-table",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The catalog's name.",
+            "in": "path",
+            "name": "catalog",
+            "required": true,
+            "schema": {
+              "description": "The catalog's name.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The namespace's name.",
+            "in": "path",
+            "name": "namespace",
+            "required": true,
+            "schema": {
+              "description": "The namespace's name.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The table's name.",
+            "in": "path",
+            "name": "table",
+            "required": true,
+            "schema": {
+              "description": "The table's name.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Table"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Read a table's schema and snapshots",
+        "tags": [
+          "Tables"
         ]
       }
     },

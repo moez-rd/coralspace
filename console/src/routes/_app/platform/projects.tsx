@@ -227,7 +227,7 @@ function DeleteProject({ project, onClose }: { project: PlatformProject; onClose
   );
   return (
     <DeleteDialog
-      kind="project"
+      submit="Delete project"
       name={project.name}
       title={`Delete ${project.displayName}?`}
       isPending={remove.isPending}

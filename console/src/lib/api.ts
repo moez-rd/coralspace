@@ -2,12 +2,14 @@ import { queryOptions } from "@tanstack/react-query";
 import {
   type ErrorModel,
   getMe,
+  getTable,
   listCatalogs,
   listGrants,
   listMembers,
   listNamespaces,
   listPlatformProjects,
   listServiceAccounts,
+  listTables,
 } from "#/api";
 import { client } from "#/api/client.gen.ts";
 
@@ -50,6 +52,16 @@ export function formError(error: Error | null, fields: string[]) {
   return fields.some((name) => fieldError(error, name)) ? null : error;
 }
 
+/** The answer's data, or null for what is not there. What the user may not read looks the same. */
+async function orNull<T>(answer: Promise<{ data: T }>) {
+  try {
+    return (await answer).data;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}
+
 export const meQuery = queryOptions({
   queryKey: ["me"],
   queryFn: async () => (await getMe()).data,
@@ -83,7 +95,19 @@ export const catalogsQuery = (project: string) =>
 export const namespacesQuery = (project: string, catalog: string) =>
   queryOptions({
     queryKey: ["projects", project, "catalogs", catalog, "namespaces"],
-    queryFn: async () => (await listNamespaces({ path: { project, catalog } })).data,
+    queryFn: () => orNull(listNamespaces({ path: { project, catalog } })),
+  });
+
+export const tablesQuery = (project: string, catalog: string, namespace: string) =>
+  queryOptions({
+    queryKey: ["projects", project, "catalogs", catalog, "namespaces", namespace, "tables"],
+    queryFn: () => orNull(listTables({ path: { project, catalog, namespace } })),
+  });
+
+export const tableQuery = (project: string, catalog: string, namespace: string, table: string) =>
+  queryOptions({
+    queryKey: ["projects", project, "catalogs", catalog, "namespaces", namespace, "tables", table],
+    queryFn: () => orNull(getTable({ path: { project, catalog, namespace, table } })),
   });
 
 export const platformProjectsQuery = queryOptions({

@@ -19,6 +19,12 @@ test("a catalog may be called new, beside the page that creates one", () => {
   expect(matches("/p/sales/catalogs/new-catalog").at(-1)).toBe("/_app/p/$project/catalogs/new-catalog");
 });
 
+test("a table may be called as a tab of its page", () => {
+  const table = "/_app/p/$project/catalogs/$catalog/$namespace/$table";
+  expect(matches("/p/sales/catalogs/lake/raw/access").at(-1)).toBe(`${table}/`);
+  expect(matches("/p/sales/catalogs/lake/raw/access/access").at(-1)).toBe(`${table}/access`);
+});
+
 test("every page of a project is inside the part that only its members see", () => {
   const pages = [
     "",
@@ -27,6 +33,9 @@ test("every page of a project is inside the part that only its members see", () 
     "/access/grants",
     "/catalogs/lake",
     "/catalogs/lake/raw",
+    "/catalogs/lake/raw/orders",
+    "/catalogs/lake/raw/orders/snapshots",
+    "/catalogs/lake/raw/orders/access",
     "/settings",
   ];
   for (const page of pages) {

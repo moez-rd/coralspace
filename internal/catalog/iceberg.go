@@ -50,6 +50,14 @@ func (c *Catalogs) icebergEndpoints() []icebergEndpoint {
 		{"HEAD /v1/{prefix}/namespaces/{namespace}", c.namespaceExists},
 		{"DELETE /v1/{prefix}/namespaces/{namespace}", c.dropNamespace},
 		{"POST /v1/{prefix}/namespaces/{namespace}/properties", c.changeNamespaceProperties},
+		{"GET /v1/{prefix}/namespaces/{namespace}/tables", c.listTables},
+		{"POST /v1/{prefix}/namespaces/{namespace}/tables", c.createTable},
+		{"POST /v1/{prefix}/namespaces/{namespace}/register", c.registerTable},
+		{"GET /v1/{prefix}/namespaces/{namespace}/tables/{table}", c.loadTable},
+		{"HEAD /v1/{prefix}/namespaces/{namespace}/tables/{table}", c.tableExists},
+		{"DELETE /v1/{prefix}/namespaces/{namespace}/tables/{table}", c.dropTable},
+		{"GET /v1/{prefix}/namespaces/{namespace}/tables/{table}/credentials", c.loadCredentials},
+		{"POST /v1/{prefix}/tables/rename", c.renameTable},
 	}
 }
 

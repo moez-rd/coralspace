@@ -23,4 +23,25 @@ namespaces through the Iceberg REST catalog; the console shows them, with who ma
 - A name takes 1 to 128 lowercase letters, digits and `_`, and is unique in the catalog.
 - Namespaces have one level: `raw.shop` is refused.
 - Only an empty namespace can be dropped.
-- [Grants](grants.md#namespaces) say who may create, change and drop one.
+- [Grants](grants.md#namespaces-and-tables) say who may create, change and drop one.
+
+## Tables
+
+Clients create, register, rename and drop tables through the same Iceberg REST catalog. The console shows a table's
+columns, snapshots and size, and who may reach it.
+
+- A name follows the rules of a namespace's, and is unique in the namespace.
+- A table can be renamed inside its namespace only. Its files and its UUID stay.
+- Each table's files lie in a place of their own. A client may choose it, inside the place of the namespace and apart
+  from every other table's. A table can be registered when its files are already there.
+- **Dropping a table deletes its files**, whether or not the client asks to purge them. Nothing brings them back.
+- [Grants](grants.md#namespaces-and-tables) say who may do what.
+
+## Storage keys
+
+A client reads and writes files in the storage itself, never through Coralspace. With each table it loads, it gets keys
+that open only that table's files: to read them, or with `write` on the table, to change them too. Clients that know the
+Iceberg REST catalog use and renew them on their own.
+
+Keys live for one hour, and nothing ends them sooner: after a grant is taken away, an account is disabled or a table is
+dropped, the keys handed out before still work until they expire.

@@ -8,7 +8,7 @@ import { grantsQuery, membersQuery } from "#/lib/api.ts";
 import { holds } from "#/lib/objects.ts";
 import { useProject } from "#/lib/project.ts";
 
-/** Who reaches a catalog or namespace, or something in it. */
+/** Who reaches a catalog, namespace or table, or something in it. */
 export function ObjectAccess({ object: here }: { object: string }) {
   const project = useProject();
   const { data: members } = useSuspenseQuery(membersQuery(project.name));
@@ -17,8 +17,7 @@ export function ObjectAccess({ object: here }: { object: string }) {
   const owners = members.filter((member) => member.role === "owner").map((owner) => owner.name);
   const reaching = grants.filter(({ object }) => holds(object, here) || holds(here, object));
   return (
-    <section className="flex max-w-xl flex-col gap-3">
-      <h2 className="m-0">Access</h2>
+    <div className="flex max-w-xl flex-col gap-3">
       <p className="m-0 text-muted text-sm">Owners reach everything: {owners.join(", ")}.</p>
       {reaching.length > 0 && (
         <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
@@ -44,6 +43,6 @@ export function ObjectAccess({ object: here }: { object: string }) {
         </Button>
       )}
       {giving && <GiveGrant on={here} onClose={() => setGiving(false)} />}
-    </section>
+    </div>
   );
 }

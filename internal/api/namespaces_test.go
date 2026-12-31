@@ -17,6 +17,7 @@ import (
 type catalogClient struct {
 	t         *testing.T
 	platform  platform
+	storage   rustFS
 	accountID string
 	token     string
 	prefix    string
@@ -83,15 +84,15 @@ func (c catalogClient) properties(name string) map[string]string {
 }
 
 // Ana owns the project sales and its catalogs archive and lake, and loader may write to lake.
-func startWithLoader(t *testing.T) (platform platform, owner *browser, loader catalogClient) {
+func startWithLoader(t *testing.T) (platform, *browser, catalogClient) {
 	t.Helper()
-	platform, _, owner = startWithStorage(t, "sales")
+	platform, storage, owner := startWithStorage(t, "sales")
 	owner.createCatalog("sales", "archive")
 	owner.createCatalog("sales", "lake")
 	account := owner.createAccount("sales", "loader")
 	owner.giveAccount("sales", account.Account.ID, "write", "lake")
 	token := platform.token(t, account)
-	return platform, owner, catalogClient{t, platform, account.Account.ID, token, platform.config(t, token, "sales/lake").Overrides["prefix"]}
+	return platform, owner, catalogClient{t, platform, storage, account.Account.ID, token, platform.config(t, token, "sales/lake").Overrides["prefix"]}
 }
 
 // Another account's client of the same catalog, with grants such as "read lake.raw".

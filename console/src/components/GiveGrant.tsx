@@ -18,6 +18,7 @@ import {
   membersQuery,
   namespacesQuery,
   serviceAccountsQuery,
+  tablesQuery,
 } from "#/lib/api.ts";
 import { useProject, useProjectChange } from "#/lib/project.ts";
 import { toast } from "#/lib/toast";
@@ -45,12 +46,21 @@ export function GiveGrant({ on = "", onClose }: { on?: string; onClose: () => vo
   const [addingMember, setAddingMember] = useState(false);
   const [creatingAccount, setCreatingAccount] = useState(false);
   const kind = accounts.some(({ id }) => id === to) ? "service_account" : "user";
-  const [catalog = ""] = object.split(".");
-  const { data: namespaces = [], isLoading } = useQuery({
+  const [catalog = "", namespace = ""] = object.split(".");
+  const { data: namespaces, isLoading: readsNamespaces } = useQuery({
     ...namespacesQuery(project.name, catalog),
     enabled: catalogs.some(({ name }) => name === catalog),
   });
-  const names = [...catalogs.map(({ name }) => name), ...namespaces.map(({ name }) => `${catalog}.${name}`)];
+  const { data: tables, isLoading: readsTables } = useQuery({
+    ...tablesQuery(project.name, catalog, namespace),
+    enabled: namespaces?.some(({ name }) => name === namespace) ?? false,
+  });
+  const names = [
+    ...catalogs.map(({ name }) => name),
+    ...(namespaces ?? []).map(({ name }) => `${catalog}.${name}`),
+    ...(tables ?? []).map(({ name }) => `${catalog}.${namespace}.${name}`),
+  ];
+  const isReading = readsNamespaces || readsTables;
   const give = useProjectChange(
     () => giveGrant({ path: { project: project.name }, body: { principal: { kind, id: to }, level, object } }),
     ({ data }) => {
@@ -100,7 +110,7 @@ export function GiveGrant({ on = "", onClose }: { on?: string; onClose: () => vo
               onValueChange={setObject}
             />
           </Field>
-          {new RegExp(`^${OBJECT_NAME}$`).test(object) && !isLoading && !names.includes(object) && (
+          {new RegExp(`^${OBJECT_NAME}$`).test(object) && !isReading && !names.includes(object) && (
             <p className="flex flex-wrap items-center gap-2 text-muted text-sm">
               <Waiting />
               The grant waits; whatever gets this name is covered.

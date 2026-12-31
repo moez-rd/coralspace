@@ -3,8 +3,10 @@ package api_test
 import (
 	"bytes"
 	_ "embed"
+	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -65,7 +67,9 @@ func (c *contract) breaches(req *http.Request, sent []byte, status int, header h
 	}
 	req = req.Clone(req.Context())
 	req.URL.Path = strings.TrimPrefix(req.URL.Path, "/iceberg")
-	req.Body = io.NopCloser(bytes.NewReader(sent))
+	// PyIceberg writes booleans as Python does.
+	req.URL.RawQuery = strings.NewReplacer("=True", "=true", "=False", "=false").Replace(req.URL.RawQuery)
+	req.Body = io.NopCloser(bytes.NewReader(withoutNulls(sent)))
 	res := &http.Response{StatusCode: status, Header: header, Body: io.NopCloser(bytes.NewReader(answered)), Request: req}
 
 	c.mu.Lock()
@@ -81,6 +85,20 @@ func (c *contract) breaches(req *http.Request, sent []byte, status int, header h
 		breaches[i] = breach(one)
 	}
 	return breaches
+}
+
+// Spark sends null for a field that it leaves out, which the document does not allow.
+func withoutNulls(sent []byte) []byte {
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(sent, &fields) != nil {
+		return sent
+	}
+	maps.DeleteFunc(fields, func(_ string, value json.RawMessage) bool { return string(value) == "null" })
+	without, err := json.Marshal(fields)
+	if err != nil {
+		return sent
+	}
+	return without
 }
 
 func breach(found *errors.ValidationError) string {

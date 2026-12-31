@@ -1,6 +1,6 @@
 import { EmptyState } from "#/components/ui/EmptyState";
 
-export function ObjectNotFound({ kind }: { kind: "Catalog" | "Namespace" }) {
+export function ObjectNotFound({ kind }: { kind: "Catalog" | "Namespace" | "Table" }) {
   return (
     <div className="px-8 pt-10">
       <EmptyState title={`${kind} not found`}>

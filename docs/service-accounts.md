@@ -38,6 +38,8 @@ The credentials may also come as HTTP Basic authentication. The token opens the 
 | It is enabled again | Its tokens work again until they expire |
 | A secret is revoked | It gets no new token. Those it got work until they expire, for an hour at most |
 
+[Storage keys](catalogs.md#storage-keys) that a client already has outlive all of these, for an hour at most.
+
 ## Signing keys
 
 Tokens are JWTs signed with RS256. Their issuer is `public_url` of `coralspace.yaml`: once that changes, tokens given

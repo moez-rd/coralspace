@@ -47,6 +47,9 @@ var refusals = []struct {
 	{catalog.ErrNameTaken, http.StatusConflict, "name"},
 	{catalog.ErrNotMade, http.StatusInternalServerError, ""},
 	{catalog.ErrNotEmpty, http.StatusConflict, ""},
+	{catalog.ErrNoNamespace, http.StatusNotFound, ""},
+	{catalog.ErrNoTable, http.StatusNotFound, ""},
+	{catalog.ErrMayNotDrop, http.StatusForbidden, ""},
 }
 
 // For an operation whose body has another name for the field than refusals.

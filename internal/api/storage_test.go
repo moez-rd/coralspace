@@ -80,11 +80,15 @@ func (r rustFS) forServe(t *testing.T) storage.Bundled {
 }
 
 func (r rustFS) as(accessKey, secretKey string) *s3.Client {
+	return s3Client(r.Endpoint.String(), r.Region, accessKey, secretKey, "")
+}
+
+func s3Client(endpoint, region, accessKey, secretKey, sessionToken string) *s3.Client {
 	return s3.New(s3.Options{
-		BaseEndpoint: aws.String(r.Endpoint.String()),
-		Region:       r.Region,
+		BaseEndpoint: aws.String(endpoint),
+		Region:       region,
 		UsePathStyle: true,
-		Credentials:  credentials.NewStaticCredentialsProvider(accessKey, secretKey, ""),
+		Credentials:  credentials.NewStaticCredentialsProvider(accessKey, secretKey, sessionToken),
 	})
 }
 
@@ -186,4 +190,18 @@ func isDenied(err error) bool {
 // What is in `after` and not in `before`.
 func added(before, after []string) []string {
 	return slices.DeleteFunc(slices.Clone(after), func(one string) bool { return slices.Contains(before, one) })
+}
+
+func (r rustFS) content(t *testing.T, bucket, name string) string {
+	t.Helper()
+	object, err := r.admin().GetObject(t.Context(), &s3.GetObjectInput{Bucket: &bucket, Key: &name})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = object.Body.Close() }()
+	content, err := io.ReadAll(object.Body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(content)
 }

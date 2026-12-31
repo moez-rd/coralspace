@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddMemberData, AddMemberErrors, AddMemberResponses, AddProjectOwnerData, AddProjectOwnerErrors, AddProjectOwnerResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangeProjectData, ChangeProjectErrors, ChangeProjectResponses, ChangeServiceAccountData, ChangeServiceAccountErrors, ChangeServiceAccountResponses, CreateCatalogData, CreateCatalogErrors, CreateCatalogResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateServiceAccountData, CreateServiceAccountErrors, CreateServiceAccountResponses, CreateServiceAccountSecretData, CreateServiceAccountSecretErrors, CreateServiceAccountSecretResponses, DeleteCatalogData, DeleteCatalogErrors, DeleteCatalogResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeleteServiceAccountData, DeleteServiceAccountErrors, DeleteServiceAccountResponses, GetCatalogData, GetCatalogErrors, GetCatalogResponses, GetMeData, GetMeErrors, GetMeResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GiveGrantData, GiveGrantErrors, GiveGrantResponses, ListCatalogsData, ListCatalogsErrors, ListCatalogsResponses, ListGrantsData, ListGrantsErrors, ListGrantsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListNamespacesData, ListNamespacesErrors, ListNamespacesResponses, ListPlatformProjectsData, ListPlatformProjectsErrors, ListPlatformProjectsResponses, ListServiceAccountsData, ListServiceAccountsErrors, ListServiceAccountsResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, RevokeServiceAccountSecretData, RevokeServiceAccountSecretErrors, RevokeServiceAccountSecretResponses, TakeGrantData, TakeGrantErrors, TakeGrantResponses } from './types.gen';
+import type { AddMemberData, AddMemberErrors, AddMemberResponses, AddProjectOwnerData, AddProjectOwnerErrors, AddProjectOwnerResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangeProjectData, ChangeProjectErrors, ChangeProjectResponses, ChangeServiceAccountData, ChangeServiceAccountErrors, ChangeServiceAccountResponses, CreateCatalogData, CreateCatalogErrors, CreateCatalogResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateServiceAccountData, CreateServiceAccountErrors, CreateServiceAccountResponses, CreateServiceAccountSecretData, CreateServiceAccountSecretErrors, CreateServiceAccountSecretResponses, DeleteCatalogData, DeleteCatalogErrors, DeleteCatalogResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeleteServiceAccountData, DeleteServiceAccountErrors, DeleteServiceAccountResponses, DropTableData, DropTableErrors, DropTableResponses, GetCatalogData, GetCatalogErrors, GetCatalogResponses, GetMeData, GetMeErrors, GetMeResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GetTableData, GetTableErrors, GetTableResponses, GiveGrantData, GiveGrantErrors, GiveGrantResponses, ListCatalogsData, ListCatalogsErrors, ListCatalogsResponses, ListGrantsData, ListGrantsErrors, ListGrantsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListNamespacesData, ListNamespacesErrors, ListNamespacesResponses, ListPlatformProjectsData, ListPlatformProjectsErrors, ListPlatformProjectsResponses, ListServiceAccountsData, ListServiceAccountsErrors, ListServiceAccountsResponses, ListTablesData, ListTablesErrors, ListTablesResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, RevokeServiceAccountSecretData, RevokeServiceAccountSecretErrors, RevokeServiceAccountSecretResponses, TakeGrantData, TakeGrantErrors, TakeGrantResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -209,6 +209,51 @@ export const listNamespaces = <ThrowOnError extends boolean = true>(options: Opt
             type: 'apiKey'
         }],
     url: '/projects/{project}/catalogs/{catalog}/namespaces',
+    ...options
+});
+
+/**
+ * List a namespace's tables
+ *
+ * Lists the tables that the user may read. Clients create them through the Iceberg REST catalog.
+ */
+export const listTables = <ThrowOnError extends boolean = true>(options: Options<ListTablesData, ThrowOnError>): RequestResult<ListTablesResponses, ListTablesErrors, ThrowOnError> => (options.client ?? client).get<ListTablesResponses, ListTablesErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/catalogs/{catalog}/namespaces/{namespace}/tables',
+    ...options
+});
+
+/**
+ * Drop a table
+ *
+ * Takes write on the table. Deletes its files, and the grants on it. There is no undrop.
+ */
+export const dropTable = <ThrowOnError extends boolean = true>(options: Options<DropTableData, ThrowOnError>): RequestResult<DropTableResponses, DropTableErrors, ThrowOnError> => (options.client ?? client).delete<DropTableResponses, DropTableErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/catalogs/{catalog}/namespaces/{namespace}/tables/{table}',
+    ...options
+});
+
+/**
+ * Read a table's schema and snapshots
+ *
+ * To a user who may not read it, the table does not exist.
+ */
+export const getTable = <ThrowOnError extends boolean = true>(options: Options<GetTableData, ThrowOnError>): RequestResult<GetTableResponses, GetTableErrors, ThrowOnError> => (options.client ?? client).get<GetTableResponses, GetTableErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/catalogs/{catalog}/namespaces/{namespace}/tables/{table}',
     ...options
 });
 

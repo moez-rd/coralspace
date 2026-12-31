@@ -101,6 +101,16 @@ type Storage struct {
 	Region            string
 }
 
+type Table struct {
+	ID               uuid.UUID
+	NamespaceID      uuid.UUID
+	Name             string
+	Location         string
+	MetadataLocation string
+	Metadata         []byte
+	CreatedAt        time.Time
+}
+
 type User struct {
 	ID          uuid.UUID
 	Issuer      string

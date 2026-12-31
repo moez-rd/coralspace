@@ -109,6 +109,20 @@ CREATE TABLE namespaces (
 );
 CREATE UNIQUE INDEX namespaces_name ON namespaces (catalog_id, name);
 
+CREATE TABLE tables (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    -- Without ON DELETE: a namespace that holds a table is not dropped.
+    namespace_id uuid NOT NULL CONSTRAINT tables_namespace REFERENCES namespaces,
+    name text NOT NULL,
+    -- Never inside another table's, nor around it: a key for one table reaches all files under its location.
+    location text NOT NULL,
+    metadata_location text NOT NULL,
+    -- What the file at metadata_location holds. Not jsonb, for the reason of namespaces.properties.
+    metadata json NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX tables_name ON tables (namespace_id, name);
+
 -- On names, not ids: a grant outlives its object, and may be given before anything has the name.
 CREATE TABLE grants (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

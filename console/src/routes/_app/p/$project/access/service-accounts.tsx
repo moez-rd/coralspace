@@ -237,7 +237,7 @@ function DeleteServiceAccount({ account, onClose }: { account: ServiceAccount; o
   );
   return (
     <DeleteDialog
-      kind="service account"
+      submit="Delete service account"
       name={account.name}
       title={`Delete ${account.name}?`}
       isPending={remove.isPending}

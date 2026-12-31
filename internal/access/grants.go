@@ -182,3 +182,14 @@ func TakeGrantsInCatalog(ctx context.Context, queries *sqlc.Queries, project uui
 	}
 	return nil
 }
+
+// Of a table that is dropped for good, for the reason of TakeGrantsInCatalog.
+func TakeGrantsOnTable(ctx context.Context, queries *sqlc.Queries, project uuid.UUID, table Object) error {
+	err := queries.TakeGrantsOnTable(ctx, sqlc.TakeGrantsOnTableParams{
+		ProjectID: project, CatalogName: table.Catalog, NamespaceName: table.Namespace, TableName: table.Table,
+	})
+	if err != nil {
+		return fmt.Errorf("take the grants on table %s: %w", table, err)
+	}
+	return nil
+}

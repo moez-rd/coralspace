@@ -15,26 +15,32 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/aws/signer/v4"
+	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/smithy-go"
 	smithyhttp "github.com/aws/smithy-go/transport/http"
 )
 
-var adminClient = http.Client{Timeout: 10 * time.Second}
+var (
+	adminClient = http.Client{Timeout: 10 * time.Second}
+	// Frozen, or every S3 client would make its own copy, with its own connections.
+	s3Client = awshttp.NewBuildableClient().Freeze()
+)
 
 // The bundled RustFS, as its admin.
 type rustFS struct {
-	endpoint *url.URL
-	region   string
-	admin    aws.Credentials
+	endpoint, published *url.URL
+	region              string
+	admin               aws.Credentials
 }
 
 func newRustFS(bundled Bundled) rustFS {
 	return rustFS{
-		endpoint: bundled.Endpoint,
-		region:   bundled.Region,
-		admin:    aws.Credentials{AccessKeyID: bundled.AdminAccessKey, SecretAccessKey: bundled.AdminSecretKey},
+		endpoint:  bundled.Endpoint,
+		published: bundled.PublishedEndpoint,
+		region:    bundled.Region,
+		admin:     aws.Credentials{AccessKeyID: bundled.AdminAccessKey, SecretAccessKey: bundled.AdminSecretKey},
 	}
 }
 
@@ -44,6 +50,7 @@ func (r rustFS) s3(key aws.Credentials) *s3.Client {
 		Region:       r.region,
 		UsePathStyle: true,
 		Credentials:  credentials.StaticCredentialsProvider{Value: key},
+		HTTPClient:   s3Client,
 	})
 }
 
@@ -111,9 +118,14 @@ type policy struct {
 }
 
 type statement struct {
-	Effect   string
-	Action   []string
-	Resource []string
+	Effect    string
+	Action    []string
+	Resource  []string
+	Condition map[string]map[string]string `json:",omitempty"`
+}
+
+func newPolicy(statements ...statement) policy {
+	return policy{Version: "2012-10-17", Statement: statements}
 }
 
 func policyFor(buckets []string) policy {
@@ -125,7 +137,7 @@ func policyFor(buckets []string) policy {
 		// RustFS refuses a policy without a resource.
 		one.Effect, one.Resource = "Deny", []string{"arn:aws:s3:::*"}
 	}
-	return policy{Version: "2012-10-17", Statement: []statement{one}}
+	return newPolicy(one)
 }
 
 type adminError struct {

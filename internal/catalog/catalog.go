@@ -70,7 +70,7 @@ func (c *Catalogs) Get(ctx context.Context, user access.User, projectName, name 
 	if err != nil {
 		return Catalog{}, fmt.Errorf("read catalog %q of project %q: %w", name, projectName, err)
 	}
-	return Catalog(row), nil
+	return Catalog{row.Name, row.CreatedAt}, nil
 }
 
 func (c *Catalogs) Create(ctx context.Context, owner access.User, projectName, name string) (Catalog, error) {

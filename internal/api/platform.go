@@ -54,6 +54,7 @@ func platformAPI(mux *http.ServeMux, users *access.Access, projects *project.Pro
 	serviceAccountRoutes(api, projects)
 	grantRoutes(api, projects)
 	catalogRoutes(api, catalogs)
+	tableRoutes(api, catalogs)
 	return api
 }
 

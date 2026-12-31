@@ -12,6 +12,15 @@ export type Catalog = {
     name: string;
 };
 
+export type Column = {
+    name: string;
+    required: boolean;
+    /**
+     * As SQL on the platform names it.
+     */
+    type: string;
+};
+
 export type ErrorDetail = {
     /**
      * Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'
@@ -258,6 +267,62 @@ export type ServiceAccountSecret = {
      * When a client last got a token with it. Left out if none has.
      */
     lastUsedAt?: string;
+};
+
+export type Snapshot = {
+    /**
+     * Null if the writer did not say.
+     */
+    addedRows: number | null;
+    /**
+     * The size of the snapshot's files. Null if the writer did not say.
+     */
+    bytes: number | null;
+    /**
+     * append, overwrite, replace or delete. Empty if the writer did not say.
+     */
+    operation: string;
+    /**
+     * Null if the writer did not say, and while files that delete rows make the count too high.
+     */
+    rows: number | null;
+    writtenAt: string;
+};
+
+export type Table = {
+    columns: Array<Column>;
+    /**
+     * When the catalog got the table.
+     */
+    createdAt: string;
+    /**
+     * What the table holds now. Missing before the first write.
+     */
+    current?: Snapshot;
+    /**
+     * What the user may do with the table.
+     */
+    level: 'read' | 'write';
+    /**
+     * 1 to 128 lowercase letters, digits and _. Unique in the namespace.
+     */
+    name: string;
+    /**
+     * The newest first.
+     */
+    snapshots: Array<Snapshot>;
+    uuid: string;
+};
+
+export type TableSummary = {
+    /**
+     * What the table holds now. Missing before the first write.
+     */
+    current?: Snapshot;
+    /**
+     * 1 to 128 lowercase letters, digits and _. Unique in the namespace.
+     */
+    name: string;
 };
 
 export type GetMeData = {
@@ -792,6 +857,168 @@ export type ListNamespacesResponses = {
 };
 
 export type ListNamespacesResponse = ListNamespacesResponses[keyof ListNamespacesResponses];
+
+export type ListTablesData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        /**
+         * The catalog's name.
+         */
+        catalog: string;
+        /**
+         * The namespace's name.
+         */
+        namespace: string;
+    };
+    query?: never;
+    url: '/projects/{project}/catalogs/{catalog}/namespaces/{namespace}/tables';
+};
+
+export type ListTablesErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type ListTablesError = ListTablesErrors[keyof ListTablesErrors];
+
+export type ListTablesResponses = {
+    /**
+     * OK
+     */
+    200: Array<TableSummary>;
+};
+
+export type ListTablesResponse = ListTablesResponses[keyof ListTablesResponses];
+
+export type DropTableData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        /**
+         * The catalog's name.
+         */
+        catalog: string;
+        /**
+         * The namespace's name.
+         */
+        namespace: string;
+        /**
+         * The table's name.
+         */
+        table: string;
+    };
+    query?: never;
+    url: '/projects/{project}/catalogs/{catalog}/namespaces/{namespace}/tables/{table}';
+};
+
+export type DropTableErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type DropTableError = DropTableErrors[keyof DropTableErrors];
+
+export type DropTableResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DropTableResponse = DropTableResponses[keyof DropTableResponses];
+
+export type GetTableData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        /**
+         * The catalog's name.
+         */
+        catalog: string;
+        /**
+         * The namespace's name.
+         */
+        namespace: string;
+        /**
+         * The table's name.
+         */
+        table: string;
+    };
+    query?: never;
+    url: '/projects/{project}/catalogs/{catalog}/namespaces/{namespace}/tables/{table}';
+};
+
+export type GetTableErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type GetTableError = GetTableErrors[keyof GetTableErrors];
+
+export type GetTableResponses = {
+    /**
+     * OK
+     */
+    200: Table;
+};
+
+export type GetTableResponse = GetTableResponses[keyof GetTableResponses];
 
 export type ListGrantsData = {
     body?: never;

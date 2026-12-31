@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { deleteCatalog } from "#/api";
+import { deleteCatalog, type Namespace } from "#/api";
 import { DeleteDialog } from "#/components/DeleteDialog";
 import { Icon } from "#/components/Icon";
 import { ObjectAccess } from "#/components/ObjectAccess";
@@ -29,6 +29,7 @@ function CatalogRoute() {
 function CatalogPage({ name }: { name: string }) {
   const project = useProject();
   const { data: catalogs } = useSuspenseQuery(catalogsQuery(project.name));
+  const { data: namespaces } = useSuspenseQuery(namespacesQuery(project.name, name));
   const catalog = catalogs.find((one) => one.name === name);
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState(false);
@@ -39,7 +40,7 @@ function CatalogPage({ name }: { name: string }) {
       void navigate({ to: "/p/$project/catalogs", params: { project: project.name } });
     },
   );
-  if (!catalog) {
+  if (!catalog || !namespaces) {
     // Just deleted here: the list opens in a moment.
     if (remove.isPending || remove.isSuccess) return null;
     return <ObjectNotFound kind="Catalog" />;
@@ -74,11 +75,14 @@ function CatalogPage({ name }: { name: string }) {
           Created <time dateTime={catalog.createdAt}>{when(catalog.createdAt)}</time>
         </p>
       </div>
-      <Namespaces catalog={catalog.name} />
-      <ObjectAccess object={catalog.name} />
+      <Namespaces catalog={catalog.name} namespaces={namespaces} />
+      <section className="flex flex-col gap-3">
+        <h2 className="m-0">Access</h2>
+        <ObjectAccess object={catalog.name} />
+      </section>
       {deleting && (
         <DeleteDialog
-          kind="catalog"
+          submit="Delete catalog"
           name={catalog.name}
           title={`Delete ${catalog.name}?`}
           isPending={remove.isPending}
@@ -93,9 +97,8 @@ function CatalogPage({ name }: { name: string }) {
   );
 }
 
-function Namespaces({ catalog }: { catalog: string }) {
+function Namespaces({ catalog, namespaces }: { catalog: string; namespaces: Namespace[] }) {
   const project = useProject();
-  const { data: namespaces } = useSuspenseQuery(namespacesQuery(project.name, catalog));
   if (namespaces.length === 0) {
     return (
       <EmptyState title="No namespaces">

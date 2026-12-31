@@ -20,11 +20,13 @@ const maxIcebergRequest = 1 << 20
 
 var (
 	// Also for one that the caller may not read, who must not learn that it exists.
-	errNoNamespace     = &icebergError{"there is no such namespace", "NoSuchNamespaceException", http.StatusNotFound}
+	ErrNoNamespace error = &icebergError{"there is no such namespace", "NoSuchNamespaceException", http.StatusNotFound}
+
 	errNamespaceExists = &icebergError{"the catalog has a namespace of this name", "AlreadyExistsException", http.StatusConflict}
 	errMayNotCreate    = &icebergError{"creating a namespace takes write on the catalog, or on the namespace's name",
 		"ForbiddenException", http.StatusForbidden}
 	errMayNotChange = &icebergError{"changing or dropping a namespace takes write on it", "ForbiddenException", http.StatusForbidden}
+	errHoldsTables  = &icebergError{"the namespace holds a table; drop its tables first", "NamespaceNotEmptyException", http.StatusConflict}
 	errNotOneLevel  = badRequest("a namespace has one level")
 )
 
@@ -32,29 +34,13 @@ func badRequest(reason string) *icebergError {
 	return &icebergError{reason, "BadRequestException", http.StatusBadRequest}
 }
 
-func (c *Catalogs) Namespaces(ctx context.Context, user access.User, projectName, name string) ([]string, error) {
-	in, reach, err := c.projects.Reach(ctx, user, projectName)
-	if err != nil {
-		return nil, err
-	}
-	if reach.Check(access.Read, access.Object{Catalog: name}) != access.Allowed {
-		return nil, ErrNotFound
-	}
-	id, err := c.database.GetCatalogID(ctx, sqlc.GetCatalogIDParams{ProjectID: in.ID, ProjectName: projectName, Name: name})
-	if errors.Is(err, db.ErrNotFound) {
-		return nil, ErrNotFound
-	}
-	if err != nil {
-		return nil, fmt.Errorf("read catalog %q of project %q: %w", name, projectName, err)
-	}
-	return c.namespacesIn(ctx, opened{id, name, reach})
-}
-
 // The catalog that a request is about, and what its caller may do there.
 type opened struct {
-	id    uuid.UUID
-	name  string
-	reach access.Reach
+	id      uuid.UUID
+	project uuid.UUID
+	name    string
+	bucket  string
+	reach   access.Reach
 }
 
 func (c *Catalogs) namespacesIn(ctx context.Context, in opened) ([]string, error) {
@@ -74,7 +60,7 @@ func (c *Catalogs) open(ctx context.Context, bearer access.Bearer, r *http.Reque
 	if err != nil {
 		return opened{}, errNoWarehouse
 	}
-	name, err := c.database.GetCatalogName(ctx, sqlc.GetCatalogNameParams{ID: id, ProjectID: bearer.Project})
+	found, err := c.database.GetCatalogByID(ctx, sqlc.GetCatalogByIDParams{ID: id, ProjectID: bearer.Project})
 	if errors.Is(err, db.ErrNotFound) {
 		return opened{}, errNoWarehouse
 	}
@@ -85,10 +71,10 @@ func (c *Catalogs) open(ctx context.Context, bearer access.Bearer, r *http.Reque
 	if err != nil {
 		return opened{}, err
 	}
-	if reach.Check(access.Read, access.Object{Catalog: name}) != access.Allowed {
+	if reach.Check(access.Read, access.Object{Catalog: found.Name}) != access.Allowed {
 		return opened{}, errNoWarehouse
 	}
-	return opened{id, name, reach}, nil
+	return opened{id, bearer.Project, found.Name, found.Bucket, reach}, nil
 }
 
 type properties map[string]string
@@ -96,7 +82,7 @@ type properties map[string]string
 func (c *Catalogs) readNamespace(ctx context.Context, in opened, name string) (properties, error) {
 	// A name that breaks the rule has no namespace, and PostgreSQL refuses some, such as one with a zero byte.
 	if project.CheckNameInCatalog(name) != nil || in.reach.Check(access.Read, in.object(name)) != access.Allowed {
-		return nil, errNoNamespace
+		return nil, ErrNoNamespace
 	}
 	saved, err := c.database.GetNamespaceProperties(ctx, sqlc.GetNamespacePropertiesParams{CatalogID: in.id, Name: name})
 	return in.properties(name, saved, err)
@@ -104,7 +90,7 @@ func (c *Catalogs) readNamespace(ctx context.Context, in opened, name string) (p
 
 func (in opened) properties(namespace string, saved []byte, err error) (properties, error) {
 	if errors.Is(err, db.ErrNotFound) {
-		return nil, errNoNamespace
+		return nil, ErrNoNamespace
 	}
 	var read properties
 	if err == nil {
@@ -185,7 +171,7 @@ func (c *Catalogs) createNamespace(ctx context.Context, bearer access.Bearer, r 
 	// Before the right to create: clients create a namespace each time they write to it, and go on after a 409 only.
 	if _, err := c.readNamespace(ctx, in, name); err == nil {
 		return nil, errNamespaceExists
-	} else if !errors.Is(err, errNoNamespace) {
+	} else if !errors.Is(err, ErrNoNamespace) {
 		return nil, err
 	}
 	if in.reach.Check(access.Write, in.object(name)) != access.Allowed {
@@ -232,11 +218,14 @@ func (c *Catalogs) dropNamespace(ctx context.Context, bearer access.Bearer, r *h
 		return nil, err
 	}
 	dropped, err := c.database.DeleteNamespace(ctx, sqlc.DeleteNamespaceParams{CatalogID: in.id, Name: name})
+	if db.IsInUse(err, "tables_namespace") {
+		return nil, errHoldsTables
+	}
 	if err != nil {
 		return nil, fmt.Errorf("drop namespace %s: %w", in.object(name), err)
 	}
 	if dropped == 0 {
-		return nil, errNoNamespace
+		return nil, ErrNoNamespace
 	}
 	return nil, nil
 }

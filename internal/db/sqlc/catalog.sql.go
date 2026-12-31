@@ -62,6 +62,29 @@ func (q *Queries) CreateNamespace(ctx context.Context, arg CreateNamespaceParams
 	return result.RowsAffected(), nil
 }
 
+const createTable = `-- name: CreateTable :exec
+INSERT INTO tables (namespace_id, name, location, metadata_location, metadata) VALUES ($1, $2, $3, $4, $5)
+`
+
+type CreateTableParams struct {
+	NamespaceID      uuid.UUID
+	Name             string
+	Location         string
+	MetadataLocation string
+	Metadata         []byte
+}
+
+func (q *Queries) CreateTable(ctx context.Context, arg CreateTableParams) error {
+	_, err := q.db.Exec(ctx, createTable,
+		arg.NamespaceID,
+		arg.Name,
+		arg.Location,
+		arg.MetadataLocation,
+		arg.Metadata,
+	)
+	return err
+}
+
 const deleteCatalog = `-- name: DeleteCatalog :one
 DELETE FROM catalogs WHERE project_id = $1 AND name = $2 RETURNING bucket
 `
@@ -95,8 +118,57 @@ func (q *Queries) DeleteNamespace(ctx context.Context, arg DeleteNamespaceParams
 	return result.RowsAffected(), nil
 }
 
+const deleteTable = `-- name: DeleteTable :one
+DELETE FROM tables t
+USING namespaces n
+WHERE n.id = t.namespace_id AND n.catalog_id = $1 AND n.name = $2 AND t.name = $3
+RETURNING t.location
+`
+
+type DeleteTableParams struct {
+	CatalogID uuid.UUID
+	Namespace string
+	Name      string
+}
+
+func (q *Queries) DeleteTable(ctx context.Context, arg DeleteTableParams) (string, error) {
+	row := q.db.QueryRow(ctx, deleteTable, arg.CatalogID, arg.Namespace, arg.Name)
+	var location string
+	err := row.Scan(&location)
+	return location, err
+}
+
+const findTableConflict = `-- name: FindTableConflict :one
+SELECT
+    coalesce(bool_or(name = $1::text), false)::boolean AS name_taken,
+    coalesce(bool_or(
+        starts_with(location || '/', $2::text || '/') OR starts_with($2::text || '/', location || '/')
+    ), false)::boolean AS location_taken
+FROM tables
+WHERE namespace_id = $3
+`
+
+type FindTableConflictParams struct {
+	Name        string
+	Location    string
+	NamespaceID uuid.UUID
+}
+
+type FindTableConflictRow struct {
+	NameTaken     bool
+	LocationTaken bool
+}
+
+// With a slash at their ends, so that .../orders and .../orders_2 do not overlap.
+func (q *Queries) FindTableConflict(ctx context.Context, arg FindTableConflictParams) (FindTableConflictRow, error) {
+	row := q.db.QueryRow(ctx, findTableConflict, arg.Name, arg.Location, arg.NamespaceID)
+	var i FindTableConflictRow
+	err := row.Scan(&i.NameTaken, &i.LocationTaken)
+	return i, err
+}
+
 const getCatalog = `-- name: GetCatalog :one
-SELECT name, created_at FROM catalogs WHERE project_id = $1 AND name = $2
+SELECT id, name, bucket, created_at FROM catalogs WHERE project_id = $1 AND name = $2
 `
 
 type GetCatalogParams struct {
@@ -105,14 +177,42 @@ type GetCatalogParams struct {
 }
 
 type GetCatalogRow struct {
+	ID        uuid.UUID
 	Name      string
+	Bucket    string
 	CreatedAt time.Time
 }
 
 func (q *Queries) GetCatalog(ctx context.Context, arg GetCatalogParams) (GetCatalogRow, error) {
 	row := q.db.QueryRow(ctx, getCatalog, arg.ProjectID, arg.Name)
 	var i GetCatalogRow
-	err := row.Scan(&i.Name, &i.CreatedAt)
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Bucket,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getCatalogByID = `-- name: GetCatalogByID :one
+SELECT name, bucket FROM catalogs WHERE id = $1 AND project_id = $2
+`
+
+type GetCatalogByIDParams struct {
+	ID        uuid.UUID
+	ProjectID uuid.UUID
+}
+
+type GetCatalogByIDRow struct {
+	Name   string
+	Bucket string
+}
+
+func (q *Queries) GetCatalogByID(ctx context.Context, arg GetCatalogByIDParams) (GetCatalogByIDRow, error) {
+	row := q.db.QueryRow(ctx, getCatalogByID, arg.ID, arg.ProjectID)
+	var i GetCatalogByIDRow
+	err := row.Scan(&i.Name, &i.Bucket)
 	return i, err
 }
 
@@ -136,22 +236,6 @@ func (q *Queries) GetCatalogID(ctx context.Context, arg GetCatalogIDParams) (uui
 	return id, err
 }
 
-const getCatalogName = `-- name: GetCatalogName :one
-SELECT name FROM catalogs WHERE id = $1 AND project_id = $2
-`
-
-type GetCatalogNameParams struct {
-	ID        uuid.UUID
-	ProjectID uuid.UUID
-}
-
-func (q *Queries) GetCatalogName(ctx context.Context, arg GetCatalogNameParams) (string, error) {
-	row := q.db.QueryRow(ctx, getCatalogName, arg.ID, arg.ProjectID)
-	var name string
-	err := row.Scan(&name)
-	return name, err
-}
-
 const getNamespaceProperties = `-- name: GetNamespaceProperties :one
 SELECT properties FROM namespaces WHERE catalog_id = $1 AND name = $2
 `
@@ -166,6 +250,38 @@ func (q *Queries) GetNamespaceProperties(ctx context.Context, arg GetNamespacePr
 	var properties []byte
 	err := row.Scan(&properties)
 	return properties, err
+}
+
+const getTable = `-- name: GetTable :one
+SELECT t.location, t.metadata_location, t.metadata, t.created_at
+FROM tables t
+JOIN namespaces n ON n.id = t.namespace_id
+WHERE n.catalog_id = $1 AND n.name = $2 AND t.name = $3
+`
+
+type GetTableParams struct {
+	CatalogID uuid.UUID
+	Namespace string
+	Name      string
+}
+
+type GetTableRow struct {
+	Location         string
+	MetadataLocation string
+	Metadata         []byte
+	CreatedAt        time.Time
+}
+
+func (q *Queries) GetTable(ctx context.Context, arg GetTableParams) (GetTableRow, error) {
+	row := q.db.QueryRow(ctx, getTable, arg.CatalogID, arg.Namespace, arg.Name)
+	var i GetTableRow
+	err := row.Scan(
+		&i.Location,
+		&i.MetadataLocation,
+		&i.Metadata,
+		&i.CreatedAt,
+	)
+	return i, err
 }
 
 const listCatalogs = `-- name: ListCatalogs :many
@@ -221,6 +337,99 @@ func (q *Queries) ListNamespaces(ctx context.Context, catalogID uuid.UUID) ([]st
 	return items, nil
 }
 
+const listTables = `-- name: ListTables :many
+SELECT t.name
+FROM tables t
+JOIN namespaces n ON n.id = t.namespace_id
+WHERE n.catalog_id = $1 AND n.name = $2
+ORDER BY t.name
+`
+
+type ListTablesParams struct {
+	CatalogID uuid.UUID
+	Namespace string
+}
+
+func (q *Queries) ListTables(ctx context.Context, arg ListTablesParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listTables, arg.CatalogID, arg.Namespace)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var name string
+		if err := rows.Scan(&name); err != nil {
+			return nil, err
+		}
+		items = append(items, name)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listTablesWithSnapshot = `-- name: ListTablesWithSnapshot :many
+SELECT t.name, (
+    SELECT snapshot
+    FROM json_array_elements(t.metadata -> 'snapshots') AS snapshot
+    WHERE snapshot ->> 'snapshot-id' = t.metadata ->> 'current-snapshot-id'
+)::json AS snapshot
+FROM tables t
+JOIN namespaces n ON n.id = t.namespace_id
+WHERE n.catalog_id = $1 AND n.name = $2
+ORDER BY t.name
+`
+
+type ListTablesWithSnapshotParams struct {
+	CatalogID uuid.UUID
+	Namespace string
+}
+
+type ListTablesWithSnapshotRow struct {
+	Name     string
+	Snapshot []byte
+}
+
+// The current snapshot alone, as a table's metadata can hold thousands.
+func (q *Queries) ListTablesWithSnapshot(ctx context.Context, arg ListTablesWithSnapshotParams) ([]ListTablesWithSnapshotRow, error) {
+	rows, err := q.db.Query(ctx, listTablesWithSnapshot, arg.CatalogID, arg.Namespace)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListTablesWithSnapshotRow
+	for rows.Next() {
+		var i ListTablesWithSnapshotRow
+		if err := rows.Scan(&i.Name, &i.Snapshot); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockNamespace = `-- name: LockNamespace :one
+SELECT id FROM namespaces WHERE catalog_id = $1 AND name = $2 FOR NO KEY UPDATE
+`
+
+type LockNamespaceParams struct {
+	CatalogID uuid.UUID
+	Name      string
+}
+
+// What needs a free name or location in the namespace waits for the others until the transaction ends.
+func (q *Queries) LockNamespace(ctx context.Context, arg LockNamespaceParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, lockNamespace, arg.CatalogID, arg.Name)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const lockNamespaceProperties = `-- name: LockNamespaceProperties :one
 SELECT properties FROM namespaces WHERE catalog_id = $1 AND name = $2 FOR NO KEY UPDATE
 `
@@ -238,6 +447,24 @@ func (q *Queries) LockNamespaceProperties(ctx context.Context, arg LockNamespace
 	return properties, err
 }
 
+const renameTable = `-- name: RenameTable :execrows
+UPDATE tables SET name = $1 WHERE namespace_id = $2 AND name = $3
+`
+
+type RenameTableParams struct {
+	NewName     string
+	NamespaceID uuid.UUID
+	Name        string
+}
+
+func (q *Queries) RenameTable(ctx context.Context, arg RenameTableParams) (int64, error) {
+	result, err := q.db.Exec(ctx, renameTable, arg.NewName, arg.NamespaceID, arg.Name)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const setNamespaceProperties = `-- name: SetNamespaceProperties :exec
 UPDATE namespaces SET properties = $3 WHERE catalog_id = $1 AND name = $2
 `
@@ -251,4 +478,26 @@ type SetNamespacePropertiesParams struct {
 func (q *Queries) SetNamespaceProperties(ctx context.Context, arg SetNamespacePropertiesParams) error {
 	_, err := q.db.Exec(ctx, setNamespaceProperties, arg.CatalogID, arg.Name, arg.Properties)
 	return err
+}
+
+const tableExists = `-- name: TableExists :one
+SELECT EXISTS (
+    SELECT 1
+    FROM tables t
+    JOIN namespaces n ON n.id = t.namespace_id
+    WHERE n.catalog_id = $1 AND n.name = $2 AND t.name = $3
+)
+`
+
+type TableExistsParams struct {
+	CatalogID uuid.UUID
+	Namespace string
+	Name      string
+}
+
+func (q *Queries) TableExists(ctx context.Context, arg TableExistsParams) (bool, error) {
+	row := q.db.QueryRow(ctx, tableExists, arg.CatalogID, arg.Namespace, arg.Name)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }

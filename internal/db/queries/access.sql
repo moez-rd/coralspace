@@ -78,12 +78,14 @@ RETURNING id;
 SELECT g.id, g.principal_kind, g.principal_id,
     coalesce(u.name, a.name)::text AS name, coalesce(u.email, '')::text AS email,
     g.catalog_name, g.namespace_name, g.table_name, g.level,
-    (g.object_kind = 'table' OR NOT EXISTS (
+    (NOT EXISTS (
         SELECT 1
         FROM catalogs c
         LEFT JOIN namespaces n ON n.catalog_id = c.id AND n.name = g.namespace_name
+        LEFT JOIN tables t ON t.namespace_id = n.id AND t.name = g.table_name
         WHERE c.project_id = g.project_id AND c.name = g.catalog_name
           AND (g.object_kind = 'catalog' OR n.id IS NOT NULL)
+          AND (g.object_kind <> 'table' OR t.id IS NOT NULL)
     ))::boolean AS waiting,
     giver.name AS given_by, g.given_at
 FROM grants g
@@ -106,6 +108,9 @@ DELETE FROM grants WHERE project_id = $1 AND principal_kind = $2 AND principal_i
 
 -- name: TakeGrantsInCatalog :exec
 DELETE FROM grants WHERE project_id = $1 AND catalog_name = $2;
+
+-- name: TakeGrantsOnTable :exec
+DELETE FROM grants WHERE project_id = $1 AND catalog_name = $2 AND namespace_name = $3 AND table_name = $4;
 
 -- name: ListServiceAccounts :many
 SELECT id, name, enabled, created_at FROM service_accounts WHERE project_id = $1 ORDER BY name;
