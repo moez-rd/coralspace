@@ -8,15 +8,17 @@ export function SecretField({
   value,
   onChange,
   hint,
+  error,
 }: {
   label: string;
   required: boolean;
   value: string;
   onChange: (value: string) => void;
   hint: string;
+  error?: string | null;
 }) {
   return (
-    <Field label={label} hint={hint} optional={!required}>
+    <Field label={label} hint={hint} error={error} optional={!required}>
       <Input
         required={required}
         type="password"

@@ -19,6 +19,17 @@ type Catalog struct {
 	CreatedAt time.Time
 }
 
+type Connection struct {
+	ID           uuid.UUID
+	ProjectID    uuid.UUID
+	Name         string
+	Kind         string
+	Fields       []byte
+	SecretSealed []byte
+	CreatedAt    time.Time
+	ChangedAt    time.Time
+}
+
 type CoralspaceSchema struct {
 	Hash string
 }

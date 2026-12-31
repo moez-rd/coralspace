@@ -9,7 +9,7 @@ export function PageHeader({
 }: {
   breadcrumb: BreadcrumbItem[];
   title: string;
-  summary?: string;
+  summary?: ReactNode;
   actions?: ReactNode;
 }) {
   return (

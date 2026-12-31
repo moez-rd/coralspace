@@ -10,6 +10,7 @@ import (
 
 	"github.com/moez-rd/coralspace/internal/access"
 	"github.com/moez-rd/coralspace/internal/catalog"
+	"github.com/moez-rd/coralspace/internal/connection"
 	"github.com/moez-rd/coralspace/internal/project"
 )
 
@@ -50,6 +51,11 @@ var refusals = []struct {
 	{catalog.ErrNoNamespace, http.StatusNotFound, ""},
 	{catalog.ErrNoTable, http.StatusNotFound, ""},
 	{catalog.ErrMayNotDrop, http.StatusForbidden, ""},
+	{connection.ErrNotFound, http.StatusNotFound, ""},
+	{connection.ErrNameTaken, http.StatusConflict, "name"},
+	{connection.ErrOtherKind, http.StatusUnprocessableEntity, ""},
+	{connection.ErrNotGit, http.StatusUnprocessableEntity, ""},
+	{errNotOneKind, http.StatusUnprocessableEntity, ""},
 }
 
 // For an operation whose body has another name for the field than refusals.
@@ -82,13 +88,20 @@ func toHTTP(ctx context.Context, operation huma.Operation, err error) error {
 		if at, ok := errors.AsType[atField](err); ok {
 			refusal.field = at.field
 		}
-		if refusal.field == "" {
-			return huma.NewError(refusal.status, reason)
-		}
-		return huma.NewError(refusal.status, reason, &huma.ErrorDetail{Message: reason, Location: "body." + refusal.field})
+		return refused(refusal.status, reason, refusal.field)
+	}
+	if failed, ok := errors.AsType[*connection.RefusedError](err); ok {
+		return refused(http.StatusUnprocessableEntity, failed.Reason, failed.Field)
 	}
 	logFailure(ctx, operation, err)
 	return huma.Error500InternalServerError(failedRequest)
+}
+
+func refused(status int, reason, field string) error {
+	if field == "" {
+		return huma.NewError(status, reason)
+	}
+	return huma.NewError(status, reason, &huma.ErrorDetail{Message: reason, Location: "body." + field})
 }
 
 func logFailure(ctx context.Context, operation huma.Operation, err error) {

@@ -19,7 +19,9 @@ import (
 	"github.com/moez-rd/coralspace/internal/api"
 	"github.com/moez-rd/coralspace/internal/catalog"
 	"github.com/moez-rd/coralspace/internal/config"
+	"github.com/moez-rd/coralspace/internal/connection"
 	"github.com/moez-rd/coralspace/internal/db"
+	"github.com/moez-rd/coralspace/internal/egress"
 	"github.com/moez-rd/coralspace/internal/project"
 	"github.com/moez-rd/coralspace/internal/storage"
 )
@@ -111,7 +113,9 @@ func runServe(ctx context.Context, configPath string) error {
 	tokens := access.NewTokens(database, sealer, cfg.Serve.PublicURL.String(), time.Now)
 	projects := project.New(database, storages, cfg.PlatformAdmins)
 	catalogs := catalog.New(database, projects, storages)
-	return answer(ctx, listener, api.Public(database, users, tokens, projects, catalogs, cfg.Serve.PublicURL.URL, consoleFiles))
+	guard := egress.NewGuard(cfg.Serve.InternalSubnets, net.DefaultResolver.LookupNetIP, (&net.Dialer{}).DialContext)
+	connections := connection.New(database, projects, sealer, guard)
+	return answer(ctx, listener, api.Public(database, users, tokens, projects, catalogs, connections, cfg.Serve.PublicURL.URL, consoleFiles))
 }
 
 func answer(ctx context.Context, listener net.Listener, handler http.Handler) error {

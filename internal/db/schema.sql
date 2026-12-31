@@ -139,3 +139,16 @@ CREATE TABLE grants (
     given_at timestamptz NOT NULL DEFAULT now(),
     UNIQUE (project_id, principal_kind, principal_id, catalog_name, namespace_name, table_name)
 );
+
+CREATE TABLE connections (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id uuid NOT NULL REFERENCES projects ON DELETE CASCADE,
+    name text NOT NULL,
+    kind text NOT NULL CHECK (kind IN ('postgres', 'git')),
+    fields jsonb NOT NULL,
+    -- Empty for a public Git repository.
+    secret_sealed bytea,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    changed_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX connections_name ON connections (project_id, name);

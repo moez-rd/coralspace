@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
+	"net/netip"
 	"net/url"
 	"strings"
 	"sync/atomic"
@@ -28,8 +29,10 @@ import (
 	"github.com/moez-rd/coralspace/internal/access"
 	"github.com/moez-rd/coralspace/internal/api"
 	"github.com/moez-rd/coralspace/internal/catalog"
+	"github.com/moez-rd/coralspace/internal/connection"
 	"github.com/moez-rd/coralspace/internal/db"
 	"github.com/moez-rd/coralspace/internal/db/dbtest"
+	"github.com/moez-rd/coralspace/internal/egress"
 	"github.com/moez-rd/coralspace/internal/project"
 	"github.com/moez-rd/coralspace/internal/storage"
 )
@@ -162,6 +165,8 @@ type settings struct {
 	storage storage.Bundled
 	// Empty for the same key at every start.
 	secretsKey string
+	// Empty for one without a server.
+	outside *outside
 }
 
 // The time as serve's tokens see it.
@@ -207,6 +212,9 @@ func start(t *testing.T, s settings) platform {
 	if s.secretsKey == "" {
 		s.secretsKey = base64.StdEncoding.EncodeToString(make([]byte, 32))
 	}
+	if s.outside == nil {
+		s.outside = &outside{}
+	}
 	publicURL, err := url.Parse(s.publicURL)
 	if err != nil {
 		t.Fatal(err)
@@ -230,7 +238,9 @@ func start(t *testing.T, s settings) platform {
 	tokens := access.NewTokens(database, sealer, s.publicURL, clock.now)
 	projects := project.New(database, storages, s.platformAdmins)
 	catalogs := catalog.New(database, projects, storages)
-	server.Config.Handler = checkContract(t, api.Public(database, users, tokens, projects, catalogs, publicURL, s.console))
+	guard := egress.NewGuard([]netip.Prefix{netip.MustParsePrefix(platformSubnet)}, s.outside.resolve, s.outside.dial)
+	connections := connection.New(database, projects, sealer, guard)
+	server.Config.Handler = checkContract(t, api.Public(database, users, tokens, projects, catalogs, connections, publicURL, s.console))
 	server.Start()
 	t.Cleanup(server.Close)
 	return platform{clock, address, database, s.databaseURL, idp}

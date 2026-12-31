@@ -1,9 +1,11 @@
 import { queryOptions } from "@tanstack/react-query";
 import {
   type ErrorModel,
+  getConnection,
   getMe,
   getTable,
   listCatalogs,
+  listConnections,
   listGrants,
   listMembers,
   listNamespaces,
@@ -15,7 +17,7 @@ import { client } from "#/api/client.gen.ts";
 
 export class ApiError extends Error {
   readonly status: number;
-  /** The field of the request's body that was refused, such as `displayName`. */
+  /** The field of the request's body that was refused, such as `displayName`, or `host` for `postgres.host`. */
   readonly field: string | undefined;
 
   constructor(status: number, message: string, field?: string) {
@@ -37,7 +39,7 @@ export function apiError(response: Pick<Response, "status" | "statusText">, body
   if (typeof detail !== "string") {
     return new ApiError(response.status, `${response.status} ${response.statusText}`.trim());
   }
-  const field = errors?.[0]?.location?.match(/^body\.(\w+)$/)?.[1];
+  const field = errors?.[0]?.location?.match(/^body\.(?:\w+\.)*(\w+)$/)?.[1];
   // The API writes reasons as Go does, without a capital letter and a full stop.
   return new ApiError(response.status, `${detail.charAt(0).toUpperCase()}${detail.slice(1)}.`, field);
 }
@@ -90,6 +92,18 @@ export const catalogsQuery = (project: string) =>
   queryOptions({
     queryKey: ["projects", project, "catalogs"],
     queryFn: async () => (await listCatalogs({ path: { project } })).data,
+  });
+
+export const connectionsQuery = (project: string) =>
+  queryOptions({
+    queryKey: ["projects", project, "connections"],
+    queryFn: async () => (await listConnections({ path: { project } })).data,
+  });
+
+export const connectionQuery = (project: string, connection: string) =>
+  queryOptions({
+    queryKey: ["projects", project, "connections", connection],
+    queryFn: () => orNull(getConnection({ path: { project, connection } })),
   });
 
 export const namespacesQuery = (project: string, catalog: string) =>

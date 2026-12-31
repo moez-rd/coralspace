@@ -21,6 +21,44 @@ export type Column = {
     type: string;
 };
 
+export type Connection = {
+    changedAt: string;
+    createdAt: string;
+    /**
+     * Of the kind git.
+     */
+    git?: Git;
+    /**
+     * Whether a password or token is saved. No answer holds it.
+     */
+    hasSecret: boolean;
+    kind: 'postgres' | 'git';
+    name: string;
+    /**
+     * Of the kind postgres.
+     */
+    postgres?: Postgres;
+};
+
+export type ConnectionChange = {
+    /**
+     * Replaces every field.
+     */
+    git?: NewGit;
+    /**
+     * 1 to 40 lowercase letters, digits and _, starting with a letter. Unique in the project.
+     */
+    name?: string;
+    /**
+     * Replaces every field.
+     */
+    postgres?: NewPostgres;
+    /**
+     * Left out, the saved one stays, unless the host, port, database, user or URL changes. Empty, it is removed.
+     */
+    secret?: string;
+};
+
 export type ErrorDetail = {
     /**
      * Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'
@@ -61,6 +99,11 @@ export type ErrorModel = {
      * A URI reference to human-readable documentation for the error.
      */
     type?: string;
+};
+
+export type Git = {
+    url: string;
+    username: string;
 };
 
 export type Grant = {
@@ -136,6 +179,33 @@ export type NewCatalog = {
     name: string;
 };
 
+export type NewConnection = {
+    git?: NewGit;
+    /**
+     * 1 to 40 lowercase letters, digits and _, starting with a letter. Unique in the project.
+     */
+    name: string;
+    /**
+     * Either this or git.
+     */
+    postgres?: NewPostgres;
+    /**
+     * The password for PostgreSQL. The token for Git, or none for a public repository.
+     */
+    secret?: string;
+};
+
+export type NewGit = {
+    /**
+     * Starts with https://.
+     */
+    url: string;
+    /**
+     * x-access-token if left out.
+     */
+    username?: string;
+};
+
 export type NewGrant = {
     /**
      * write reads too.
@@ -169,6 +239,24 @@ export type NewOwner = {
      * A user who has signed in once. A member becomes an owner.
      */
     ownerEmail: string;
+};
+
+export type NewPostgres = {
+    /**
+     * Certificates in PEM. verify-ca needs them; without them, verify-full takes the CAs that the system trusts.
+     */
+    ca?: string;
+    database: string;
+    host: string;
+    /**
+     * 5432 if left out.
+     */
+    port?: number;
+    /**
+     * As in libpq. require if left out.
+     */
+    sslmode?: 'disable' | 'require' | 'verify-ca' | 'verify-full';
+    user: string;
 };
 
 export type NewProject = {
@@ -213,6 +301,18 @@ export type PlatformProject = {
     owners: Array<Owner>;
 };
 
+export type Postgres = {
+    /**
+     * Certificates in PEM.
+     */
+    ca?: string;
+    database: string;
+    host: string;
+    port: number;
+    sslmode: 'disable' | 'require' | 'verify-ca' | 'verify-full';
+    user: string;
+};
+
 export type Project = {
     /**
      * What the console shows.
@@ -233,6 +333,11 @@ export type ProjectChange = {
      * 1 to 80 characters. Unique on the platform, whatever the case.
      */
     displayName: string;
+};
+
+export type Ref = {
+    kind: 'branch' | 'tag';
+    name: string;
 };
 
 export type ServiceAccount = {
@@ -323,6 +428,22 @@ export type TableSummary = {
      * 1 to 128 lowercase letters, digits and _. Unique in the namespace.
      */
     name: string;
+};
+
+export type UnsavedConnection = {
+    /**
+     * The name of the connection to change. A new one if left out.
+     */
+    connection?: string;
+    git?: NewGit;
+    /**
+     * Either this or git.
+     */
+    postgres?: NewPostgres;
+    /**
+     * Left out, it is the one saved, under the same rule as for a change.
+     */
+    secret?: string;
 };
 
 export type GetMeData = {
@@ -1019,6 +1140,386 @@ export type GetTableResponses = {
 };
 
 export type GetTableResponse = GetTableResponses[keyof GetTableResponses];
+
+export type ListConnectionsData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/projects/{project}/connections';
+};
+
+export type ListConnectionsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type ListConnectionsError = ListConnectionsErrors[keyof ListConnectionsErrors];
+
+export type ListConnectionsResponses = {
+    /**
+     * OK
+     */
+    200: Array<Connection>;
+};
+
+export type ListConnectionsResponse = ListConnectionsResponses[keyof ListConnectionsResponses];
+
+export type CreateConnectionData = {
+    body: NewConnection;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/projects/{project}/connections';
+};
+
+export type CreateConnectionErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Conflict
+     */
+    409: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type CreateConnectionError = CreateConnectionErrors[keyof CreateConnectionErrors];
+
+export type CreateConnectionResponses = {
+    /**
+     * Created
+     */
+    201: Connection;
+};
+
+export type CreateConnectionResponse = CreateConnectionResponses[keyof CreateConnectionResponses];
+
+export type CheckUnsavedConnectionData = {
+    body: UnsavedConnection;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/projects/{project}/connections/check';
+};
+
+export type CheckUnsavedConnectionErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type CheckUnsavedConnectionError = CheckUnsavedConnectionErrors[keyof CheckUnsavedConnectionErrors];
+
+export type CheckUnsavedConnectionResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type CheckUnsavedConnectionResponse = CheckUnsavedConnectionResponses[keyof CheckUnsavedConnectionResponses];
+
+export type DeleteConnectionData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        /**
+         * The connection's name.
+         */
+        connection: string;
+    };
+    query?: never;
+    url: '/projects/{project}/connections/{connection}';
+};
+
+export type DeleteConnectionErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type DeleteConnectionError = DeleteConnectionErrors[keyof DeleteConnectionErrors];
+
+export type DeleteConnectionResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteConnectionResponse = DeleteConnectionResponses[keyof DeleteConnectionResponses];
+
+export type GetConnectionData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        /**
+         * The connection's name.
+         */
+        connection: string;
+    };
+    query?: never;
+    url: '/projects/{project}/connections/{connection}';
+};
+
+export type GetConnectionErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type GetConnectionError = GetConnectionErrors[keyof GetConnectionErrors];
+
+export type GetConnectionResponses = {
+    /**
+     * OK
+     */
+    200: Connection;
+};
+
+export type GetConnectionResponse = GetConnectionResponses[keyof GetConnectionResponses];
+
+export type ChangeConnectionData = {
+    body: ConnectionChange;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        /**
+         * The connection's name.
+         */
+        connection: string;
+    };
+    query?: never;
+    url: '/projects/{project}/connections/{connection}';
+};
+
+export type ChangeConnectionErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Conflict
+     */
+    409: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type ChangeConnectionError = ChangeConnectionErrors[keyof ChangeConnectionErrors];
+
+export type ChangeConnectionResponses = {
+    /**
+     * OK
+     */
+    200: Connection;
+};
+
+export type ChangeConnectionResponse = ChangeConnectionResponses[keyof ChangeConnectionResponses];
+
+export type CheckConnectionData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        /**
+         * The connection's name.
+         */
+        connection: string;
+    };
+    query?: never;
+    url: '/projects/{project}/connections/{connection}/check';
+};
+
+export type CheckConnectionErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type CheckConnectionError = CheckConnectionErrors[keyof CheckConnectionErrors];
+
+export type CheckConnectionResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type CheckConnectionResponse = CheckConnectionResponses[keyof CheckConnectionResponses];
+
+export type ListConnectionRefsData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        /**
+         * The connection's name.
+         */
+        connection: string;
+    };
+    query?: never;
+    url: '/projects/{project}/connections/{connection}/refs';
+};
+
+export type ListConnectionRefsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type ListConnectionRefsError = ListConnectionRefsErrors[keyof ListConnectionRefsErrors];
+
+export type ListConnectionRefsResponses = {
+    /**
+     * OK
+     */
+    200: Array<Ref>;
+};
+
+export type ListConnectionRefsResponse = ListConnectionRefsResponses[keyof ListConnectionRefsResponses];
 
 export type ListGrantsData = {
     body?: never;

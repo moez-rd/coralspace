@@ -15,6 +15,12 @@ test("a refused field shows its reason under that field only", () => {
   expect(formError(error, ["name", "displayName"])).toBeNull();
 });
 
+test("a refused field inside another shows its reason under its own name", () => {
+  const error = apiError(conflict, { detail: "loopback", errors: [{ location: "body.postgres.host" }] });
+  expect(fieldError(error, "host")).toBe("Loopback.");
+  expect(formError(error, ["host"])).toBeNull();
+});
+
 test("an error of a field that the form does not have shows for the whole form", () => {
   const error = apiError(conflict, { detail: "taken", errors: [{ location: "body.other" }] });
   expect(formError(error, ["name"])).toBe(error);

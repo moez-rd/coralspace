@@ -19,6 +19,14 @@ test("a catalog may be called new, beside the page that creates one", () => {
   expect(matches("/p/sales/catalogs/new-catalog").at(-1)).toBe("/_app/p/$project/catalogs/new-catalog");
 });
 
+test("a connection has its own page, whatever its name, beside the page that adds one", () => {
+  const connections = "/_app/p/$project/connections";
+  expect(matches("/p/sales/connections/new").at(-1)).toBe(`${connections}/$connection/`);
+  expect(matches("/p/sales/connections/new-connection").at(-1)).toBe(`${connections}/new-connection/`);
+  expect(matches("/p/sales/connections/new-connection/git").at(-1)).toBe(`${connections}/new-connection/$kind`);
+  expect(matches("/p/sales/connections/shop/edit").at(-1)).toBe(`${connections}/$connection/edit`);
+});
+
 test("a table may be called as a tab of its page", () => {
   const table = "/_app/p/$project/catalogs/$catalog/$namespace/$table";
   expect(matches("/p/sales/catalogs/lake/raw/access").at(-1)).toBe(`${table}/`);
@@ -36,6 +44,11 @@ test("every page of a project is inside the part that only its members see", () 
     "/catalogs/lake/raw/orders",
     "/catalogs/lake/raw/orders/snapshots",
     "/catalogs/lake/raw/orders/access",
+    "/connections",
+    "/connections/new-connection",
+    "/connections/new-connection/git",
+    "/connections/shop",
+    "/connections/shop/edit",
     "/settings",
   ];
   for (const page of pages) {

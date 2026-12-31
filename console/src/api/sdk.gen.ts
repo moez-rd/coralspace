@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddMemberData, AddMemberErrors, AddMemberResponses, AddProjectOwnerData, AddProjectOwnerErrors, AddProjectOwnerResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangeProjectData, ChangeProjectErrors, ChangeProjectResponses, ChangeServiceAccountData, ChangeServiceAccountErrors, ChangeServiceAccountResponses, CreateCatalogData, CreateCatalogErrors, CreateCatalogResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateServiceAccountData, CreateServiceAccountErrors, CreateServiceAccountResponses, CreateServiceAccountSecretData, CreateServiceAccountSecretErrors, CreateServiceAccountSecretResponses, DeleteCatalogData, DeleteCatalogErrors, DeleteCatalogResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeleteServiceAccountData, DeleteServiceAccountErrors, DeleteServiceAccountResponses, DropTableData, DropTableErrors, DropTableResponses, GetCatalogData, GetCatalogErrors, GetCatalogResponses, GetMeData, GetMeErrors, GetMeResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GetTableData, GetTableErrors, GetTableResponses, GiveGrantData, GiveGrantErrors, GiveGrantResponses, ListCatalogsData, ListCatalogsErrors, ListCatalogsResponses, ListGrantsData, ListGrantsErrors, ListGrantsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListNamespacesData, ListNamespacesErrors, ListNamespacesResponses, ListPlatformProjectsData, ListPlatformProjectsErrors, ListPlatformProjectsResponses, ListServiceAccountsData, ListServiceAccountsErrors, ListServiceAccountsResponses, ListTablesData, ListTablesErrors, ListTablesResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, RevokeServiceAccountSecretData, RevokeServiceAccountSecretErrors, RevokeServiceAccountSecretResponses, TakeGrantData, TakeGrantErrors, TakeGrantResponses } from './types.gen';
+import type { AddMemberData, AddMemberErrors, AddMemberResponses, AddProjectOwnerData, AddProjectOwnerErrors, AddProjectOwnerResponses, ChangeConnectionData, ChangeConnectionErrors, ChangeConnectionResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangeProjectData, ChangeProjectErrors, ChangeProjectResponses, ChangeServiceAccountData, ChangeServiceAccountErrors, ChangeServiceAccountResponses, CheckConnectionData, CheckConnectionErrors, CheckConnectionResponses, CheckUnsavedConnectionData, CheckUnsavedConnectionErrors, CheckUnsavedConnectionResponses, CreateCatalogData, CreateCatalogErrors, CreateCatalogResponses, CreateConnectionData, CreateConnectionErrors, CreateConnectionResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateServiceAccountData, CreateServiceAccountErrors, CreateServiceAccountResponses, CreateServiceAccountSecretData, CreateServiceAccountSecretErrors, CreateServiceAccountSecretResponses, DeleteCatalogData, DeleteCatalogErrors, DeleteCatalogResponses, DeleteConnectionData, DeleteConnectionErrors, DeleteConnectionResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeleteServiceAccountData, DeleteServiceAccountErrors, DeleteServiceAccountResponses, DropTableData, DropTableErrors, DropTableResponses, GetCatalogData, GetCatalogErrors, GetCatalogResponses, GetConnectionData, GetConnectionErrors, GetConnectionResponses, GetMeData, GetMeErrors, GetMeResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GetTableData, GetTableErrors, GetTableResponses, GiveGrantData, GiveGrantErrors, GiveGrantResponses, ListCatalogsData, ListCatalogsErrors, ListCatalogsResponses, ListConnectionRefsData, ListConnectionRefsErrors, ListConnectionRefsResponses, ListConnectionsData, ListConnectionsErrors, ListConnectionsResponses, ListGrantsData, ListGrantsErrors, ListGrantsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListNamespacesData, ListNamespacesErrors, ListNamespacesResponses, ListPlatformProjectsData, ListPlatformProjectsErrors, ListPlatformProjectsResponses, ListServiceAccountsData, ListServiceAccountsErrors, ListServiceAccountsResponses, ListTablesData, ListTablesErrors, ListTablesResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, RevokeServiceAccountSecretData, RevokeServiceAccountSecretErrors, RevokeServiceAccountSecretResponses, TakeGrantData, TakeGrantErrors, TakeGrantResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -254,6 +254,138 @@ export const getTable = <ThrowOnError extends boolean = true>(options: Options<G
             type: 'apiKey'
         }],
     url: '/projects/{project}/catalogs/{catalog}/namespaces/{namespace}/tables/{table}',
+    ...options
+});
+
+/**
+ * List a project's connections
+ *
+ * For its members.
+ */
+export const listConnections = <ThrowOnError extends boolean = true>(options: Options<ListConnectionsData, ThrowOnError>): RequestResult<ListConnectionsResponses, ListConnectionsErrors, ThrowOnError> => (options.client ?? client).get<ListConnectionsResponses, ListConnectionsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/connections',
+    ...options
+});
+
+/**
+ * Create a connection
+ *
+ * For the project's owners. Checks the connection first, and saves nothing if that fails.
+ */
+export const createConnection = <ThrowOnError extends boolean = true>(options: Options<CreateConnectionData, ThrowOnError>): RequestResult<CreateConnectionResponses, CreateConnectionErrors, ThrowOnError> => (options.client ?? client).post<CreateConnectionResponses, CreateConnectionErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/connections',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Check a connection before it is saved
+ *
+ * For the project's owners. Answers 422 with the reason if the check fails.
+ */
+export const checkUnsavedConnection = <ThrowOnError extends boolean = true>(options: Options<CheckUnsavedConnectionData, ThrowOnError>): RequestResult<CheckUnsavedConnectionResponses, CheckUnsavedConnectionErrors, ThrowOnError> => (options.client ?? client).post<CheckUnsavedConnectionResponses, CheckUnsavedConnectionErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/connections/check',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a connection
+ *
+ * For the project's owners. The name can be used again.
+ */
+export const deleteConnection = <ThrowOnError extends boolean = true>(options: Options<DeleteConnectionData, ThrowOnError>): RequestResult<DeleteConnectionResponses, DeleteConnectionErrors, ThrowOnError> => (options.client ?? client).delete<DeleteConnectionResponses, DeleteConnectionErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/connections/{connection}',
+    ...options
+});
+
+/**
+ * Read a connection
+ *
+ * For the project's members.
+ */
+export const getConnection = <ThrowOnError extends boolean = true>(options: Options<GetConnectionData, ThrowOnError>): RequestResult<GetConnectionResponses, GetConnectionErrors, ThrowOnError> => (options.client ?? client).get<GetConnectionResponses, GetConnectionErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/connections/{connection}',
+    ...options
+});
+
+/**
+ * Change a connection
+ *
+ * For the project's owners. What is left out stays, and the kind always does. Unless only the name changes, checks the connection first, and saves nothing if that fails.
+ */
+export const changeConnection = <ThrowOnError extends boolean = true>(options: Options<ChangeConnectionData, ThrowOnError>): RequestResult<ChangeConnectionResponses, ChangeConnectionErrors, ThrowOnError> => (options.client ?? client).patch<ChangeConnectionResponses, ChangeConnectionErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/connections/{connection}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Check a connection
+ *
+ * For the project's members. Signs in to PostgreSQL and runs SELECT 1, or lists the refs of the Git repository. Answers 422 with the reason if that fails.
+ */
+export const checkConnection = <ThrowOnError extends boolean = true>(options: Options<CheckConnectionData, ThrowOnError>): RequestResult<CheckConnectionResponses, CheckConnectionErrors, ThrowOnError> => (options.client ?? client).post<CheckConnectionResponses, CheckConnectionErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/connections/{connection}/check',
+    ...options
+});
+
+/**
+ * List the branches and tags of a Git connection
+ *
+ * For the project's members. Asks the Git server each time, and answers 422 with the reason if that fails.
+ */
+export const listConnectionRefs = <ThrowOnError extends boolean = true>(options: Options<ListConnectionRefsData, ThrowOnError>): RequestResult<ListConnectionRefsResponses, ListConnectionRefsErrors, ThrowOnError> => (options.client ?? client).get<ListConnectionRefsResponses, ListConnectionRefsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/connections/{connection}/refs',
     ...options
 });
 

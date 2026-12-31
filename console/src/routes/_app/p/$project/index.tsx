@@ -5,7 +5,7 @@ import { Icon } from "#/components/Icon";
 import { PageHeader } from "#/components/PageHeader";
 import { SetupChecklist } from "#/components/SetupChecklist";
 import { EmptyState } from "#/components/ui/EmptyState";
-import { catalogsQuery, membersQuery, serviceAccountsQuery } from "#/lib/api.ts";
+import { catalogsQuery, connectionsQuery, membersQuery, serviceAccountsQuery } from "#/lib/api.ts";
 import { when } from "#/lib/format.ts";
 import { loadServiceAccounts, useMe, useProject } from "#/lib/project.ts";
 
@@ -13,6 +13,7 @@ export const Route = createFileRoute("/_app/p/$project/")({
   loader: ({ context: { queryClient }, params: { project } }) =>
     Promise.all([
       queryClient.fetchQuery(catalogsQuery(project)),
+      queryClient.fetchQuery(connectionsQuery(project)),
       queryClient.fetchQuery(membersQuery(project)),
       loadServiceAccounts(queryClient, project),
     ]),
@@ -62,6 +63,7 @@ function BeingSetUp({ project }: { project: string }) {
 }
 
 function Setup({ project, hasCatalog }: { project: Project; hasCatalog: boolean }) {
+  const { data: connections } = useSuspenseQuery(connectionsQuery(project.name));
   const { data: accounts } = useSuspenseQuery(serviceAccountsQuery(project.name));
   return (
     <SetupChecklist
@@ -72,6 +74,12 @@ function Setup({ project, hasCatalog }: { project: Project; hasCatalog: boolean 
           hint: "Where tables live.",
           done: hasCatalog,
           to: "/p/$project/catalogs/new-catalog",
+        },
+        {
+          title: "Add a connection",
+          hint: "A PostgreSQL database to load from, or a Git repository with dbt models.",
+          done: connections.length > 0,
+          to: "/p/$project/connections/new-connection",
         },
         {
           title: "Create a service account",

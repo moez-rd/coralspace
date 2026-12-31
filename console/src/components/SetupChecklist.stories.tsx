@@ -1,6 +1,6 @@
 import type { ProjectPage } from "#/lib/project.ts";
 import preview from "#.storybook/preview";
-import { page, withRouter } from "#.storybook/router";
+import { withRouter } from "#.storybook/router";
 import { SetupChecklist } from "./SetupChecklist";
 
 const STEPS = [
@@ -14,7 +14,7 @@ const STEPS = [
     title: "Add a connection",
     hint: "A PostgreSQL database to load from, or a Git repository with dbt models.",
     done: false,
-    to: page("/p/$project/connections") as ProjectPage,
+    to: "/p/$project/connections/new-connection" as ProjectPage,
   },
   {
     title: "Create a service account",

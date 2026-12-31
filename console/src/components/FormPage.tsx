@@ -10,16 +10,20 @@ import { buttonStyles } from "#/lib/styles";
 export function FormPage({
   breadcrumb,
   title,
+  summary,
   submit,
   pending,
   isPending,
   error,
   cancel,
+  note,
+  actions,
   onSubmit,
   children,
 }: {
   breadcrumb: BreadcrumbItem[];
   title: string;
+  summary?: ReactNode;
   submit: string;
   /** The button's label while it runs: "Creating…". */
   pending: string;
@@ -27,6 +31,10 @@ export function FormPage({
   error: Error | null;
   /** Where Cancel leads. */
   cancel: { to: LinkProps["to"]; params: Record<string, string> };
+  /** Beside the buttons: what submitting does. */
+  note?: string;
+  /** Buttons between Cancel and the submit button. */
+  actions?: ReactNode;
   onSubmit: () => void;
   children: ReactNode;
 }) {
@@ -36,13 +44,15 @@ export function FormPage({
   }
   return (
     <form onSubmit={handle} className="mx-auto flex w-full max-w-[784px] flex-col gap-6 px-8 pt-6 pb-12">
-      <PageHeader breadcrumb={breadcrumb} title={title} />
+      <PageHeader breadcrumb={breadcrumb} title={title} summary={summary} />
       {children}
       <ErrorMessage error={error} />
-      <div className="flex flex-wrap justify-end gap-3">
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {note && <span className="mr-auto text-muted max-sm:w-full">{note}</span>}
         <Link to={cancel.to} params={cancel.params as never} className={buttonStyles("quiet")}>
           Cancel
         </Link>
+        {actions}
         <Button type="submit" disabled={isPending}>
           {isPending ? pending : submit}
         </Button>

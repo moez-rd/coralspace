@@ -17,6 +17,7 @@ services:
     env_file: [.env]
     environment:
       CORALSPACE_DATABASE_URL: postgres://coralspace:${POSTGRES_PASSWORD:?copy .env.example to .env}@postgres:5432/coralspace
+      CORALSPACE_SERVE_INTERNAL_SUBNETS: "[${CORALSPACE_DATA_SUBNET}, ${CORALSPACE_DB_SUBNET}, ${CORALSPACE_LAUNCH_SUBNET}]"
     volumes: ["./coralspace.yaml:/etc/coralspace/coralspace.yaml:ro"]
     networks: [edge, data, db, launch, runs]
     ports: ["${CORALSPACE_BIND:-127.0.0.1}:8080:8080"]
@@ -78,12 +79,22 @@ networks:
   edge:
   runs:
   # `internal` alone leaves the bridge's address, through which containers could reach services of the host.
-  data: &internal
-    internal: true
-    driver_opts:
-      com.docker.network.bridge.gateway_mode_ipv4: isolated
-  db: *internal
-  launch: *internal
+  # Their subnets are fixed, since serve must know them to refuse them.
+  data:
+    <<: &internal
+      internal: true
+      driver_opts:
+        com.docker.network.bridge.gateway_mode_ipv4: isolated
+    ipam:
+      config: [{ subnet: "${CORALSPACE_DATA_SUBNET:?copy .env.example to .env}" }]
+  db:
+    <<: *internal
+    ipam:
+      config: [{ subnet: "${CORALSPACE_DB_SUBNET:?copy .env.example to .env}" }]
+  launch:
+    <<: *internal
+    ipam:
+      config: [{ subnet: "${CORALSPACE_LAUNCH_SUBNET:?copy .env.example to .env}" }]
 
 volumes:
   postgres:

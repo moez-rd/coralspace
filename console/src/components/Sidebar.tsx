@@ -23,6 +23,7 @@ const PAGES: { group?: string; pages: Page[] }[] = [
   {
     group: "Setup",
     pages: [
+      { label: "Connections", icon: "connections", to: "/p/$project/connections" },
       { label: "Access", icon: "access", to: "/p/$project/access" },
       { label: "Settings", icon: "settings", to: "/p/$project/settings", owners: true },
     ],

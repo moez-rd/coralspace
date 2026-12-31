@@ -11,6 +11,7 @@ export function SavedSecretField({
   isMoved,
   value,
   remove,
+  error,
   onChange,
 }: {
   label: string;
@@ -22,6 +23,7 @@ export function SavedSecretField({
   value: string;
   /** Removes the saved one. */
   remove: boolean;
+  error?: string | null;
   onChange: (value: string, remove: boolean) => void;
 }) {
   const name = label.toLowerCase();
@@ -35,6 +37,7 @@ export function SavedSecretField({
           value={value}
           onChange={(next) => onChange(next, remove)}
           hint={isKept ? "Leave empty to keep the saved one." : hint}
+          error={error}
         />
       )}
       {has &&

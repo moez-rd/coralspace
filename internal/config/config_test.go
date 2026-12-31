@@ -1,6 +1,7 @@
 package config_test
 
 import (
+	"net/netip"
 	"os"
 	"path/filepath"
 	"slices"
@@ -21,6 +22,7 @@ func write(t *testing.T, name, text string) string {
 }
 
 const (
+	serve   = "serve: {public_url: https://lake.example.test, internal_subnets: [10.1.0.0/24]}\n"
 	oidc    = "oidc: {issuer: https://id.example.test, client_id: lake}\n"
 	storage = "storage: {bundled: {endpoint: http://rustfs:9000, published_endpoint: https://s3.example.test}}\n"
 )
@@ -30,6 +32,7 @@ func TestFileSetsKeys(t *testing.T) {
 serve:
   public_url: https://lake.example.test
   session_lifetime: 30m
+  internal_subnets: [10.1.0.0/24, 10.2.0.0/24]
 oidc:
   issuer: https://id.example.test/realms/lake
   internal_url: http://keycloak:8080/realms/lake
@@ -50,6 +53,9 @@ storage:
 	if got := cfg.Serve.SessionLifetime; got != 30*time.Minute {
 		t.Errorf("session lifetime = %s", got)
 	}
+	if want := []netip.Prefix{netip.MustParsePrefix("10.1.0.0/24"), netip.MustParsePrefix("10.2.0.0/24")}; !slices.Equal(cfg.Serve.InternalSubnets, want) {
+		t.Errorf("internal subnets = %s, want %s", cfg.Serve.InternalSubnets, want)
+	}
 	if want := (config.OIDC{
 		Issuer:      "https://id.example.test/realms/lake",
 		InternalURL: "http://keycloak:8080/realms/lake",
@@ -67,7 +73,7 @@ storage:
 }
 
 func TestSessionsLastTwelveHoursUnlessSet(t *testing.T) {
-	cfg, err := config.Load(write(t, "coralspace.yaml", "serve: {public_url: https://lake.example.test}\n"+oidc+storage))
+	cfg, err := config.Load(write(t, "coralspace.yaml", serve+oidc+storage))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +83,7 @@ func TestSessionsLastTwelveHoursUnlessSet(t *testing.T) {
 }
 
 func TestBundledStorageIsInUsEast1UnlessSet(t *testing.T) {
-	cfg, err := config.Load(write(t, "coralspace.yaml", "serve: {public_url: https://lake.example.test}\n"+oidc+storage))
+	cfg, err := config.Load(write(t, "coralspace.yaml", serve+oidc+storage))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +94,7 @@ func TestBundledStorageIsInUsEast1UnlessSet(t *testing.T) {
 
 func TestEnvironmentVariableSetsAList(t *testing.T) {
 	t.Setenv("CORALSPACE_PLATFORM_ADMINS", "[ana@example.test, budi@example.test]")
-	cfg, err := config.Load(write(t, "coralspace.yaml", "serve: {public_url: https://lake.example.test}\n"+oidc+storage))
+	cfg, err := config.Load(write(t, "coralspace.yaml", serve+oidc+storage))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -98,10 +104,10 @@ func TestEnvironmentVariableSetsAList(t *testing.T) {
 }
 
 func TestEnvironmentVariableOverridesKey(t *testing.T) {
-	path := write(t, "coralspace.yaml", "serve:\n  public_url: https://file.example.test\n"+oidc+storage)
+	path := write(t, "coralspace.yaml", "serve:\n  public_url: https://file.example.test\n  internal_subnets: [10.1.0.0/24]\n"+oidc+storage)
 	for name, test := range map[string]struct{ variable, value, want string }{
 		"one key":      {"CORALSPACE_SERVE_PUBLIC_URL", "https://env.example.test", "https://env.example.test"},
-		"a whole part": {"CORALSPACE_SERVE", "{public_url: https://env.example.test}", "https://env.example.test"},
+		"a whole part": {"CORALSPACE_SERVE", "{public_url: https://env.example.test, internal_subnets: [10.1.0.0/24]}", "https://env.example.test"},
 		"empty":        {"CORALSPACE_SERVE_PUBLIC_URL", "", "https://file.example.test"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -119,13 +125,12 @@ func TestEnvironmentVariableOverridesKey(t *testing.T) {
 
 func TestEnvironmentVariableSetsKeyTheFileLeavesOut(t *testing.T) {
 	t.Setenv("CORALSPACE_SERVE_PUBLIC_URL", "https://env.example.test")
-	if _, err := config.Load(write(t, "coralspace.yaml", oidc+storage)); err != nil {
+	if _, err := config.Load(write(t, "coralspace.yaml", "serve: {internal_subnets: [10.1.0.0/24]}\n"+oidc+storage)); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestWrongConfigurationIsRefusedNamingItsCause(t *testing.T) {
-	const serve = "serve: {public_url: https://lake.example.test}\n"
 	const valid = serve + oidc + storage
 	for name, test := range map[string]struct{ file, variable, want string }{
 		"unknown key":      {file: valid + "sevre: {}\n", want: "sevre"},
@@ -134,6 +139,8 @@ func TestWrongConfigurationIsRefusedNamingItsCause(t *testing.T) {
 		"no public URL":    {file: "serve: {}\n" + oidc, want: "serve.public_url"},
 		"no issuer":        {file: serve + "oidc: {client_id: lake}\n", want: "oidc.issuer"},
 		"no client id":     {file: serve + "oidc: {issuer: https://id.example.test}\n", want: "oidc.client_id"},
+		"no subnets":       {file: "serve: {public_url: https://lake.example.test}\n" + oidc + storage, want: "serve.internal_subnets"},
+		"no subnet":        {file: "serve: {public_url: https://lake.example.test, internal_subnets: [10.1.0.0]}\n", want: "10.1.0.0"},
 		"no lifetime":      {file: "serve: {public_url: https://lake.example.test, session_lifetime: 0s}\n" + oidc, want: "serve.session_lifetime"},
 		"no storage":       {file: serve + oidc, want: "storage.bundled.endpoint"},
 		"no published URL": {file: serve + oidc + "storage: {bundled: {endpoint: http://rustfs:9000}}\n", want: "storage.bundled.published_endpoint"},
