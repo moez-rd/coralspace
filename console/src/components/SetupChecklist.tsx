@@ -27,7 +27,7 @@ export function SetupChecklist({
       <div className="flex items-baseline justify-between gap-3">
         <div>
           <h2 className="m-0">Set up {project.displayName}</h2>
-          <p className="m-0 text-muted">Get this project ready for its first run.</p>
+          <p className="m-0 text-muted">The steps to a first run. This list goes once the project has a run.</p>
         </div>
         {steps.length > 0 && (
           <span className="shrink-0 text-muted text-sm">

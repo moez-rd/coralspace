@@ -5,33 +5,59 @@ import { Icon } from "#/components/Icon";
 import { PageHeader } from "#/components/PageHeader";
 import { SetupChecklist } from "#/components/SetupChecklist";
 import { EmptyState } from "#/components/ui/EmptyState";
-import { catalogsQuery, serviceAccountsQuery } from "#/lib/api.ts";
+import { catalogsQuery, membersQuery, serviceAccountsQuery } from "#/lib/api.ts";
 import { when } from "#/lib/format.ts";
-import { loadServiceAccounts, useProject } from "#/lib/project.ts";
+import { loadServiceAccounts, useMe, useProject } from "#/lib/project.ts";
 
 export const Route = createFileRoute("/_app/p/$project/")({
   loader: ({ context: { queryClient }, params: { project } }) =>
-    Promise.all([queryClient.fetchQuery(catalogsQuery(project)), loadServiceAccounts(queryClient, project)]),
+    Promise.all([
+      queryClient.fetchQuery(catalogsQuery(project)),
+      queryClient.fetchQuery(membersQuery(project)),
+      loadServiceAccounts(queryClient, project),
+    ]),
   component: Overview,
 });
 
 function Overview() {
+  const me = useMe();
   const project = useProject();
   const { data: catalogs } = useSuspenseQuery(catalogsQuery(project.name));
   return (
-    <div className="flex max-w-6xl flex-col gap-5 px-8 pt-6 pb-12">
-      <PageHeader breadcrumb={[{ label: "Overview" }]} title={project.displayName} />
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-8 pt-18 pb-12">
+      <PageHeader
+        breadcrumb={[{ label: "Overview" }]}
+        title={`Welcome, ${me.name}`}
+        summary={
+          catalogs.length === 0
+            ? `${project.displayName} is still empty.`
+            : `The state of ${project.displayName} at a glance.`
+        }
+      />
       {project.role === "owner" && <Setup project={project} hasCatalog={catalogs.length > 0} />}
-      {catalogs.length > 0 ? (
-        <Catalogs project={project.name} catalogs={catalogs} />
-      ) : (
-        project.role !== "owner" && (
-          <EmptyState title="Nothing to see yet">
-            The project’s owners are still setting it up, or have not given you access to its data.
-          </EmptyState>
-        )
-      )}
+      {project.role !== "owner" && catalogs.length === 0 && <BeingSetUp project={project.name} />}
+      <Catalogs project={project} catalogs={catalogs} />
+      <section className="flex min-w-0 flex-col gap-3">
+        <h2 className="m-0">Recent runs</h2>
+        <EmptyState title="No runs yet" className="mb-0">
+          A run starts with Run now on an ingestion or a transformation.
+        </EmptyState>
+      </section>
     </div>
+  );
+}
+
+function BeingSetUp({ project }: { project: string }) {
+  const { data: members } = useSuspenseQuery(membersQuery(project));
+  const owners = members.filter(({ role }) => role === "owner").map(({ name }) => name);
+  return (
+    <section className="flex flex-col gap-1 rounded-lg border border-border bg-surface p-5">
+      <h2 className="m-0">This project is being set up</h2>
+      <p className="m-0 text-muted">
+        Its owners ({owners.join(", ")}) add catalogs, connections and ingestions. Once they give you a grant, its
+        tables show under Catalogs and in SQL.
+      </p>
+    </section>
   );
 }
 
@@ -58,21 +84,26 @@ function Setup({ project, hasCatalog }: { project: Project; hasCatalog: boolean 
   );
 }
 
-function Catalogs({ project, catalogs }: { project: string; catalogs: Catalog[] }) {
+function Catalogs({ project, catalogs }: { project: Project; catalogs: Catalog[] }) {
   return (
-    <section className="flex max-w-[22rem] flex-col gap-3">
+    <section className="flex min-w-0 flex-col gap-3">
       <div className="flex items-center justify-between">
         <h2 className="m-0">Catalogs</h2>
-        <Link to="/p/$project/catalogs" params={{ project }}>
+        <Link to="/p/$project/catalogs" params={{ project: project.name }}>
           All catalogs
         </Link>
       </div>
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
-        {catalogs.map((catalog) => (
+      {catalogs.length === 0 && (
+        <EmptyState title={project.role === "owner" ? "No catalog yet" : "No catalog you may read"} className="mb-0">
+          {project.role === "owner" ? "A catalog is where tables live." : "An owner gives grants."}
+        </EmptyState>
+      )}
+      <ul className="m-0 flex list-none flex-col gap-2 p-0 empty:hidden">
+        {catalogs.slice(0, 4).map((catalog) => (
           <li key={catalog.name}>
             <Link
               to="/p/$project/catalogs/$catalog"
-              params={{ project, catalog: catalog.name }}
+              params={{ project: project.name, catalog: catalog.name }}
               className="flex items-center gap-3 rounded-lg border border-border bg-surface p-3 text-text hover:border-accent hover:no-underline focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2"
             >
               <span className="grid size-9 shrink-0 place-items-center rounded-md bg-info-bg text-info">

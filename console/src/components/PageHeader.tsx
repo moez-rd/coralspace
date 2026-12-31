@@ -4,10 +4,12 @@ import { Breadcrumb, type BreadcrumbItem } from "#/components/ui/Breadcrumb";
 export function PageHeader({
   breadcrumb,
   title,
+  summary,
   actions,
 }: {
   breadcrumb: BreadcrumbItem[];
   title: string;
+  summary?: string;
   actions?: ReactNode;
 }) {
   return (
@@ -19,6 +21,7 @@ export function PageHeader({
         </h1>
         {actions && <div className="flex items-center gap-2">{actions}</div>}
       </div>
+      {summary && <p className="m-0 text-muted">{summary}</p>}
     </header>
   );
 }
