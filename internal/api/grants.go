@@ -24,20 +24,20 @@ type Grant struct {
 }
 
 type GrantedPrincipal struct {
-	Kind  access.PrincipalKind `json:"kind" enum:"user"`
+	Kind  access.PrincipalKind `json:"kind" enum:"user,service_account"`
 	ID    uuid.UUID            `json:"id"`
 	Name  string               `json:"name"`
-	Email string               `json:"email"`
+	Email string               `json:"email,omitempty" doc:"Of a user."`
 }
 
 type NewGrant struct {
-	Principal NewGrantPrincipal `json:"principal" doc:"A member of the project. Owners need no grant."`
+	Principal NewGrantPrincipal `json:"principal" doc:"A member or a service account of the project. Owners need no grant."`
 	Object    string            `json:"object" doc:"The name of a catalog, namespace or table: lake, lake.raw or lake.raw.orders. It need not exist yet."`
 	Level     access.Level      `json:"level" enum:"read,write" doc:"write reads too."`
 }
 
 type NewGrantPrincipal struct {
-	Kind access.PrincipalKind `json:"kind" enum:"user"`
+	Kind access.PrincipalKind `json:"kind" enum:"user,service_account"`
 	ID   uuid.UUID            `json:"id"`
 }
 

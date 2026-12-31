@@ -1,5 +1,13 @@
 import { queryOptions } from "@tanstack/react-query";
-import { type ErrorModel, getMe, listCatalogs, listGrants, listMembers, listPlatformProjects } from "#/api";
+import {
+  type ErrorModel,
+  getMe,
+  listCatalogs,
+  listGrants,
+  listMembers,
+  listPlatformProjects,
+  listServiceAccounts,
+} from "#/api";
 import { client } from "#/api/client.gen.ts";
 
 export class ApiError extends Error {
@@ -50,6 +58,13 @@ export const membersQuery = (project: string) =>
   queryOptions({
     queryKey: ["projects", project, "members"],
     queryFn: async () => (await listMembers({ path: { project } })).data,
+  });
+
+/** For owners only. */
+export const serviceAccountsQuery = (project: string) =>
+  queryOptions({
+    queryKey: ["projects", project, "service-accounts"],
+    queryFn: async () => (await listServiceAccounts({ path: { project } })).data,
   });
 
 export const grantsQuery = (project: string) =>

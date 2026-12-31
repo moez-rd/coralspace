@@ -75,17 +75,19 @@ SET level = excluded.level, given_by = excluded.given_by, given_at = now()
 RETURNING id;
 
 -- name: ListGrants :many
-SELECT g.id, g.principal_kind, g.principal_id, u.name, u.email,
+SELECT g.id, g.principal_kind, g.principal_id,
+    coalesce(u.name, a.name)::text AS name, coalesce(u.email, '')::text AS email,
     g.catalog_name, g.namespace_name, g.table_name, g.level,
     (g.object_kind <> 'catalog' OR NOT EXISTS (
         SELECT 1 FROM catalogs c WHERE c.project_id = g.project_id AND c.name = g.catalog_name
     ))::boolean AS waiting,
     giver.name AS given_by, g.given_at
 FROM grants g
-JOIN users u ON u.id = g.principal_id
+LEFT JOIN users u ON g.principal_kind = 'user' AND u.id = g.principal_id
+LEFT JOIN service_accounts a ON g.principal_kind = 'service_account' AND a.id = g.principal_id
 JOIN users giver ON giver.id = g.given_by
 WHERE g.project_id = $1
-ORDER BY lower(u.name), u.email, g.catalog_name, g.namespace_name, g.table_name;
+ORDER BY lower(coalesce(u.name, a.name)), u.email, g.catalog_name, g.namespace_name, g.table_name;
 
 -- name: ListGrantsOfPrincipal :many
 SELECT catalog_name, namespace_name, table_name, level
@@ -100,3 +102,53 @@ DELETE FROM grants WHERE project_id = $1 AND principal_kind = $2 AND principal_i
 
 -- name: TakeGrantsInCatalog :exec
 DELETE FROM grants WHERE project_id = $1 AND catalog_name = $2;
+
+-- name: ListServiceAccounts :many
+SELECT id, name, enabled, created_at FROM service_accounts WHERE project_id = $1 ORDER BY name;
+
+-- name: ListServiceAccountSecrets :many
+SELECT s.id, s.account_id, s.ending, s.created_at, s.last_used_at
+FROM service_account_secrets s
+JOIN service_accounts a ON a.id = s.account_id
+WHERE a.project_id = $1
+ORDER BY s.created_at, s.id;
+
+-- name: CreateServiceAccount :one
+INSERT INTO service_accounts (project_id, name) VALUES ($1, $2) RETURNING id;
+
+-- name: EnableServiceAccount :exec
+UPDATE service_accounts SET enabled = $3 WHERE project_id = $1 AND id = $2;
+
+-- name: DeleteServiceAccount :execrows
+DELETE FROM service_accounts WHERE project_id = $1 AND id = $2;
+
+-- name: CreateServiceAccountSecret :exec
+INSERT INTO service_account_secrets (account_id, hash, ending) VALUES ($1, $2, $3);
+
+-- name: DeleteServiceAccountSecret :execrows
+DELETE FROM service_account_secrets s
+USING service_accounts a
+WHERE a.project_id = @project_id AND a.id = @account_id AND s.account_id = a.id AND s.id = @id;
+
+-- name: UseServiceAccountSecret :one
+UPDATE service_account_secrets s
+SET last_used_at = now()
+FROM service_accounts a
+WHERE s.account_id = $1 AND s.hash = $2 AND a.id = s.account_id AND a.enabled
+RETURNING a.project_id;
+
+-- name: GetProjectOfServiceAccount :one
+SELECT project_id FROM service_accounts WHERE id = $1 AND enabled;
+
+-- name: LockSigningKeys :exec
+-- Only one request at a time replaces the signing key.
+SELECT pg_advisory_xact_lock(hashtext('signing_keys'));
+
+-- name: ListSigningKeys :many
+SELECT id, private_key_sealed, public_key, signs_from FROM signing_keys ORDER BY signs_from DESC;
+
+-- name: AddSigningKey :exec
+INSERT INTO signing_keys (private_key_sealed, public_key, signs_from) VALUES ($1, $2, $3);
+
+-- name: DeleteSigningKeysBefore :exec
+DELETE FROM signing_keys WHERE signs_from < $1;

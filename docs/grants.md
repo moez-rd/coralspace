@@ -5,10 +5,11 @@ sidebar_position: 6
 
 # Grants
 
-[Owners](projects.md#owners-and-members) read and change everything in their project. A member reaches only what grants
-give them. Owners give and take grants, in the console under **Access → Grants**.
+[Owners](projects.md#owners-and-members) read and change everything in their project. A member or a
+[service account](service-accounts.md) reaches only what grants give them. Owners give and take grants, in the console
+under **Access → Grants**.
 
-A grant gives one member a level on one object:
+A grant gives one member or service account a level on one object:
 
 | | |
 |---|---|
@@ -17,9 +18,9 @@ A grant gives one member a level on one object:
 
 - **By name.** The object need not exist yet: the grant waits, and works once something has the name. The list marks
   such grants.
-- A member has one grant on an object. Given again, it changes its level.
+- A member or an account has one grant on an object. Given again, it changes its level.
 - Of several grants that cover an object, the widest counts. None takes access away.
-- A change counts at the member's next request.
+- A change counts at the next request.
 
 ## What a member sees
 
@@ -30,5 +31,5 @@ A grant gives one member a level on one object:
 
 ## When a grant goes
 
-- Removing a member from the project takes their grants.
+- Removing a member from the project takes their grants, and deleting a service account takes its own.
 - Deleting a catalog takes the grants on it and on all it held, so a new catalog of that name starts without any.

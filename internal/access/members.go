@@ -114,11 +114,8 @@ func RemoveMember(ctx context.Context, queries *sqlc.Queries, project, user uuid
 	if removed == 0 {
 		return ErrNotMember
 	}
-	err = queries.TakeGrantsOfPrincipal(ctx, sqlc.TakeGrantsOfPrincipalParams{
-		ProjectID: project, PrincipalKind: string(UserPrincipal), PrincipalID: user,
-	})
-	if err != nil {
-		return fmt.Errorf("take the member's grants: %w", err)
+	if err := takeGrantsOf(ctx, queries, project, Principal{UserPrincipal, user}); err != nil {
+		return err
 	}
 	return keepsAnOwner(ctx, queries, project)
 }

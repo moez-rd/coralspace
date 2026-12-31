@@ -76,6 +76,26 @@ func (q *Queries) GetCatalog(ctx context.Context, arg GetCatalogParams) (GetCata
 	return i, err
 }
 
+const getCatalogID = `-- name: GetCatalogID :one
+SELECT c.id
+FROM catalogs c
+JOIN projects p ON p.id = c.project_id
+WHERE p.id = $1 AND p.name = $2 AND c.name = $3
+`
+
+type GetCatalogIDParams struct {
+	ProjectID   uuid.UUID
+	ProjectName string
+	Name        string
+}
+
+func (q *Queries) GetCatalogID(ctx context.Context, arg GetCatalogIDParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, getCatalogID, arg.ProjectID, arg.ProjectName, arg.Name)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const listCatalogs = `-- name: ListCatalogs :many
 SELECT name, created_at FROM catalogs WHERE project_id = $1 ORDER BY name
 `

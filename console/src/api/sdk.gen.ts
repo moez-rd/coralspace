@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddMemberData, AddMemberErrors, AddMemberResponses, AddProjectOwnerData, AddProjectOwnerErrors, AddProjectOwnerResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangeProjectData, ChangeProjectErrors, ChangeProjectResponses, CreateCatalogData, CreateCatalogErrors, CreateCatalogResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, DeleteCatalogData, DeleteCatalogErrors, DeleteCatalogResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, GetCatalogData, GetCatalogErrors, GetCatalogResponses, GetMeData, GetMeErrors, GetMeResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GiveGrantData, GiveGrantErrors, GiveGrantResponses, ListCatalogsData, ListCatalogsErrors, ListCatalogsResponses, ListGrantsData, ListGrantsErrors, ListGrantsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListPlatformProjectsData, ListPlatformProjectsErrors, ListPlatformProjectsResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, TakeGrantData, TakeGrantErrors, TakeGrantResponses } from './types.gen';
+import type { AddMemberData, AddMemberErrors, AddMemberResponses, AddProjectOwnerData, AddProjectOwnerErrors, AddProjectOwnerResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangeProjectData, ChangeProjectErrors, ChangeProjectResponses, ChangeServiceAccountData, ChangeServiceAccountErrors, ChangeServiceAccountResponses, CreateCatalogData, CreateCatalogErrors, CreateCatalogResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateServiceAccountData, CreateServiceAccountErrors, CreateServiceAccountResponses, CreateServiceAccountSecretData, CreateServiceAccountSecretErrors, CreateServiceAccountSecretResponses, DeleteCatalogData, DeleteCatalogErrors, DeleteCatalogResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeleteServiceAccountData, DeleteServiceAccountErrors, DeleteServiceAccountResponses, GetCatalogData, GetCatalogErrors, GetCatalogResponses, GetMeData, GetMeErrors, GetMeResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GiveGrantData, GiveGrantErrors, GiveGrantResponses, ListCatalogsData, ListCatalogsErrors, ListCatalogsResponses, ListGrantsData, ListGrantsErrors, ListGrantsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListPlatformProjectsData, ListPlatformProjectsErrors, ListPlatformProjectsResponses, ListServiceAccountsData, ListServiceAccountsErrors, ListServiceAccountsResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, RevokeServiceAccountSecretData, RevokeServiceAccountSecretErrors, RevokeServiceAccountSecretResponses, TakeGrantData, TakeGrantErrors, TakeGrantResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -312,4 +312,102 @@ export const changeMember = <ThrowOnError extends boolean = true>(options: Optio
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * List a project's service accounts
+ *
+ * For its owners.
+ */
+export const listServiceAccounts = <ThrowOnError extends boolean = true>(options: Options<ListServiceAccountsData, ThrowOnError>): RequestResult<ListServiceAccountsResponses, ListServiceAccountsErrors, ThrowOnError> => (options.client ?? client).get<ListServiceAccountsResponses, ListServiceAccountsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/service-accounts',
+    ...options
+});
+
+/**
+ * Create a service account
+ *
+ * For the project's owners. The account has its first secret, and reaches nothing until a grant gives it something.
+ */
+export const createServiceAccount = <ThrowOnError extends boolean = true>(options: Options<CreateServiceAccountData, ThrowOnError>): RequestResult<CreateServiceAccountResponses, CreateServiceAccountErrors, ThrowOnError> => (options.client ?? client).post<CreateServiceAccountResponses, CreateServiceAccountErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/service-accounts',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a service account
+ *
+ * For the project's owners. Takes its secrets and grants, and its tokens are refused. The name can be used again.
+ */
+export const deleteServiceAccount = <ThrowOnError extends boolean = true>(options: Options<DeleteServiceAccountData, ThrowOnError>): RequestResult<DeleteServiceAccountResponses, DeleteServiceAccountErrors, ThrowOnError> => (options.client ?? client).delete<DeleteServiceAccountResponses, DeleteServiceAccountErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/service-accounts/{account}',
+    ...options
+});
+
+/**
+ * Enable or disable a service account
+ *
+ * For the project's owners. A disabled account gets no token, and those it has are refused.
+ */
+export const changeServiceAccount = <ThrowOnError extends boolean = true>(options: Options<ChangeServiceAccountData, ThrowOnError>): RequestResult<ChangeServiceAccountResponses, ChangeServiceAccountErrors, ThrowOnError> => (options.client ?? client).patch<ChangeServiceAccountResponses, ChangeServiceAccountErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/service-accounts/{account}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Create a secret of a service account
+ *
+ * For the project's owners. An account has at most two, so that a new one can replace the old without a gap.
+ */
+export const createServiceAccountSecret = <ThrowOnError extends boolean = true>(options: Options<CreateServiceAccountSecretData, ThrowOnError>): RequestResult<CreateServiceAccountSecretResponses, CreateServiceAccountSecretErrors, ThrowOnError> => (options.client ?? client).post<CreateServiceAccountSecretResponses, CreateServiceAccountSecretErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/service-accounts/{account}/secrets',
+    ...options
+});
+
+/**
+ * Revoke a secret of a service account
+ *
+ * For the project's owners. The secret gets no new token. Tokens it got work until they expire, within an hour.
+ */
+export const revokeServiceAccountSecret = <ThrowOnError extends boolean = true>(options: Options<RevokeServiceAccountSecretData, ThrowOnError>): RequestResult<RevokeServiceAccountSecretResponses, RevokeServiceAccountSecretErrors, ThrowOnError> => (options.client ?? client).delete<RevokeServiceAccountSecretResponses, RevokeServiceAccountSecretErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/service-accounts/{account}/secrets/{secret}',
+    ...options
 });

@@ -128,7 +128,8 @@ func (a *Access) ProviderSignOutURL(ctx context.Context, idToken, returnURL, sta
 	return a.provider.signOutURL(ctx, idToken, returnURL, state)
 }
 
-func hash(session string) []byte {
-	sum := sha256.Sum256([]byte(session))
+// Of a random value, which nobody can guess from its hash. A password would need a slow hash.
+func hash(secret string) []byte {
+	sum := sha256.Sum256([]byte(secret))
 	return sum[:]
 }

@@ -1,8 +1,8 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { GiveGrant } from "#/components/GiveGrant";
-import { Icon } from "#/components/Icon";
 import { LevelBadge } from "#/components/LevelBadge";
+import { PrincipalIcon } from "#/components/PrincipalIcon";
 import { Button } from "#/components/ui/Button";
 import { grantsQuery, membersQuery } from "#/lib/api.ts";
 import { useProject } from "#/lib/project.ts";
@@ -24,7 +24,7 @@ export function CatalogAccess({ catalog }: { catalog: string }) {
             <li key={id} className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <Icon name="person" className="text-muted" />
+                  <PrincipalIcon {...principal} />
                   <span className="truncate">{principal.name}</span>
                 </div>
                 <div className="text-muted text-sm [overflow-wrap:anywhere]">

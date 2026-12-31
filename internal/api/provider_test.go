@@ -17,6 +17,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -163,7 +164,14 @@ type settings struct {
 	secretsKey string
 }
 
+// The time as serve's tokens see it.
+type clock struct{ ahead atomic.Int64 }
+
+func (c *clock) now() time.Time          { return time.Now().Add(time.Duration(c.ahead.Load())) }
+func (c *clock) advance(d time.Duration) { c.ahead.Add(int64(d)) }
+
 type platform struct {
+	clock       *clock
 	url         string
 	database    *db.DB
 	databaseURL string
@@ -218,12 +226,14 @@ func start(t *testing.T, s settings) platform {
 		ClientID:     clientID,
 		ClientSecret: clientSecret,
 	}, s.sessionLifetime)
+	clock := &clock{}
+	tokens := access.NewTokens(database, sealer, s.publicURL, clock.now)
 	projects := project.New(database, storages, s.platformAdmins)
 	catalogs := catalog.New(database, projects, storages)
-	server.Config.Handler = api.Public(database, users, projects, catalogs, publicURL, s.console)
+	server.Config.Handler = checkContract(t, api.Public(database, users, tokens, projects, catalogs, publicURL, s.console))
 	server.Start()
 	t.Cleanup(server.Close)
-	return platform{address, database, s.databaseURL, idp}
+	return platform{clock, address, database, s.databaseURL, idp}
 }
 
 type browser struct {

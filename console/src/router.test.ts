@@ -20,7 +20,7 @@ test("a catalog may be called new, beside the page that creates one", () => {
 });
 
 test("every page of a project is inside the part that only its members see", () => {
-  const pages = ["", "/access/members", "/access/grants", "/catalogs/lake", "/settings"];
+  const pages = ["", "/access/members", "/access/service-accounts", "/access/grants", "/catalogs/lake", "/settings"];
   for (const page of pages) {
     expect(matches(`/p/sales${page}`)).toContain("/_app/p/$project");
   }

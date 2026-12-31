@@ -54,12 +54,36 @@ type Project struct {
 	BundledSecretKeySealed []byte
 }
 
+type ServiceAccount struct {
+	ID        uuid.UUID
+	ProjectID uuid.UUID
+	Name      string
+	Enabled   bool
+	CreatedAt time.Time
+}
+
+type ServiceAccountSecret struct {
+	ID         uuid.UUID
+	AccountID  uuid.UUID
+	Hash       []byte
+	Ending     string
+	CreatedAt  time.Time
+	LastUsedAt *time.Time
+}
+
 type Session struct {
 	TokenHash []byte
 	UserID    uuid.UUID
 	IDToken   string
 	CreatedAt time.Time
 	ExpiresAt time.Time
+}
+
+type SigningKey struct {
+	ID               uuid.UUID
+	PrivateKeySealed []byte
+	PublicKey        []byte
+	SignsFrom        time.Time
 }
 
 type Storage struct {

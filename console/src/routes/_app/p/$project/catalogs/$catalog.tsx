@@ -11,12 +11,16 @@ import { EmptyState } from "#/components/ui/EmptyState";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "#/components/ui/Menu";
 import { catalogsQuery, grantsQuery, membersQuery } from "#/lib/api.ts";
 import { when } from "#/lib/format.ts";
-import { useProject, useProjectChange } from "#/lib/project.ts";
+import { loadServiceAccounts, useProject, useProjectChange } from "#/lib/project.ts";
 import { toast } from "#/lib/toast";
 
 export const Route = createFileRoute("/_app/p/$project/catalogs/$catalog")({
   loader: ({ context: { queryClient }, params: { project } }) =>
-    Promise.all([queryClient.fetchQuery(grantsQuery(project)), queryClient.fetchQuery(membersQuery(project))]),
+    Promise.all([
+      queryClient.fetchQuery(grantsQuery(project)),
+      queryClient.fetchQuery(membersQuery(project)),
+      loadServiceAccounts(queryClient, project),
+    ]),
   component: CatalogRoute,
 });
 

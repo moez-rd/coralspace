@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { type Grant, giveGrant } from "#/api";
 import { AddMember } from "#/components/AddMember";
+import { CreateServiceAccount } from "#/components/CreateServiceAccount";
 import { DialogForm } from "#/components/DialogForm";
 import { PickerField } from "#/components/PickerField";
 import { Autocomplete } from "#/components/ui/Autocomplete";
@@ -10,7 +11,7 @@ import { Dialog, DialogContent } from "#/components/ui/Dialog";
 import { Field, Fieldset } from "#/components/ui/Field";
 import { RadioGroup, RadioItem } from "#/components/ui/RadioGroup";
 import { Select } from "#/components/ui/Select";
-import { catalogsQuery, fieldError, formError, membersQuery } from "#/lib/api.ts";
+import { catalogsQuery, fieldError, formError, membersQuery, serviceAccountsQuery } from "#/lib/api.ts";
 import { useProject, useProjectChange } from "#/lib/project.ts";
 import { toast } from "#/lib/toast";
 
@@ -23,17 +24,23 @@ export function Waiting() {
 export function GiveGrant({ on = "", onClose }: { on?: string; onClose: () => void }) {
   const project = useProject();
   const { data: members } = useSuspenseQuery(membersQuery(project.name));
+  const { data: accounts } = useSuspenseQuery(serviceAccountsQuery(project.name));
   const { data: catalogs } = useSuspenseQuery(catalogsQuery(project.name));
-  const principals = members
-    .filter((member) => member.role === "member")
-    .map(({ id, name, email }) => ({ value: id, label: name, detail: email }));
+  const principals = [
+    ...members
+      .filter((member) => member.role === "member")
+      .map(({ id, name, email }) => ({ value: id, label: name, detail: email })),
+    ...accounts.map(({ id, name }) => ({ value: id, label: name, detail: "service account" })),
+  ];
   const [to, setTo] = useState(principals[0]?.value ?? "");
   const [level, setLevel] = useState<Grant["level"]>("read");
   const [object, setObject] = useState(on);
   const [addingMember, setAddingMember] = useState(false);
+  const [creatingAccount, setCreatingAccount] = useState(false);
+  const kind = accounts.some(({ id }) => id === to) ? "service_account" : "user";
   const names = catalogs.map((catalog) => catalog.name);
   const give = useProjectChange(
-    () => giveGrant({ path: { project: project.name }, body: { principal: { kind: "user", id: to }, level, object } }),
+    () => giveGrant({ path: { project: project.name }, body: { principal: { kind, id: to }, level, object } }),
     ({ data }) => {
       toast.add({ title: `${data.principal.name} now has ${data.level} on ${data.object}.` });
       onClose();
@@ -54,9 +61,12 @@ export function GiveGrant({ on = "", onClose }: { on?: string; onClose: () => vo
             label="To"
             hint="Owners need no grant: they are not in this list."
             error={fieldError(give.error, "principal")}
-            create={{ label: "Add member", onClick: () => setAddingMember(true) }}
+            create={[
+              { label: "Add member", onClick: () => setAddingMember(true) },
+              { label: "Create service account", onClick: () => setCreatingAccount(true) },
+            ]}
           >
-            <Select value={to} onValueChange={setTo} options={principals} placeholder="No members yet" />
+            <Select value={to} onValueChange={setTo} options={principals} placeholder="Nobody yet" />
           </PickerField>
           <Fieldset legend="Level" className="gap-2">
             <RadioGroup value={level} onValueChange={setLevel} className="flex-row gap-5">
@@ -90,6 +100,9 @@ export function GiveGrant({ on = "", onClose }: { on?: string; onClose: () => vo
             onAdded={(added) => added.role === "member" && setTo(added.id)}
             onClose={() => setAddingMember(false)}
           />
+        )}
+        {creatingAccount && (
+          <CreateServiceAccount onCreated={({ id }) => setTo(id)} onClose={() => setCreatingAccount(false)} />
         )}
       </DialogContent>
     </Dialog>

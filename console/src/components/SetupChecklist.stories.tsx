@@ -20,7 +20,7 @@ const STEPS = [
     title: "Create a service account",
     hint: "Runs act as one; Spark signs in with one.",
     done: false,
-    to: page("/p/$project/access") as ProjectPage,
+    to: "/p/$project/access/service-accounts" as ProjectPage,
   },
 ];
 

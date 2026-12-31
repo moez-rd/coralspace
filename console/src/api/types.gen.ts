@@ -75,9 +75,12 @@ export type Grant = {
 };
 
 export type GrantedPrincipal = {
-    email: string;
+    /**
+     * Of a user.
+     */
+    email?: string;
     id: string;
-    kind: 'user';
+    kind: 'user' | 'service_account';
     name: string;
 };
 
@@ -127,14 +130,14 @@ export type NewGrant = {
      */
     object: string;
     /**
-     * A member of the project. Owners need no grant.
+     * A member or a service account of the project. Owners need no grant.
      */
     principal: NewGrantPrincipal;
 };
 
 export type NewGrantPrincipal = {
     id: string;
-    kind: 'user';
+    kind: 'user' | 'service_account';
 };
 
 export type NewMember = {
@@ -165,6 +168,21 @@ export type NewProject = {
      * The first owner, a user who has signed in once.
      */
     ownerEmail: string;
+};
+
+export type NewSecret = {
+    account: ServiceAccount;
+    /**
+     * The new secret. No other answer holds it.
+     */
+    secret: string;
+};
+
+export type NewServiceAccount = {
+    /**
+     * 1 to 40 lowercase letters, digits and _, starting with a letter. Unique in the project, and fixed.
+     */
+    name: string;
 };
 
 export type Owner = {
@@ -199,6 +217,40 @@ export type ProjectChange = {
      * 1 to 80 characters. Unique on the platform, whatever the case.
      */
     displayName: string;
+};
+
+export type ServiceAccount = {
+    createdAt: string;
+    enabled: boolean;
+    /**
+     * Also its client id.
+     */
+    id: string;
+    /**
+     * Fixed.
+     */
+    name: string;
+    /**
+     * At most two.
+     */
+    secrets: Array<ServiceAccountSecret>;
+};
+
+export type ServiceAccountChange = {
+    enabled: boolean;
+};
+
+export type ServiceAccountSecret = {
+    createdAt: string;
+    /**
+     * The last characters of the secret.
+     */
+    ending: string;
+    id: string;
+    /**
+     * When a client last got a token with it. Left out if none has.
+     */
+    lastUsedAt?: string;
 };
 
 export type GetMeData = {
@@ -1021,3 +1073,307 @@ export type ChangeMemberResponses = {
 };
 
 export type ChangeMemberResponse = ChangeMemberResponses[keyof ChangeMemberResponses];
+
+export type ListServiceAccountsData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/projects/{project}/service-accounts';
+};
+
+export type ListServiceAccountsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type ListServiceAccountsError = ListServiceAccountsErrors[keyof ListServiceAccountsErrors];
+
+export type ListServiceAccountsResponses = {
+    /**
+     * OK
+     */
+    200: Array<ServiceAccount>;
+};
+
+export type ListServiceAccountsResponse = ListServiceAccountsResponses[keyof ListServiceAccountsResponses];
+
+export type CreateServiceAccountData = {
+    body: NewServiceAccount;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/projects/{project}/service-accounts';
+};
+
+export type CreateServiceAccountErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Conflict
+     */
+    409: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type CreateServiceAccountError = CreateServiceAccountErrors[keyof CreateServiceAccountErrors];
+
+export type CreateServiceAccountResponses = {
+    /**
+     * Created
+     */
+    201: NewSecret;
+};
+
+export type CreateServiceAccountResponse = CreateServiceAccountResponses[keyof CreateServiceAccountResponses];
+
+export type DeleteServiceAccountData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        /**
+         * The service account's id.
+         */
+        account: string;
+    };
+    query?: never;
+    url: '/projects/{project}/service-accounts/{account}';
+};
+
+export type DeleteServiceAccountErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type DeleteServiceAccountError = DeleteServiceAccountErrors[keyof DeleteServiceAccountErrors];
+
+export type DeleteServiceAccountResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteServiceAccountResponse = DeleteServiceAccountResponses[keyof DeleteServiceAccountResponses];
+
+export type ChangeServiceAccountData = {
+    body: ServiceAccountChange;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        /**
+         * The service account's id.
+         */
+        account: string;
+    };
+    query?: never;
+    url: '/projects/{project}/service-accounts/{account}';
+};
+
+export type ChangeServiceAccountErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type ChangeServiceAccountError = ChangeServiceAccountErrors[keyof ChangeServiceAccountErrors];
+
+export type ChangeServiceAccountResponses = {
+    /**
+     * OK
+     */
+    200: ServiceAccount;
+};
+
+export type ChangeServiceAccountResponse = ChangeServiceAccountResponses[keyof ChangeServiceAccountResponses];
+
+export type CreateServiceAccountSecretData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        /**
+         * The service account's id.
+         */
+        account: string;
+    };
+    query?: never;
+    url: '/projects/{project}/service-accounts/{account}/secrets';
+};
+
+export type CreateServiceAccountSecretErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Conflict
+     */
+    409: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type CreateServiceAccountSecretError = CreateServiceAccountSecretErrors[keyof CreateServiceAccountSecretErrors];
+
+export type CreateServiceAccountSecretResponses = {
+    /**
+     * Created
+     */
+    201: NewSecret;
+};
+
+export type CreateServiceAccountSecretResponse = CreateServiceAccountSecretResponses[keyof CreateServiceAccountSecretResponses];
+
+export type RevokeServiceAccountSecretData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        /**
+         * The service account's id.
+         */
+        account: string;
+        /**
+         * The secret's id.
+         */
+        secret: string;
+    };
+    query?: never;
+    url: '/projects/{project}/service-accounts/{account}/secrets/{secret}';
+};
+
+export type RevokeServiceAccountSecretErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type RevokeServiceAccountSecretError = RevokeServiceAccountSecretErrors[keyof RevokeServiceAccountSecretErrors];
+
+export type RevokeServiceAccountSecretResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type RevokeServiceAccountSecretResponse = RevokeServiceAccountSecretResponses[keyof RevokeServiceAccountSecretResponses];

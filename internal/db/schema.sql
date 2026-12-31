@@ -49,6 +49,35 @@ CREATE TABLE members (
 );
 CREATE INDEX members_user_id ON members (user_id);
 
+CREATE TABLE service_accounts (
+    -- Also its client id.
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id uuid NOT NULL REFERENCES projects ON DELETE CASCADE,
+    name text NOT NULL,
+    enabled boolean NOT NULL DEFAULT true,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX service_accounts_name ON service_accounts (project_id, name);
+
+CREATE TABLE service_account_secrets (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    account_id uuid NOT NULL REFERENCES service_accounts ON DELETE CASCADE,
+    hash bytea NOT NULL,
+    -- The secret's last characters, by which an owner tells two secrets apart.
+    ending text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    last_used_at timestamptz,
+    UNIQUE (account_id, hash)
+);
+
+-- A key signs until the next one does, and stays published until the last token it signed has expired.
+CREATE TABLE signing_keys (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    private_key_sealed bytea NOT NULL,
+    public_key bytea NOT NULL,
+    signs_from timestamptz NOT NULL
+);
+
 CREATE TABLE storages (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     kind text NOT NULL CHECK (kind = 'bundled'),
@@ -74,7 +103,7 @@ CREATE UNIQUE INDEX catalogs_bucket ON catalogs (storage_id, bucket);
 CREATE TABLE grants (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     project_id uuid NOT NULL REFERENCES projects ON DELETE CASCADE,
-    principal_kind text NOT NULL CHECK (principal_kind = 'user'),
+    principal_kind text NOT NULL CHECK (principal_kind IN ('user', 'service_account')),
     principal_id uuid NOT NULL,
     object_kind text NOT NULL CHECK (object_kind IN ('catalog', 'namespace', 'table')),
     catalog_name text NOT NULL,

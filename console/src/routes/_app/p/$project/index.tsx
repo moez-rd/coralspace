@@ -1,16 +1,17 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import type { Catalog } from "#/api";
+import type { Catalog, Project } from "#/api";
 import { Icon } from "#/components/Icon";
 import { PageHeader } from "#/components/PageHeader";
 import { SetupChecklist } from "#/components/SetupChecklist";
 import { EmptyState } from "#/components/ui/EmptyState";
-import { catalogsQuery } from "#/lib/api.ts";
+import { catalogsQuery, serviceAccountsQuery } from "#/lib/api.ts";
 import { when } from "#/lib/format.ts";
-import { useProject } from "#/lib/project.ts";
+import { loadServiceAccounts, useProject } from "#/lib/project.ts";
 
 export const Route = createFileRoute("/_app/p/$project/")({
-  loader: ({ context, params }) => context.queryClient.fetchQuery(catalogsQuery(params.project)),
+  loader: ({ context: { queryClient }, params: { project } }) =>
+    Promise.all([queryClient.fetchQuery(catalogsQuery(project)), loadServiceAccounts(queryClient, project)]),
   component: Overview,
 });
 
@@ -20,19 +21,7 @@ function Overview() {
   return (
     <div className="flex max-w-6xl flex-col gap-5 px-8 pt-6 pb-12">
       <PageHeader breadcrumb={[{ label: "Overview" }]} title={project.displayName} />
-      {project.role === "owner" && (
-        <SetupChecklist
-          project={project}
-          steps={[
-            {
-              title: "Create a catalog",
-              hint: "Where tables live.",
-              done: catalogs.length > 0,
-              to: "/p/$project/catalogs/new-catalog",
-            },
-          ]}
-        />
-      )}
+      {project.role === "owner" && <Setup project={project} hasCatalog={catalogs.length > 0} />}
       {catalogs.length > 0 ? (
         <Catalogs project={project.name} catalogs={catalogs} />
       ) : (
@@ -43,6 +32,29 @@ function Overview() {
         )
       )}
     </div>
+  );
+}
+
+function Setup({ project, hasCatalog }: { project: Project; hasCatalog: boolean }) {
+  const { data: accounts } = useSuspenseQuery(serviceAccountsQuery(project.name));
+  return (
+    <SetupChecklist
+      project={project}
+      steps={[
+        {
+          title: "Create a catalog",
+          hint: "Where tables live.",
+          done: hasCatalog,
+          to: "/p/$project/catalogs/new-catalog",
+        },
+        {
+          title: "Create a service account",
+          hint: "Runs act as one; Spark signs in with one.",
+          done: accounts.length > 0,
+          to: "/p/$project/access/service-accounts",
+        },
+      ]}
+    />
   );
 }
 

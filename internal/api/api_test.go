@@ -72,7 +72,7 @@ func TestConsole(t *testing.T) {
 		"HEAD has no body":                 {"HEAD", "/", 200, "", "text/html", "no-cache"},
 		"it takes no writes":               {"POST", "/", 405, "method not allowed\n", "text/plain", ""},
 		"a wrong API path is not the page": {"GET", "/api/nothing", 404, "404 page not found\n", "text/plain", ""},
-		"a wrong catalog path neither":     {"GET", "/iceberg/v1/nothing", 404, "404 page not found\n", "text/plain", ""},
+		"a wrong token path neither":       {"GET", "/oauth/nothing", 404, "404 page not found\n", "text/plain", ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			got := request(t, test.method, url+test.path)

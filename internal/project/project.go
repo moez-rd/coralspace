@@ -19,7 +19,7 @@ import (
 var (
 	// Also the answer to a user who is not a member, who must not learn that the project exists.
 	ErrNotFound         = errors.New("there is no such project")
-	ErrOwnersOnly       = errors.New("only owners change a project")
+	ErrOwnersOnly       = errors.New("only owners may do this")
 	ErrBadName          = errors.New("a name has 1 to 40 lowercase letters, digits and _, and starts with a letter")
 	ErrNameTaken        = errors.New("another project has this name")
 	ErrBadDisplayName   = errors.New("a display name has 1 to 80 characters, all on one line")

@@ -11,3 +11,9 @@ SELECT name, created_at FROM catalogs WHERE project_id = $1 AND name = $2;
 
 -- name: DeleteCatalog :one
 DELETE FROM catalogs WHERE project_id = $1 AND name = $2 RETURNING bucket;
+
+-- name: GetCatalogID :one
+SELECT c.id
+FROM catalogs c
+JOIN projects p ON p.id = c.project_id
+WHERE p.id = @project_id AND p.name = @project_name AND c.name = @name;

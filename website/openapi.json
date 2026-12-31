@@ -146,6 +146,7 @@
         "additionalProperties": false,
         "properties": {
           "email": {
+            "description": "Of a user.",
             "type": "string"
           },
           "id": {
@@ -154,7 +155,8 @@
           },
           "kind": {
             "enum": [
-              "user"
+              "user",
+              "service_account"
             ],
             "type": "string"
           },
@@ -165,8 +167,7 @@
         "required": [
           "kind",
           "id",
-          "name",
-          "email"
+          "name"
         ],
         "type": "object"
       },
@@ -285,7 +286,7 @@
           },
           "principal": {
             "$ref": "#/components/schemas/NewGrantPrincipal",
-            "description": "A member of the project. Owners need no grant."
+            "description": "A member or a service account of the project. Owners need no grant."
           }
         },
         "required": [
@@ -304,7 +305,8 @@
           },
           "kind": {
             "enum": [
-              "user"
+              "user",
+              "service_account"
             ],
             "type": "string"
           }
@@ -368,6 +370,36 @@
         "required": [
           "name",
           "ownerEmail"
+        ],
+        "type": "object"
+      },
+      "NewSecret": {
+        "additionalProperties": false,
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/ServiceAccount"
+          },
+          "secret": {
+            "description": "The new secret. No other answer holds it.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account",
+          "secret"
+        ],
+        "type": "object"
+      },
+      "NewServiceAccount": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "1 to 40 lowercase letters, digits and _, starting with a letter. Unique in the project, and fixed.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
         ],
         "type": "object"
       },
@@ -452,6 +484,82 @@
         },
         "required": [
           "displayName"
+        ],
+        "type": "object"
+      },
+      "ServiceAccount": {
+        "additionalProperties": false,
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Also its client id.",
+            "format": "uuid",
+            "type": "string"
+          },
+          "name": {
+            "description": "Fixed.",
+            "type": "string"
+          },
+          "secrets": {
+            "description": "At most two.",
+            "items": {
+              "$ref": "#/components/schemas/ServiceAccountSecret"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "enabled",
+          "createdAt",
+          "secrets"
+        ],
+        "type": "object"
+      },
+      "ServiceAccountChange": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled"
+        ],
+        "type": "object"
+      },
+      "ServiceAccountSecret": {
+        "additionalProperties": false,
+        "properties": {
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "ending": {
+            "description": "The last characters of the secret.",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "lastUsedAt": {
+            "description": "When a client last got a token with it. Left out if none has.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "ending",
+          "createdAt"
         ],
         "type": "object"
       }
@@ -2006,6 +2114,590 @@
         "summary": "Change a member's role",
         "tags": [
           "Members"
+        ]
+      }
+    },
+    "/projects/{project}/service-accounts": {
+      "get": {
+        "description": "For its owners.",
+        "operationId": "list-service-accounts",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ServiceAccount"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List a project's service accounts",
+        "tags": [
+          "Service accounts"
+        ]
+      },
+      "post": {
+        "description": "For the project's owners. The account has its first secret, and reaches nothing until a grant gives it something.",
+        "operationId": "create-service-account",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewServiceAccount"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewSecret"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Create a service account",
+        "tags": [
+          "Service accounts"
+        ]
+      }
+    },
+    "/projects/{project}/service-accounts/{account}": {
+      "delete": {
+        "description": "For the project's owners. Takes its secrets and grants, and its tokens are refused. The name can be used again.",
+        "operationId": "delete-service-account",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The service account's id.",
+            "in": "path",
+            "name": "account",
+            "required": true,
+            "schema": {
+              "description": "The service account's id.",
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Delete a service account",
+        "tags": [
+          "Service accounts"
+        ]
+      },
+      "patch": {
+        "description": "For the project's owners. A disabled account gets no token, and those it has are refused.",
+        "operationId": "change-service-account",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The service account's id.",
+            "in": "path",
+            "name": "account",
+            "required": true,
+            "schema": {
+              "description": "The service account's id.",
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceAccountChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceAccount"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Enable or disable a service account",
+        "tags": [
+          "Service accounts"
+        ]
+      }
+    },
+    "/projects/{project}/service-accounts/{account}/secrets": {
+      "post": {
+        "description": "For the project's owners. An account has at most two, so that a new one can replace the old without a gap.",
+        "operationId": "create-service-account-secret",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The service account's id.",
+            "in": "path",
+            "name": "account",
+            "required": true,
+            "schema": {
+              "description": "The service account's id.",
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewSecret"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Create a secret of a service account",
+        "tags": [
+          "Service accounts"
+        ]
+      }
+    },
+    "/projects/{project}/service-accounts/{account}/secrets/{secret}": {
+      "delete": {
+        "description": "For the project's owners. The secret gets no new token. Tokens it got work until they expire, within an hour.",
+        "operationId": "revoke-service-account-secret",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The service account's id.",
+            "in": "path",
+            "name": "account",
+            "required": true,
+            "schema": {
+              "description": "The service account's id.",
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The secret's id.",
+            "in": "path",
+            "name": "secret",
+            "required": true,
+            "schema": {
+              "description": "The secret's id.",
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Revoke a secret of a service account",
+        "tags": [
+          "Service accounts"
         ]
       }
     }

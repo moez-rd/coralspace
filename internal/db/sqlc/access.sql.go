@@ -32,6 +32,21 @@ func (q *Queries) AddMember(ctx context.Context, arg AddMemberParams) (time.Time
 	return added_at, err
 }
 
+const addSigningKey = `-- name: AddSigningKey :exec
+INSERT INTO signing_keys (private_key_sealed, public_key, signs_from) VALUES ($1, $2, $3)
+`
+
+type AddSigningKeyParams struct {
+	PrivateKeySealed []byte
+	PublicKey        []byte
+	SignsFrom        time.Time
+}
+
+func (q *Queries) AddSigningKey(ctx context.Context, arg AddSigningKeyParams) error {
+	_, err := q.db.Exec(ctx, addSigningKey, arg.PrivateKeySealed, arg.PublicKey, arg.SignsFrom)
+	return err
+}
+
 const changeRole = `-- name: ChangeRole :one
 UPDATE members m
 SET role = $3
@@ -67,6 +82,37 @@ func (q *Queries) ChangeRole(ctx context.Context, arg ChangeRoleParams) (ChangeR
 	return i, err
 }
 
+const createServiceAccount = `-- name: CreateServiceAccount :one
+INSERT INTO service_accounts (project_id, name) VALUES ($1, $2) RETURNING id
+`
+
+type CreateServiceAccountParams struct {
+	ProjectID uuid.UUID
+	Name      string
+}
+
+func (q *Queries) CreateServiceAccount(ctx context.Context, arg CreateServiceAccountParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, createServiceAccount, arg.ProjectID, arg.Name)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const createServiceAccountSecret = `-- name: CreateServiceAccountSecret :exec
+INSERT INTO service_account_secrets (account_id, hash, ending) VALUES ($1, $2, $3)
+`
+
+type CreateServiceAccountSecretParams struct {
+	AccountID uuid.UUID
+	Hash      []byte
+	Ending    string
+}
+
+func (q *Queries) CreateServiceAccountSecret(ctx context.Context, arg CreateServiceAccountSecretParams) error {
+	_, err := q.db.Exec(ctx, createServiceAccountSecret, arg.AccountID, arg.Hash, arg.Ending)
+	return err
+}
+
 const createSession = `-- name: CreateSession :exec
 INSERT INTO sessions (token_hash, user_id, id_token, expires_at)
 VALUES ($1, $2, $3, now() + make_interval(secs => $4::float8))
@@ -98,6 +144,43 @@ func (q *Queries) DeleteExpiredSessions(ctx context.Context) error {
 	return err
 }
 
+const deleteServiceAccount = `-- name: DeleteServiceAccount :execrows
+DELETE FROM service_accounts WHERE project_id = $1 AND id = $2
+`
+
+type DeleteServiceAccountParams struct {
+	ProjectID uuid.UUID
+	ID        uuid.UUID
+}
+
+func (q *Queries) DeleteServiceAccount(ctx context.Context, arg DeleteServiceAccountParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteServiceAccount, arg.ProjectID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteServiceAccountSecret = `-- name: DeleteServiceAccountSecret :execrows
+DELETE FROM service_account_secrets s
+USING service_accounts a
+WHERE a.project_id = $1 AND a.id = $2 AND s.account_id = a.id AND s.id = $3
+`
+
+type DeleteServiceAccountSecretParams struct {
+	ProjectID uuid.UUID
+	AccountID uuid.UUID
+	ID        uuid.UUID
+}
+
+func (q *Queries) DeleteServiceAccountSecret(ctx context.Context, arg DeleteServiceAccountSecretParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteServiceAccountSecret, arg.ProjectID, arg.AccountID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteSession = `-- name: DeleteSession :one
 DELETE FROM sessions WHERE token_hash = $1 RETURNING id_token
 `
@@ -107,6 +190,41 @@ func (q *Queries) DeleteSession(ctx context.Context, tokenHash []byte) (string, 
 	var id_token string
 	err := row.Scan(&id_token)
 	return id_token, err
+}
+
+const deleteSigningKeysBefore = `-- name: DeleteSigningKeysBefore :exec
+DELETE FROM signing_keys WHERE signs_from < $1
+`
+
+func (q *Queries) DeleteSigningKeysBefore(ctx context.Context, signsFrom time.Time) error {
+	_, err := q.db.Exec(ctx, deleteSigningKeysBefore, signsFrom)
+	return err
+}
+
+const enableServiceAccount = `-- name: EnableServiceAccount :exec
+UPDATE service_accounts SET enabled = $3 WHERE project_id = $1 AND id = $2
+`
+
+type EnableServiceAccountParams struct {
+	ProjectID uuid.UUID
+	ID        uuid.UUID
+	Enabled   bool
+}
+
+func (q *Queries) EnableServiceAccount(ctx context.Context, arg EnableServiceAccountParams) error {
+	_, err := q.db.Exec(ctx, enableServiceAccount, arg.ProjectID, arg.ID, arg.Enabled)
+	return err
+}
+
+const getProjectOfServiceAccount = `-- name: GetProjectOfServiceAccount :one
+SELECT project_id FROM service_accounts WHERE id = $1 AND enabled
+`
+
+func (q *Queries) GetProjectOfServiceAccount(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, getProjectOfServiceAccount, id)
+	var project_id uuid.UUID
+	err := row.Scan(&project_id)
+	return project_id, err
 }
 
 const getRole = `-- name: GetRole :one
@@ -213,17 +331,19 @@ func (q *Queries) HasOwner(ctx context.Context, projectID uuid.UUID) (bool, erro
 }
 
 const listGrants = `-- name: ListGrants :many
-SELECT g.id, g.principal_kind, g.principal_id, u.name, u.email,
+SELECT g.id, g.principal_kind, g.principal_id,
+    coalesce(u.name, a.name)::text AS name, coalesce(u.email, '')::text AS email,
     g.catalog_name, g.namespace_name, g.table_name, g.level,
     (g.object_kind <> 'catalog' OR NOT EXISTS (
         SELECT 1 FROM catalogs c WHERE c.project_id = g.project_id AND c.name = g.catalog_name
     ))::boolean AS waiting,
     giver.name AS given_by, g.given_at
 FROM grants g
-JOIN users u ON u.id = g.principal_id
+LEFT JOIN users u ON g.principal_kind = 'user' AND u.id = g.principal_id
+LEFT JOIN service_accounts a ON g.principal_kind = 'service_account' AND a.id = g.principal_id
 JOIN users giver ON giver.id = g.given_by
 WHERE g.project_id = $1
-ORDER BY lower(u.name), u.email, g.catalog_name, g.namespace_name, g.table_name
+ORDER BY lower(coalesce(u.name, a.name)), u.email, g.catalog_name, g.namespace_name, g.table_name
 `
 
 type ListGrantsRow struct {
@@ -400,6 +520,123 @@ func (q *Queries) ListOwners(ctx context.Context) ([]ListOwnersRow, error) {
 	return items, nil
 }
 
+const listServiceAccountSecrets = `-- name: ListServiceAccountSecrets :many
+SELECT s.id, s.account_id, s.ending, s.created_at, s.last_used_at
+FROM service_account_secrets s
+JOIN service_accounts a ON a.id = s.account_id
+WHERE a.project_id = $1
+ORDER BY s.created_at, s.id
+`
+
+type ListServiceAccountSecretsRow struct {
+	ID         uuid.UUID
+	AccountID  uuid.UUID
+	Ending     string
+	CreatedAt  time.Time
+	LastUsedAt *time.Time
+}
+
+func (q *Queries) ListServiceAccountSecrets(ctx context.Context, projectID uuid.UUID) ([]ListServiceAccountSecretsRow, error) {
+	rows, err := q.db.Query(ctx, listServiceAccountSecrets, projectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListServiceAccountSecretsRow
+	for rows.Next() {
+		var i ListServiceAccountSecretsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.AccountID,
+			&i.Ending,
+			&i.CreatedAt,
+			&i.LastUsedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listServiceAccounts = `-- name: ListServiceAccounts :many
+SELECT id, name, enabled, created_at FROM service_accounts WHERE project_id = $1 ORDER BY name
+`
+
+type ListServiceAccountsRow struct {
+	ID        uuid.UUID
+	Name      string
+	Enabled   bool
+	CreatedAt time.Time
+}
+
+func (q *Queries) ListServiceAccounts(ctx context.Context, projectID uuid.UUID) ([]ListServiceAccountsRow, error) {
+	rows, err := q.db.Query(ctx, listServiceAccounts, projectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListServiceAccountsRow
+	for rows.Next() {
+		var i ListServiceAccountsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Enabled,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSigningKeys = `-- name: ListSigningKeys :many
+SELECT id, private_key_sealed, public_key, signs_from FROM signing_keys ORDER BY signs_from DESC
+`
+
+func (q *Queries) ListSigningKeys(ctx context.Context) ([]SigningKey, error) {
+	rows, err := q.db.Query(ctx, listSigningKeys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SigningKey
+	for rows.Next() {
+		var i SigningKey
+		if err := rows.Scan(
+			&i.ID,
+			&i.PrivateKeySealed,
+			&i.PublicKey,
+			&i.SignsFrom,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockSigningKeys = `-- name: LockSigningKeys :exec
+SELECT pg_advisory_xact_lock(hashtext('signing_keys'))
+`
+
+// Only one request at a time replaces the signing key.
+func (q *Queries) LockSigningKeys(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockSigningKeys)
+	return err
+}
+
 const makeOwner = `-- name: MakeOwner :execrows
 INSERT INTO members (project_id, user_id, role)
 VALUES ($1, $2, 'owner')
@@ -507,4 +744,24 @@ type TakeGrantsOfPrincipalParams struct {
 func (q *Queries) TakeGrantsOfPrincipal(ctx context.Context, arg TakeGrantsOfPrincipalParams) error {
 	_, err := q.db.Exec(ctx, takeGrantsOfPrincipal, arg.ProjectID, arg.PrincipalKind, arg.PrincipalID)
 	return err
+}
+
+const useServiceAccountSecret = `-- name: UseServiceAccountSecret :one
+UPDATE service_account_secrets s
+SET last_used_at = now()
+FROM service_accounts a
+WHERE s.account_id = $1 AND s.hash = $2 AND a.id = s.account_id AND a.enabled
+RETURNING a.project_id
+`
+
+type UseServiceAccountSecretParams struct {
+	AccountID uuid.UUID
+	Hash      []byte
+}
+
+func (q *Queries) UseServiceAccountSecret(ctx context.Context, arg UseServiceAccountSecretParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, useServiceAccountSecret, arg.AccountID, arg.Hash)
+	var project_id uuid.UUID
+	err := row.Scan(&project_id)
+	return project_id, err
 }

@@ -14,7 +14,7 @@ import (
 
 var (
 	ErrNoGrant          = errors.New("there is no such grant")
-	ErrUnknownPrincipal = errors.New("a grant goes to a member of the project")
+	ErrUnknownPrincipal = errors.New("a grant goes to a member or a service account of the project")
 	ErrOwnerNeedsNone   = errors.New("owners reach everything; they need no grant")
 )
 
@@ -28,7 +28,10 @@ const (
 
 type PrincipalKind string
 
-const UserPrincipal PrincipalKind = "user"
+const (
+	UserPrincipal           PrincipalKind = "user"
+	ServiceAccountPrincipal PrincipalKind = "service_account"
+)
 
 type Principal struct {
 	Kind PrincipalKind
@@ -45,7 +48,7 @@ type Object struct {
 type Grant struct {
 	ID        uuid.UUID
 	Principal Principal
-	// Of the principal.
+	// Of the principal. A service account has no email.
 	Name, Email string
 	Object      Object
 	Level       Level
@@ -106,14 +109,8 @@ func Grants(ctx context.Context, queries *sqlc.Queries, project uuid.UUID) ([]Gr
 
 // Changes the level of the grant that the principal has on the object, if there is one.
 func GiveGrant(ctx context.Context, queries *sqlc.Queries, project uuid.UUID, owner User, to Principal, object Object, level Level) (Grant, error) {
-	role, err := queries.GetRole(ctx, sqlc.GetRoleParams{ProjectID: project, UserID: to.ID})
-	switch {
-	case errors.Is(err, db.ErrNotFound):
-		return Grant{}, ErrUnknownPrincipal
-	case err != nil:
-		return Grant{}, fmt.Errorf("read the role of %s %s: %w", to.Kind, to.ID, err)
-	case Role(role) == Owner:
-		return Grant{}, ErrOwnerNeedsNone
+	if err := takesGrants(ctx, queries, project, to); err != nil {
+		return Grant{}, err
 	}
 	id, err := queries.GiveGrant(ctx, sqlc.GiveGrantParams{
 		ProjectID:     project,
@@ -136,6 +133,26 @@ func GiveGrant(ctx context.Context, queries *sqlc.Queries, project uuid.UUID, ow
 	return grants[slices.IndexFunc(grants, func(grant Grant) bool { return grant.ID == id })], nil
 }
 
+func takesGrants(ctx context.Context, queries *sqlc.Queries, project uuid.UUID, principal Principal) error {
+	if principal.Kind == ServiceAccountPrincipal {
+		_, err := serviceAccount(ctx, queries, project, principal.ID)
+		if errors.Is(err, ErrNoAccount) {
+			return ErrUnknownPrincipal
+		}
+		return err
+	}
+	role, err := queries.GetRole(ctx, sqlc.GetRoleParams{ProjectID: project, UserID: principal.ID})
+	switch {
+	case errors.Is(err, db.ErrNotFound):
+		return ErrUnknownPrincipal
+	case err != nil:
+		return fmt.Errorf("read the role of user %s: %w", principal.ID, err)
+	case Role(role) == Owner:
+		return ErrOwnerNeedsNone
+	}
+	return nil
+}
+
 func TakeGrant(ctx context.Context, queries *sqlc.Queries, project, grant uuid.UUID) error {
 	taken, err := queries.TakeGrant(ctx, sqlc.TakeGrantParams{ProjectID: project, ID: grant})
 	if err != nil {
@@ -143,6 +160,16 @@ func TakeGrant(ctx context.Context, queries *sqlc.Queries, project, grant uuid.U
 	}
 	if taken == 0 {
 		return ErrNoGrant
+	}
+	return nil
+}
+
+func takeGrantsOf(ctx context.Context, queries *sqlc.Queries, project uuid.UUID, principal Principal) error {
+	err := queries.TakeGrantsOfPrincipal(ctx, sqlc.TakeGrantsOfPrincipalParams{
+		ProjectID: project, PrincipalKind: string(principal.Kind), PrincipalID: principal.ID,
+	})
+	if err != nil {
+		return fmt.Errorf("take the grants of %s %s: %w", principal.Kind, principal.ID, err)
 	}
 	return nil
 }

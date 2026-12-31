@@ -16,16 +16,18 @@ import (
 
 const healthTimeout = 2 * time.Second
 
-func Public(database *db.DB, users *access.Access, projects *project.Projects, catalogs *catalog.Catalogs,
+func Public(database *db.DB, users *access.Access, tokens *access.Tokens, projects *project.Projects, catalogs *catalog.Catalogs,
 	publicURL *url.URL, console fs.FS,
 ) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", health(database))
 	platformAPI(mux, users, projects, catalogs)
 	signInRoutes(mux, users, publicURL)
+	tokenRoutes(mux, tokens)
+	mux.Handle("/iceberg/", http.StripPrefix("/iceberg", catalogs.IcebergREST(tokens)))
 	mux.HandleFunc("/", serveConsole(console))
 	// Programs call these paths. The console's page, with status 200, would hide that a path is wrong.
-	for _, path := range []string{"/api/", "/auth/", "/iceberg/", "/oauth/", "/.well-known/"} {
+	for _, path := range []string{"/api/", "/auth/", "/oauth/", "/.well-known/"} {
 		mux.HandleFunc(path, http.NotFound)
 	}
 	return refuseOtherOrigins(publicURL, mux)

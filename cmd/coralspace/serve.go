@@ -108,9 +108,10 @@ func runServe(ctx context.Context, configPath string) error {
 		ClientID:     cfg.OIDC.ClientID,
 		ClientSecret: oidcClientSecret,
 	}, cfg.Serve.SessionLifetime)
+	tokens := access.NewTokens(database, sealer, cfg.Serve.PublicURL.String(), time.Now)
 	projects := project.New(database, storages, cfg.PlatformAdmins)
 	catalogs := catalog.New(database, projects, storages)
-	return answer(ctx, listener, api.Public(database, users, projects, catalogs, cfg.Serve.PublicURL.URL, consoleFiles))
+	return answer(ctx, listener, api.Public(database, users, tokens, projects, catalogs, cfg.Serve.PublicURL.URL, consoleFiles))
 }
 
 func answer(ctx context.Context, listener net.Listener, handler http.Handler) error {

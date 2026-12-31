@@ -7,6 +7,7 @@ import { ErrorMessage } from "#/components/ErrorMessage";
 import { GiveGrant, Waiting } from "#/components/GiveGrant";
 import { Icon } from "#/components/Icon";
 import { LevelBadge } from "#/components/LevelBadge";
+import { PrincipalIcon } from "#/components/PrincipalIcon";
 import {
   AlertDialog,
   AlertDialogActions,
@@ -20,7 +21,7 @@ import { Button } from "#/components/ui/Button";
 import { EmptyState } from "#/components/ui/EmptyState";
 import { catalogsQuery, grantsQuery, membersQuery } from "#/lib/api.ts";
 import { when } from "#/lib/format.ts";
-import { useProject, useProjectChange } from "#/lib/project.ts";
+import { loadServiceAccounts, useProject, useProjectChange } from "#/lib/project.ts";
 import { toast } from "#/lib/toast";
 
 export const Route = createFileRoute("/_app/p/$project/access/grants")({
@@ -29,6 +30,7 @@ export const Route = createFileRoute("/_app/p/$project/access/grants")({
       queryClient.fetchQuery(grantsQuery(project)),
       queryClient.fetchQuery(membersQuery(project)),
       queryClient.fetchQuery(catalogsQuery(project)),
+      loadServiceAccounts(queryClient, project),
     ]),
   component: Grants,
 });
@@ -59,17 +61,19 @@ function Grants() {
       noun={["grant", "grants"]}
       rows={grants}
       rowKey={(grant) => grant.id}
-      filterText={({ principal, level, object }) => [principal.name, principal.email, level, object].join("\n")}
+      filterText={({ principal, level, object }) =>
+        [principal.name, principal.email ?? "service account", level, object].join("\n")
+      }
       columns={[
         {
           header: "To",
           sortValue: (grant) => grant.principal.name,
           cell: ({ principal }) => (
             <div className="flex items-center gap-2">
-              <Icon name="person" className="text-muted" />
+              <PrincipalIcon {...principal} />
               <div>
                 <div>{principal.name}</div>
-                <div className="font-normal text-muted text-sm">{principal.email}</div>
+                <div className="font-normal text-muted text-sm">{principal.email ?? "service account"}</div>
               </div>
             </div>
           ),
