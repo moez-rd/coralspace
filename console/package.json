@@ -1,0 +1,54 @@
+{
+  "name": "console",
+  "private": true,
+  "type": "module",
+  "packageManager": "bun@1.4.3",
+  "imports": {
+    "#/*": "./src/*",
+    "#.storybook/*": "./.storybook/*"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && bun -e \"await Bun.write('dist/.gitkeep', '')\"",
+    "check": "biome check . && tsc --noEmit",
+    "format": "biome check --write .",
+    "test": "bun test src",
+    "storybook": "storybook dev --port 6006",
+    "storybook:build": "storybook build --output-dir storybook-static"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.10.0",
+    "@codemirror/lang-python": "^6.2.1",
+    "@codemirror/lang-sql": "^6.10.0",
+    "@codemirror/lang-yaml": "^6.1.4",
+    "@codemirror/language": "^6.13.1",
+    "@fontsource/ibm-plex-mono": "^6.0.1",
+    "@fontsource/ibm-plex-sans": "^6.0.1",
+    "@keyline-icons/react": "^4.1.0",
+    "@lezer/highlight": "^1.2.5",
+    "@tanstack/react-router": "^1.172.1",
+    "clsx": "^2.1.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "tailwind-merge": "^3.7.3"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@storybook/addon-a11y": "^11.1.2",
+    "@storybook/addon-docs": "^11.1.2",
+    "@storybook/addon-themes": "^11.1.2",
+    "@storybook/react-vite": "^11.1.2",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/router-plugin": "^1.170.3",
+    "@types/bun": "^1.5.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "storybook": "^11.1.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

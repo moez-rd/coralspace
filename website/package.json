@@ -1,0 +1,32 @@
+{
+  "name": "website",
+  "private": true,
+  "packageManager": "bun@1.4.3",
+  "scripts": {
+    "api": "bun -e \"const fs = require('node:fs'); fs.rmSync('api', { recursive: true, force: true }); fs.mkdirSync('api')\" && docusaurus gen-api-docs all",
+    "dev": "bun run api && docusaurus start",
+    "build": "bun run api && docusaurus build",
+    "preview": "docusaurus serve",
+    "check": "biome check . && tsc --noEmit"
+  },
+  "dependencies": {
+    "@docusaurus/core": "^3.10.2",
+    "@docusaurus/faster": "^3.10.2",
+    "@docusaurus/preset-classic": "^3.10.2",
+    "@mdx-js/react": "^3.1.1",
+    "clsx": "^2.1.1",
+    "docusaurus-plugin-openapi-docs": "^5.3.0",
+    "docusaurus-plugin-sass": "^0.2.7",
+    "docusaurus-theme-openapi-docs": "^5.3.0",
+    "prism-react-renderer": "^2.4.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sass": "^2.3.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@docusaurus/module-type-aliases": "^3.10.2",
+    "@docusaurus/types": "^3.10.2",
+    "typescript": "^7.1.2"
+  }
+}

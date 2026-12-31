@@ -1,0 +1,276 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1080" viewBox="0 0 1500 1080" role="img" aria-labelledby="title desc">
+  <title id="title">Cuttlefish architecture</title>
+  <desc id="desc">One image runs as four containers: serve, query, egress and launcher. serve holds every key and talks to PostgreSQL. It listens three times: on every interface for the console, the API, sign-in, the catalog and tokens; on launch only for the launcher; on data only for the storage list and the public signing keys that query and egress read without a token. query runs a new, locked DuckDB for each query, takes only SELECT, holds no standing secret and reaches outside storage only through egress. The launcher holds only the Docker socket and a token, pulls work from serve and starts the run containers, which read their spec on stdin and report on stdout and stderr through the launcher. RustFS is the bundled storage; it publishes its S3 port on the network runs, where the run containers are, so outside engines reach it there.</desc>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#4B5563"/>
+    </marker>
+    <style>
+      text { font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif; fill: #111827; }
+      .h1 { font-size: 24px; font-weight: 600; }
+      .h3 { font-size: 14px; font-weight: 600; }
+      .mono { font-family: "Cascadia Mono", Consolas, "SF Mono", Menlo, monospace; font-size: 18px; font-weight: 700; }
+      .sub { font-size: 14px; fill: #4B5563; }
+      .m { font-size: 13px; fill: #374151; }
+      .s { font-size: 12px; font-weight: 400; fill: #4B5563; }
+      .b { font-weight: 600; fill: #374151; }
+      .lbl { font-size: 12px; font-weight: 400; fill: #374151; }
+      .open { font-size: 12px; fill: #9A3412; }
+      .tt { font-size: 11px; font-weight: 600; }
+      .box { fill: #FFFFFF; stroke: #9CA3AF; stroke-width: 1.25; }
+      .main { fill: #F5F7FF; stroke: #3B5BDB; stroke-width: 2; }
+      .proposed { fill: #F9FAFB; stroke: #6B7280; stroke-width: 1.25; stroke-dasharray: 6 4; }
+      .bound { fill: #FBFBFC; stroke: #CBD5E1; stroke-width: 1.5; }
+      .line { stroke: #4B5563; stroke-width: 1.5; fill: none; }
+      .dline { stroke: #4B5563; stroke-width: 1.5; fill: none; stroke-dasharray: 5 4; }
+      .div { stroke: #C7D2FE; stroke-width: 1; }
+      .bg { fill: #FFFFFF; }
+      .edge { fill: #E0F2FE; stroke: #0284C7; } .edge-t { fill: #075985; }
+      .data { fill: #DCFCE7; stroke: #16A34A; } .data-t { fill: #166534; }
+      .db { fill: #F3E8FF; stroke: #9333EA; } .db-t { fill: #6B21A8; }
+      .img { fill: #EEF2FF; stroke: #4F46E5; } .img-t { fill: #3730A3; }
+      .prop { fill: #FFF7ED; stroke: #FB923C; } .prop-t { fill: #9A3412; }
+      .launch { fill: #FEF9C3; stroke: #CA8A04; } .launch-t { fill: #854D0E; }
+      .runs { fill: #FCE7F3; stroke: #DB2777; } .runs-t { fill: #9D174D; }
+      .opentag { fill: #FFF7ED; stroke: #FB923C; stroke-dasharray: 4 3; }
+    </style>
+  </defs>
+
+  <rect width="1500" height="1080" fill="#FFFFFF"/>
+
+  <!-- Title -->
+  <text class="h1" x="40" y="52">Cuttlefish architecture</text>
+  <text class="sub" x="40" y="78">Containers, networks and who holds which keys. State of 2026-12-31.</text>
+
+  <!-- Deployment boundary, drawn first so arrows stay on top -->
+  <rect class="bound" x="320" y="110" width="880" height="850" rx="14"/>
+  <text class="h3" x="340" y="136">Cuttlefish deployment<tspan class="s" dx="8">one image, started as serve, query, egress and launcher</tspan></text>
+
+  <!-- Outside, left -->
+  <g>
+    <text class="s" x="40" y="136">Outside</text>
+
+    <rect class="box" x="40" y="150" width="240" height="56" rx="8"/>
+    <text class="h3" x="56" y="174">People</text>
+    <text class="s" x="56" y="194">the console, in a browser</text>
+
+    <rect class="box" x="40" y="222" width="240" height="56" rx="8"/>
+    <text class="h3" x="56" y="246">Applications</text>
+    <text class="s" x="56" y="266">REST API</text>
+
+    <rect class="box" x="40" y="294" width="240" height="56" rx="8"/>
+    <text class="h3" x="56" y="318">AI agents</text>
+    <text class="s" x="56" y="338">MCP</text>
+
+    <rect class="box" x="40" y="366" width="240" height="56" rx="8"/>
+    <text class="h3" x="56" y="390">Identity provider</text>
+    <text class="s" x="56" y="410">OIDC sign-in</text>
+
+    <rect class="box" x="40" y="438" width="240" height="96" rx="8"/>
+    <text class="h3" x="56" y="462">Outside engines</text>
+    <text class="s" x="56" y="482">Trino, Spark, Snowflake</text>
+    <text class="s" x="56" y="500">use the catalog, then read and</text>
+    <text class="s" x="56" y="518">write files in storage directly</text>
+
+    <line class="line" x1="282" y1="178" x2="348" y2="178" marker-end="url(#a)"/>
+    <line class="line" x1="282" y1="250" x2="348" y2="250" marker-end="url(#a)"/>
+    <line class="line" x1="282" y1="322" x2="348" y2="322" marker-end="url(#a)"/>
+    <line class="line" x1="284" y1="394" x2="348" y2="394" marker-start="url(#a)" marker-end="url(#a)"/>
+    <line class="line" x1="282" y1="479" x2="348" y2="479" marker-end="url(#a)"/>
+  </g>
+
+  <!-- serve -->
+  <g>
+    <rect class="main" x="350" y="150" width="440" height="470" rx="10"/>
+    <text class="mono" x="370" y="182">serve</text>
+    <rect class="img" x="652" y="166" width="118" height="22" rx="11"/>
+    <text class="tt img-t" x="711" y="181" text-anchor="middle">image: cuttlefish</text>
+
+    <text class="m" x="370" y="212">Console, REST API and MCP</text>
+    <text class="m" x="370" y="234">Sign-in (OIDC), token issuer, tenants and grants</text>
+    <text class="m" x="370" y="256">Catalog: Iceberg REST API, tables and volumes</text>
+    <text class="m" x="370" y="278">Orchestrator: schedules, queue, run state</text>
+    <text class="m" x="370" y="300">Integration gateway</text>
+    <text class="m" x="370" y="322">Hands out short-lived storage keys per table</text>
+    <text class="m" x="370" y="344">Serving: REST API on tables and on PostgreSQL copies</text>
+
+    <line class="div" x1="370" y1="362" x2="770" y2="362"/>
+    <text class="h3" x="370" y="388">The only container with keys</text>
+    <text class="s" x="370" y="410">token signing key · database password · storage root key</text>
+    <text class="s" x="370" y="426">key that encrypts stored secrets</text>
+    <text class="s" x="370" y="448">Reaches storage outside directly, on edge, for table</text>
+    <text class="s" x="370" y="465">metadata and short-lived keys (STS)</text>
+
+    <line class="div" x1="370" y1="484" x2="770" y2="484"/>
+    <text class="h3" x="370" y="508">Listens three times</text>
+    <text class="s" x="370" y="530"><tspan class="b">Every interface:</tspan> console, API, sign-in, catalog, tokens</text>
+    <text class="s" x="370" y="548"><tspan class="b">launch only:</tspan> the launcher's API, with its token</text>
+    <text class="s" x="370" y="566"><tspan class="b">data only:</tspan> storage list and signing keys, no token</text>
+
+    <rect class="edge" x="370" y="582" width="52" height="22" rx="11"/>
+    <text class="tt edge-t" x="396" y="597" text-anchor="middle">edge</text>
+    <rect class="data" x="430" y="582" width="52" height="22" rx="11"/>
+    <text class="tt data-t" x="456" y="597" text-anchor="middle">data</text>
+    <rect class="db" x="490" y="582" width="44" height="22" rx="11"/>
+    <text class="tt db-t" x="512" y="597" text-anchor="middle">db</text>
+    <rect class="launch" x="542" y="582" width="62" height="22" rx="11"/>
+    <text class="tt launch-t" x="573" y="597" text-anchor="middle">launch</text>
+    <rect class="runs" x="612" y="582" width="48" height="22" rx="11"/>
+    <text class="tt runs-t" x="636" y="597" text-anchor="middle">runs</text>
+  </g>
+
+  <!-- PostgreSQL -->
+  <g>
+    <rect class="box" x="830" y="150" width="340" height="100" rx="10"/>
+    <text class="h3" x="850" y="178">PostgreSQL</text>
+    <text class="s" x="850" y="200">catalog metadata · grants · runs</text>
+    <rect class="db" x="850" y="214" width="44" height="22" rx="11"/>
+    <text class="tt db-t" x="872" y="229" text-anchor="middle">db</text>
+  </g>
+
+  <!-- launcher -->
+  <g>
+    <rect class="box" x="830" y="290" width="340" height="150" rx="10"/>
+    <text class="mono" x="850" y="320">launcher</text>
+    <rect class="img" x="1034" y="304" width="118" height="22" rx="11"/>
+    <text class="tt img-t" x="1093" y="319" text-anchor="middle">image: cuttlefish</text>
+    <text class="s" x="850" y="346">Holds only the Docker socket and a token</text>
+    <text class="s" x="850" y="364">Long-polls serve for work; opens no port</text>
+    <text class="s" x="850" y="382">Starts and removes run containers, and sets</text>
+    <text class="s" x="850" y="400">their limits and privileges itself</text>
+    <rect class="launch" x="850" y="410" width="62" height="22" rx="11"/>
+    <text class="tt launch-t" x="881" y="425" text-anchor="middle">launch</text>
+  </g>
+
+  <!-- run containers -->
+  <g>
+    <rect class="box" x="830" y="460" width="340" height="84" rx="10"/>
+    <text class="mono" x="850" y="488">run containers</text>
+    <rect class="runs" x="1104" y="471" width="48" height="22" rx="11"/>
+    <text class="tt runs-t" x="1128" y="486" text-anchor="middle">runs</text>
+    <text class="s" x="850" y="512">dlt · dbt · other tools. Use the catalog like any tool</text>
+    <text class="s" x="850" y="531">Spec on stdin; events, result and log to the launcher</text>
+  </g>
+
+  <!-- Arrows on the right of serve -->
+  <g>
+    <line class="line" x1="792" y1="200" x2="828" y2="200" marker-start="url(#a)" marker-end="url(#a)"/>
+    <line class="line" x1="828" y1="340" x2="792" y2="340" marker-end="url(#a)"/>
+    <line class="line" x1="1000" y1="442" x2="1000" y2="458" marker-end="url(#a)"/>
+    <line class="line" x1="828" y1="500" x2="792" y2="500" marker-end="url(#a)"/>
+  </g>
+
+  <!-- query -->
+  <g>
+    <rect class="box" x="350" y="700" width="260" height="200" rx="10"/>
+    <text class="mono" x="370" y="730">query</text>
+    <rect class="img" x="474" y="714" width="118" height="22" rx="11"/>
+    <text class="tt img-t" x="533" y="729" text-anchor="middle">image: cuttlefish</text>
+    <text class="s" x="370" y="756">DuckDB, built in; one per query</text>
+    <text class="s" x="370" y="775">SQL from the console and REST API</text>
+    <text class="s" x="370" y="794">Only SELECT. No standing secret:</text>
+    <text class="s" x="370" y="813">one user token per query</text>
+    <text class="s" x="370" y="832">Ends itself when it hangs;</text>
+    <text class="s" x="370" y="851">Docker or Kubernetes restarts it</text>
+    <rect class="data" x="370" y="866" width="52" height="22" rx="11"/>
+    <text class="tt data-t" x="396" y="881" text-anchor="middle">data</text>
+  </g>
+
+  <!-- RustFS -->
+  <g>
+    <rect class="box" x="650" y="700" width="240" height="200" rx="10"/>
+    <text class="h3" x="670" y="730">RustFS</text>
+    <text class="s" x="670" y="756">Bundled storage, for every project</text>
+    <text class="s" x="670" y="775">One bucket per catalog</text>
+    <text class="s" x="670" y="794">S3 port published on runs,</text>
+    <text class="s" x="670" y="813">for outside engines</text>
+    <rect class="data" x="670" y="866" width="52" height="22" rx="11"/>
+    <text class="tt data-t" x="696" y="881" text-anchor="middle">data</text>
+    <rect class="runs" x="730" y="866" width="48" height="22" rx="11"/>
+    <text class="tt runs-t" x="754" y="881" text-anchor="middle">runs</text>
+  </g>
+
+  <!-- egress -->
+  <g>
+    <rect class="box" x="930" y="700" width="240" height="200" rx="10"/>
+    <text class="mono" x="950" y="730">egress</text>
+    <rect class="img" x="1034" y="714" width="118" height="22" rx="11"/>
+    <text class="tt img-t" x="1093" y="729" text-anchor="middle">image: cuttlefish</text>
+    <text class="s" x="950" y="756">Forward proxy</text>
+    <text class="s" x="950" y="775">Allows only the hosts of</text>
+    <text class="s" x="950" y="794">registered storage</text>
+    <text class="s" x="950" y="813">Refuses private addresses</text>
+    <rect class="data" x="950" y="866" width="52" height="22" rx="11"/>
+    <text class="tt data-t" x="976" y="881" text-anchor="middle">data</text>
+    <rect class="edge" x="1010" y="866" width="52" height="22" rx="11"/>
+    <text class="tt edge-t" x="1036" y="881" text-anchor="middle">edge</text>
+  </g>
+
+  <!-- Arrows below serve -->
+  <g>
+    <line class="line" x1="480" y1="622" x2="480" y2="698" marker-start="url(#a)" marker-end="url(#a)"/>
+    <rect class="bg" x="488" y="642" width="270" height="36"/>
+    <text class="lbl" x="494" y="656">HTTP: SQL and user token in, Arrow IPC out</text>
+    <text class="lbl" x="494" y="673">catalog calls with that token</text>
+
+    <line class="line" x1="770" y1="622" x2="770" y2="698" marker-end="url(#a)"/>
+    <rect class="bg" x="778" y="651" width="100" height="18"/>
+    <text class="lbl" x="784" y="664">table metadata</text>
+
+    <line class="line" x1="612" y1="760" x2="648" y2="760" marker-start="url(#a)" marker-end="url(#a)"/>
+    <text class="tt" x="630" y="752" text-anchor="middle" fill="#374151">files</text>
+
+    <path class="line" d="M480,902 V926 H1050 V904" marker-end="url(#a)"/>
+    <rect class="bg" x="682" y="917" width="166" height="18"/>
+    <text class="lbl" x="765" y="930" text-anchor="middle">files in outside storage</text>
+
+    <line class="line" x1="1172" y1="800" x2="1238" y2="800" marker-start="url(#a)" marker-end="url(#a)"/>
+
+    <line class="line" x1="884" y1="546" x2="884" y2="698" marker-end="url(#a)"/>
+    <text class="tt" x="894" y="625" fill="#374151">files</text>
+
+    <path class="line" d="M160,536 V945 H660 V904" marker-end="url(#a)"/>
+    <text class="lbl" x="172" y="760">files, through the</text>
+    <text class="lbl" x="172" y="777">published S3 port</text>
+  </g>
+
+  <!-- Outside, right -->
+  <g>
+    <text class="s" x="1240" y="736">Outside</text>
+    <rect class="box" x="1240" y="750" width="220" height="100" rx="8"/>
+    <text class="h3" x="1256" y="776">Storage outside</text>
+    <text class="s" x="1256" y="798">S3 with STS, registered by</text>
+    <text class="s" x="1256" y="816">an owner for one project</text>
+  </g>
+
+  <!-- Legend -->
+  <g>
+    <rect class="edge" x="40" y="990" width="52" height="22" rx="11"/>
+    <text class="tt edge-t" x="66" y="1005" text-anchor="middle">edge</text>
+    <text class="lbl" x="102" y="1005">public side of the platform</text>
+
+    <rect class="data" x="320" y="990" width="52" height="22" rx="11"/>
+    <text class="tt data-t" x="346" y="1005" text-anchor="middle">data</text>
+    <text class="lbl" x="382" y="1005">internal, no way out</text>
+
+    <rect class="db" x="560" y="990" width="44" height="22" rx="11"/>
+    <text class="tt db-t" x="582" y="1005" text-anchor="middle">db</text>
+    <text class="lbl" x="614" y="1005">database only</text>
+
+    <rect class="img" x="760" y="990" width="118" height="22" rx="11"/>
+    <text class="tt img-t" x="819" y="1005" text-anchor="middle">image: cuttlefish</text>
+    <text class="lbl" x="888" y="1005">one image, started with different commands</text>
+
+    <rect class="launch" x="1180" y="990" width="62" height="22" rx="11"/>
+    <text class="tt launch-t" x="1211" y="1005" text-anchor="middle">launch</text>
+    <text class="lbl" x="1252" y="1005">internal: serve and launcher</text>
+
+    <rect class="box" x="40" y="1032" width="28" height="18" rx="4"/>
+    <text class="lbl" x="78" y="1046">chosen by the owner</text>
+    <rect class="proposed" x="320" y="1032" width="28" height="18" rx="4"/>
+    <text class="lbl" x="358" y="1046">proposed, not decided</text>
+    <rect class="runs" x="560" y="1028" width="48" height="22" rx="11"/>
+    <text class="tt runs-t" x="584" y="1043" text-anchor="middle">runs</text>
+    <text class="lbl" x="618" y="1046">normal, with internet: runs, serve, RustFS</text>
+  </g>
+</svg>

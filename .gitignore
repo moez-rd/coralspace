@@ -1,0 +1,49 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+*.local
+
+# Go (control plane)
+/bin/
+/dist/
+*.exe
+*.test
+*.out
+coverage.*
+
+# DuckDB files from local runs
+*.duckdb
+*.duckdb.wal
+
+# JavaScript / Bun (console, website)
+node_modules/
+console/dist/*
+!console/dist/.gitkeep
+website/build/
+website/.docusaurus/
+website/api/
+*.tsbuildinfo
+storybook-static/
+
+# Python (runners for dlt and dbt)
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# dbt artifacts
+target/
+dbt_packages/
+logs/
+*.log
+
+# Editors and OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.DS_Store
+Thumbs.db
+*.swp

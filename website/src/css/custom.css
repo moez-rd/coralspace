@@ -1,0 +1,20 @@
+/* The logo's blue. A theme waits for the design system. */
+:root {
+  --ifm-color-primary: #0076a4;
+  --ifm-color-primary-dark: #006a94;
+  --ifm-color-primary-darker: #00648b;
+  --ifm-color-primary-darkest: #005373;
+  --ifm-color-primary-light: #0082b4;
+  --ifm-color-primary-lighter: #0088bd;
+  --ifm-color-primary-lightest: #0099d5;
+}
+
+[data-theme="dark"] {
+  --ifm-color-primary: #4fb3dc;
+  --ifm-color-primary-dark: #35a8d7;
+  --ifm-color-primary-darker: #29a2d4;
+  --ifm-color-primary-darkest: #2187b2;
+  --ifm-color-primary-light: #69bee1;
+  --ifm-color-primary-lighter: #75c3e3;
+  --ifm-color-primary-lightest: #9bd4eb;
+}

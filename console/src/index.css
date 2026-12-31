@@ -1,0 +1,301 @@
+@import "tailwindcss";
+/* IBM Plex, Latin only, in the weights the console uses; bundled, so no font CDN is needed. */
+@import "@fontsource/ibm-plex-sans/latin-400.css";
+@import "@fontsource/ibm-plex-sans/latin-500.css";
+@import "@fontsource/ibm-plex-sans/latin-600.css";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+@import "@fontsource/ibm-plex-mono/latin-600.css";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* The menu bar above the page under md (Sidebar.tsx); full-height templates subtract it. */
+  --mobile-bar: 3.5rem;
+  color-scheme: light dark;
+  /* Grays tinted toward the accent's hue. */
+  --bg: #f7f9fa;
+  --surface: #ffffff;
+  /* A row or item under the pointer, on the page background. */
+  --hover: #eaeff3;
+  --text: #16202a;
+  --muted: #56636f;
+  --border: #dde4e9;
+  /* The lines between the cells of a data grid: a little stronger than a border. */
+  --grid: #cfd8df;
+  /* The edge of a form field: at least 3:1 against the surface and the page. */
+  --border-field: #7d8b97;
+  --accent: #0076a4;
+  --accent-hover: #00648b;
+  --accent-text: #ffffff;
+  --danger: #b42318;
+  --danger-text: #ffffff;
+  /* Status tones: each text color is at least 4.5:1 on its background and on the surface. */
+  --ok: #1e6b3a;
+  --ok-bg: #e6f4ea;
+  --info: #005a80;
+  --info-bg: #e2f0f7;
+  --warn: #7a4d00;
+  --warn-bg: #fdf0d5;
+  --fail: #a3241a;
+  --fail-bg: #fde8e6;
+  --neutral: #4a5661;
+  --neutral-bg: #edf1f4;
+  /* Code in editors and logs: at least 4.5:1 against --code-bg, which editors and logs use. */
+  --code-bg: #f5f8fa;
+  --code-keyword: #8a2c9c;
+  --code-string: #1f6b3d;
+  --code-number: #9a4a00;
+  --code-comment: #56636f;
+  --code-function: #00648b;
+  --code-type: #7a5800;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) {
+    --bg: #14181e;
+    --surface: #1d222a;
+    --hover: #232933;
+    --text: #e4ecf1;
+    --muted: #93a3b0;
+    --border: #2d3440;
+    --grid: #38414e;
+    --border-field: #637082;
+    --accent: #4cbbe6;
+    --accent-hover: #63c3e9;
+    --accent-text: #04222e;
+    --danger: #f97066;
+    --danger-text: #2b0b08;
+    --ok: #7fd19e;
+    --ok-bg: #173324;
+    --info: #7cc9ec;
+    --info-bg: #0f2b38;
+    --warn: #f0c060;
+    --warn-bg: #3a2a10;
+    --fail: #ff9a8f;
+    --fail-bg: #3d1714;
+    --neutral: #aab7c2;
+    --neutral-bg: #262d38;
+    --code-bg: #0e1116;
+    --code-keyword: #d4a5f4;
+    --code-string: #8fd4a4;
+    --code-number: #f0b27a;
+    --code-comment: #93a3b0;
+    --code-function: #63c3e9;
+    --code-type: #e3c46c;
+  }
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #14181e;
+  --surface: #1d222a;
+  --hover: #232933;
+  --text: #e4ecf1;
+  --muted: #93a3b0;
+  --border: #2d3440;
+  --grid: #38414e;
+  --border-field: #637082;
+  --accent: #4cbbe6;
+  --accent-hover: #63c3e9;
+  --accent-text: #04222e;
+  --danger: #f97066;
+  --danger-text: #2b0b08;
+  --ok: #7fd19e;
+  --ok-bg: #173324;
+  --info: #7cc9ec;
+  --info-bg: #0f2b38;
+  --warn: #f0c060;
+  --warn-bg: #3a2a10;
+  --fail: #ff9a8f;
+  --fail-bg: #3d1714;
+  --neutral: #aab7c2;
+  --neutral-bg: #262d38;
+  --code-bg: #0e1116;
+  --code-keyword: #d4a5f4;
+  --code-string: #8fd4a4;
+  --code-number: #f0b27a;
+  --code-comment: #93a3b0;
+  --code-function: #63c3e9;
+  --code-type: #e3c46c;
+}
+
+.light {
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-code-bg: var(--code-bg);
+  --color-surface: var(--surface);
+  --color-hover: var(--hover);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-grid: var(--grid);
+  --color-border-field: var(--border-field);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-text: var(--accent-text);
+  --color-danger: var(--danger);
+  --color-danger-text: var(--danger-text);
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-fail: var(--fail);
+  --color-fail-bg: var(--fail-bg);
+  --color-neutral: var(--neutral);
+  --color-neutral-bg: var(--neutral-bg);
+}
+
+/* The type scale, at the default 16px root: size / line height in px. */
+@theme {
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --text-xs: 0.75rem; /* 12 / 16: captions, badges */
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem; /* 13 / 18: small text, table headers */
+  --text-sm--line-height: 1.125rem;
+  --text-code: 0.875rem; /* 14 / 20: code blocks and code fields */
+  --text-code--line-height: 1.25rem;
+  --text-base: 0.9375rem; /* 15 / 22: body, labels, buttons */
+  --text-base--line-height: 1.375rem;
+  --text-lg: 1.0625rem; /* 17 / 24: h2, dialog titles */
+  --text-lg--line-height: 1.5rem;
+  --text-2xl: 1.5rem; /* 24 / 32: h1 */
+  --text-2xl--line-height: 2rem;
+}
+
+@layer base {
+  html {
+    color: var(--text);
+    background: var(--bg);
+  }
+
+  body {
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+
+  /* Base UI portals render outside #root; isolating #root keeps popups above page content. */
+  #root {
+    isolation: isolate;
+  }
+
+  a {
+    color: var(--accent);
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+
+  /* A link inside a sentence is underlined too: color alone does not mark it (WCAG 1.4.1).
+     Links that stand alone, in nav, tables, tabs and breadcrumbs, are marked by their place. */
+  :is(p, dd, .inline-links) a {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  /* Text is sans by default; code editors and run logs opt into font-mono. */
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: inherit;
+  }
+
+  h1 {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 1rem;
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    line-height: var(--text-2xl--line-height);
+  }
+
+  h2 {
+    margin: 0 0 0.75rem;
+    font-size: var(--text-lg);
+    font-weight: 600;
+    line-height: var(--text-lg--line-height);
+  }
+
+  h3 {
+    margin: 1.25rem 0 0.5rem;
+    font-size: var(--text-base);
+    font-weight: 600;
+    line-height: var(--text-base--line-height);
+  }
+
+  /* Digits of equal width, so numbers line up in columns and key/value lists. */
+  table,
+  dd {
+    font-variant-numeric: tabular-nums;
+  }
+
+  p {
+    margin: 0 0 0.75rem;
+  }
+
+  p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* Tables have no box: no background, outer border or rounded corners (see ui/Table). */
+  table {
+    width: 100%;
+    margin-top: 1.5rem;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  th {
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* A heavier rule between the header and the body. */
+  thead th {
+    border-bottom-width: 2px;
+  }
+
+  fieldset {
+    min-width: 0;
+    margin: 0 0 1rem;
+    padding: 0;
+    border: none;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+/* Motion is color and opacity fades only; with reduced motion, none at all. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    /* biome-ignore-start lint/complexity/noImportantStyles: reduced motion must win over every component's own duration. */
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    /* biome-ignore-end lint/complexity/noImportantStyles: see above. */
+  }
+}

@@ -1,0 +1,28 @@
+set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
+
+# Vite dev server; `/api` goes to serve on :8080
+dev:
+    bun run dev
+
+# Build into dist/, embedded by serve
+build:
+    bun run build
+
+# Biome and TypeScript
+check:
+    bun run check
+
+# Biome fixes in place
+format:
+    bun run format
+
+test:
+    bun run test
+
+# The design system's stories, on :6006
+storybook:
+    bun run storybook
+
+# Build the stories into storybook-static/
+storybook-build:
+    bun run storybook:build

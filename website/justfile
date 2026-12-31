@@ -1,0 +1,17 @@
+set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
+
+# Docusaurus dev server; content from ../docs, API pages from openapi.json
+dev:
+    bun run dev
+
+# Build into build/
+build:
+    bun run build
+
+# Serve build/
+preview:
+    bun run preview
+
+# Biome and TypeScript
+check:
+    bun run check
