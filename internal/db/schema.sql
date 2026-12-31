@@ -69,3 +69,20 @@ CREATE TABLE catalogs (
 );
 CREATE UNIQUE INDEX catalogs_name ON catalogs (project_id, name);
 CREATE UNIQUE INDEX catalogs_bucket ON catalogs (storage_id, bucket);
+
+-- On names, not ids: a grant outlives its object, and may be given before anything has the name.
+CREATE TABLE grants (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id uuid NOT NULL REFERENCES projects ON DELETE CASCADE,
+    principal_kind text NOT NULL CHECK (principal_kind = 'user'),
+    principal_id uuid NOT NULL,
+    object_kind text NOT NULL CHECK (object_kind IN ('catalog', 'namespace', 'table')),
+    catalog_name text NOT NULL,
+    -- Empty on a catalog, as the table's name is on a catalog or namespace.
+    namespace_name text NOT NULL CHECK ((namespace_name = '') = (object_kind = 'catalog')),
+    table_name text NOT NULL CHECK ((table_name = '') = (object_kind <> 'table')),
+    level text NOT NULL CHECK (level IN ('read', 'write')),
+    given_by uuid NOT NULL REFERENCES users,
+    given_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (project_id, principal_kind, principal_id, catalog_name, namespace_name, table_name)
+);

@@ -140,7 +140,7 @@ func TestCatalogNameIsUniqueInItsProject(t *testing.T) {
 	}
 }
 
-func TestOnlyOwnersSeeAndChangeCatalogs(t *testing.T) {
+func TestCatalogsAreHiddenFromWhoMayNotReadThem(t *testing.T) {
 	platform, _, owner := startWithStorage(t, "sales")
 	member, stranger := platform.signIn(t, budi), platform.signIn(t, eko)
 	owner.addMember("sales", "budi@example.test", "member")

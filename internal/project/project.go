@@ -61,6 +61,17 @@ func get(ctx context.Context, queries *sqlc.Queries, user access.User, name stri
 	return Project{found.ID, found.Name, found.DisplayName, access.Role(found.Role)}, nil
 }
 
+// The project, and what the user may do with what it holds.
+func (p *Projects) Reach(ctx context.Context, user access.User, name string) (Project, access.Reach, error) {
+	project, err := p.Get(ctx, user, name)
+	if err != nil {
+		return Project{}, access.Reach{}, err
+	}
+	principal := access.Principal{Kind: access.UserPrincipal, ID: user.ID}
+	reach, err := access.ReachOf(ctx, p.database.Queries, project.ID, principal, project.Role)
+	return project, reach, err
+}
+
 func (p *Projects) OfUser(ctx context.Context, user access.User) ([]Project, error) {
 	rows, err := p.database.ListProjectsOfUser(ctx, user.ID)
 	if err != nil {

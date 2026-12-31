@@ -39,12 +39,9 @@ func New(database *db.DB, projects *project.Projects, storages *storage.Storages
 }
 
 func (c *Catalogs) List(ctx context.Context, user access.User, projectName string) ([]Catalog, error) {
-	in, err := c.projects.Get(ctx, user, projectName)
+	in, reach, err := c.projects.Reach(ctx, user, projectName)
 	if err != nil {
 		return nil, err
-	}
-	if in.Role != access.Owner {
-		return nil, nil
 	}
 	rows, err := c.database.ListCatalogs(ctx, in.ID)
 	if err != nil {
@@ -54,15 +51,15 @@ func (c *Catalogs) List(ctx context.Context, user access.User, projectName strin
 	for i, row := range rows {
 		catalogs[i] = Catalog(row)
 	}
-	return catalogs, nil
+	return access.Readable(reach, catalogs, func(one Catalog) access.Object { return access.Object{Catalog: one.Name} }), nil
 }
 
 func (c *Catalogs) Get(ctx context.Context, user access.User, projectName, name string) (Catalog, error) {
-	in, err := c.projects.Get(ctx, user, projectName)
+	in, reach, err := c.projects.Reach(ctx, user, projectName)
 	if err != nil {
 		return Catalog{}, err
 	}
-	if in.Role != access.Owner {
+	if reach.Check(access.Read, access.Object{Catalog: name}) != access.Allowed {
 		return Catalog{}, ErrNotFound
 	}
 	row, err := c.database.GetCatalog(ctx, sqlc.GetCatalogParams{ProjectID: in.ID, Name: name})
@@ -116,6 +113,9 @@ func (c *Catalogs) Delete(ctx context.Context, user access.User, projectName, na
 		bucket, err := queries.DeleteCatalog(ctx, sqlc.DeleteCatalogParams{ProjectID: in.ID, Name: name})
 		if errors.Is(err, db.ErrNotFound) {
 			return ErrNotFound
+		}
+		if err == nil {
+			err = access.TakeGrantsInCatalog(ctx, queries, in.ID, name)
 		}
 		if err == nil {
 			err = c.storages.DeleteBucket(ctx, queries, in.ID, bucket)

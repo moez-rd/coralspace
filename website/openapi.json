@@ -88,6 +88,88 @@
         },
         "type": "object"
       },
+      "Grant": {
+        "additionalProperties": false,
+        "properties": {
+          "givenAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "givenBy": {
+            "description": "The name of the owner who gave it, or changed its level.",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "read",
+              "write"
+            ],
+            "type": "string"
+          },
+          "object": {
+            "description": "The name of a catalog, namespace or table: lake, lake.raw or lake.raw.orders.",
+            "type": "string"
+          },
+          "objectKind": {
+            "enum": [
+              "catalog",
+              "namespace",
+              "table"
+            ],
+            "type": "string"
+          },
+          "principal": {
+            "$ref": "#/components/schemas/GrantedPrincipal"
+          },
+          "waiting": {
+            "description": "Nothing has the object's name yet. The grant works once something does.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "principal",
+          "object",
+          "objectKind",
+          "level",
+          "waiting",
+          "givenBy",
+          "givenAt"
+        ],
+        "type": "object"
+      },
+      "GrantedPrincipal": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "user"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "email"
+        ],
+        "type": "object"
+      },
       "Me": {
         "additionalProperties": false,
         "properties": {
@@ -183,6 +265,53 @@
         },
         "required": [
           "name"
+        ],
+        "type": "object"
+      },
+      "NewGrant": {
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "description": "write reads too.",
+            "enum": [
+              "read",
+              "write"
+            ],
+            "type": "string"
+          },
+          "object": {
+            "description": "The name of a catalog, namespace or table: lake, lake.raw or lake.raw.orders. It need not exist yet.",
+            "type": "string"
+          },
+          "principal": {
+            "$ref": "#/components/schemas/NewGrantPrincipal",
+            "description": "A member of the project. Owners need no grant."
+          }
+        },
+        "required": [
+          "principal",
+          "object",
+          "level"
+        ],
+        "type": "object"
+      },
+      "NewGrantPrincipal": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "user"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
         ],
         "type": "object"
       },
@@ -1066,7 +1195,7 @@
     },
     "/projects/{project}/catalogs/{catalog}": {
       "delete": {
-        "description": "For the project's owners. The name can be used again.",
+        "description": "For the project's owners. Takes the grants on the catalog and on what it holds. The name can be used again.",
         "operationId": "delete-catalog",
         "parameters": [
           {
@@ -1230,6 +1359,263 @@
         "summary": "Read a catalog",
         "tags": [
           "Catalogs"
+        ]
+      }
+    },
+    "/projects/{project}/grants": {
+      "get": {
+        "description": "For its members. Lists the grants on what the user may read. Owners reach everything without a grant.",
+        "operationId": "list-grants",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Grant"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List a project's grants",
+        "tags": [
+          "Grants"
+        ]
+      },
+      "post": {
+        "description": "For the project's owners. A principal has one grant on an object: given again, it changes its level. A grant on a catalog or namespace covers all it holds, also what is made later.",
+        "operationId": "give-grant",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewGrant"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Grant"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Give a grant",
+        "tags": [
+          "Grants"
+        ]
+      }
+    },
+    "/projects/{project}/grants/{grant}": {
+      "delete": {
+        "description": "For the project's owners. It counts at the principal's next request.",
+        "operationId": "take-grant",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The grant's id.",
+            "in": "path",
+            "name": "grant",
+            "required": true,
+            "schema": {
+              "description": "The grant's id.",
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Take a grant",
+        "tags": [
+          "Grants"
         ]
       }
     },
@@ -1414,7 +1800,7 @@
     },
     "/projects/{project}/members/{user}": {
       "delete": {
-        "description": "For the project's owners. A project keeps at least one owner.",
+        "description": "For the project's owners. Takes the member's grants. A project keeps at least one owner.",
         "operationId": "remove-member",
         "parameters": [
           {

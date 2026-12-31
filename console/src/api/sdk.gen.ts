@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddMemberData, AddMemberErrors, AddMemberResponses, AddProjectOwnerData, AddProjectOwnerErrors, AddProjectOwnerResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangeProjectData, ChangeProjectErrors, ChangeProjectResponses, CreateCatalogData, CreateCatalogErrors, CreateCatalogResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, DeleteCatalogData, DeleteCatalogErrors, DeleteCatalogResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, GetCatalogData, GetCatalogErrors, GetCatalogResponses, GetMeData, GetMeErrors, GetMeResponses, GetProjectData, GetProjectErrors, GetProjectResponses, ListCatalogsData, ListCatalogsErrors, ListCatalogsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListPlatformProjectsData, ListPlatformProjectsErrors, ListPlatformProjectsResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses } from './types.gen';
+import type { AddMemberData, AddMemberErrors, AddMemberResponses, AddProjectOwnerData, AddProjectOwnerErrors, AddProjectOwnerResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangeProjectData, ChangeProjectErrors, ChangeProjectResponses, CreateCatalogData, CreateCatalogErrors, CreateCatalogResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, DeleteCatalogData, DeleteCatalogErrors, DeleteCatalogResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, GetCatalogData, GetCatalogErrors, GetCatalogResponses, GetMeData, GetMeErrors, GetMeResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GiveGrantData, GiveGrantErrors, GiveGrantResponses, ListCatalogsData, ListCatalogsErrors, ListCatalogsResponses, ListGrantsData, ListGrantsErrors, ListGrantsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListPlatformProjectsData, ListPlatformProjectsErrors, ListPlatformProjectsResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, TakeGrantData, TakeGrantErrors, TakeGrantResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -170,7 +170,7 @@ export const createCatalog = <ThrowOnError extends boolean = true>(options: Opti
 /**
  * Delete a catalog
  *
- * For the project's owners. The name can be used again.
+ * For the project's owners. Takes the grants on the catalog and on what it holds. The name can be used again.
  */
 export const deleteCatalog = <ThrowOnError extends boolean = true>(options: Options<DeleteCatalogData, ThrowOnError>): RequestResult<DeleteCatalogResponses, DeleteCatalogErrors, ThrowOnError> => (options.client ?? client).delete<DeleteCatalogResponses, DeleteCatalogErrors, ThrowOnError>({
     security: [{
@@ -194,6 +194,55 @@ export const getCatalog = <ThrowOnError extends boolean = true>(options: Options
             type: 'apiKey'
         }],
     url: '/projects/{project}/catalogs/{catalog}',
+    ...options
+});
+
+/**
+ * List a project's grants
+ *
+ * For its members. Lists the grants on what the user may read. Owners reach everything without a grant.
+ */
+export const listGrants = <ThrowOnError extends boolean = true>(options: Options<ListGrantsData, ThrowOnError>): RequestResult<ListGrantsResponses, ListGrantsErrors, ThrowOnError> => (options.client ?? client).get<ListGrantsResponses, ListGrantsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/grants',
+    ...options
+});
+
+/**
+ * Give a grant
+ *
+ * For the project's owners. A principal has one grant on an object: given again, it changes its level. A grant on a catalog or namespace covers all it holds, also what is made later.
+ */
+export const giveGrant = <ThrowOnError extends boolean = true>(options: Options<GiveGrantData, ThrowOnError>): RequestResult<GiveGrantResponses, GiveGrantErrors, ThrowOnError> => (options.client ?? client).post<GiveGrantResponses, GiveGrantErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/grants',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Take a grant
+ *
+ * For the project's owners. It counts at the principal's next request.
+ */
+export const takeGrant = <ThrowOnError extends boolean = true>(options: Options<TakeGrantData, ThrowOnError>): RequestResult<TakeGrantResponses, TakeGrantErrors, ThrowOnError> => (options.client ?? client).delete<TakeGrantResponses, TakeGrantErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/grants/{grant}',
     ...options
 });
 
@@ -234,7 +283,7 @@ export const addMember = <ThrowOnError extends boolean = true>(options: Options<
 /**
  * Remove a member from a project
  *
- * For the project's owners. A project keeps at least one owner.
+ * For the project's owners. Takes the member's grants. A project keeps at least one owner.
  */
 export const removeMember = <ThrowOnError extends boolean = true>(options: Options<RemoveMemberData, ThrowOnError>): RequestResult<RemoveMemberResponses, RemoveMemberErrors, ThrowOnError> => (options.client ?? client).delete<RemoveMemberResponses, RemoveMemberErrors, ThrowOnError>({
     security: [{

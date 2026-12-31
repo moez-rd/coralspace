@@ -2,18 +2,21 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { deleteCatalog } from "#/api";
+import { CatalogAccess } from "#/components/CatalogAccess";
 import { DeleteDialog } from "#/components/DeleteDialog";
 import { Icon } from "#/components/Icon";
 import { PageHeader } from "#/components/PageHeader";
 import { Button } from "#/components/ui/Button";
 import { EmptyState } from "#/components/ui/EmptyState";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "#/components/ui/Menu";
-import { catalogsQuery } from "#/lib/api.ts";
+import { catalogsQuery, grantsQuery, membersQuery } from "#/lib/api.ts";
 import { when } from "#/lib/format.ts";
 import { useProject, useProjectChange } from "#/lib/project.ts";
 import { toast } from "#/lib/toast";
 
 export const Route = createFileRoute("/_app/p/$project/catalogs/$catalog")({
+  loader: ({ context: { queryClient }, params: { project } }) =>
+    Promise.all([queryClient.fetchQuery(grantsQuery(project)), queryClient.fetchQuery(membersQuery(project))]),
   component: CatalogRoute,
 });
 
@@ -78,6 +81,7 @@ function CatalogPage({ name }: { name: string }) {
         </p>
       </div>
       <EmptyState title="This catalog is empty">A catalog holds namespaces, and they hold tables.</EmptyState>
+      <CatalogAccess catalog={catalog.name} />
       {deleting && (
         <DeleteDialog
           kind="catalog"
@@ -88,7 +92,7 @@ function CatalogPage({ name }: { name: string }) {
           onDelete={remove.mutate}
           onClose={() => setDeleting(false)}
         >
-          Nothing brings it back. The name can be used again.
+          Nothing brings it back. Grants on it go too. The name can be used again.
         </DeleteDialog>
       )}
     </div>

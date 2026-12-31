@@ -105,7 +105,7 @@ func memberRoutes(api huma.API, projects *project.Projects) {
 		Method:      http.MethodDelete,
 		Path:        "/projects/{project}/members/{user}",
 		Summary:     "Remove a member from a project",
-		Description: "For the project's owners. A project keeps at least one owner.",
+		Description: "For the project's owners. Takes the member's grants. A project keeps at least one owner.",
 		Tags:        tags,
 		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusConflict},
 	}, func(ctx context.Context, input *ofMember) (*struct{}, error) {

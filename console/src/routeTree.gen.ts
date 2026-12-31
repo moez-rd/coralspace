@@ -19,6 +19,7 @@ import { Route as AppPProjectIndexRouteImport } from './routes/_app/p/$project/i
 import { Route as AppPProjectCatalogsRouteImport } from './routes/_app/p/$project/catalogs'
 import { Route as AppPProjectSettingsRouteImport } from './routes/_app/p/$project/settings'
 import { Route as AppPProjectAccessIndexRouteImport } from './routes/_app/p/$project/access/index'
+import { Route as AppPProjectAccessGrantsRouteImport } from './routes/_app/p/$project/access/grants'
 import { Route as AppPProjectAccessMembersRouteImport } from './routes/_app/p/$project/access/members'
 import { Route as AppPProjectCatalogsIndexRouteImport } from './routes/_app/p/$project/catalogs/index'
 import { Route as AppPProjectCatalogsCatalogRouteImport } from './routes/_app/p/$project/catalogs/$catalog'
@@ -73,6 +74,11 @@ const AppPProjectAccessIndexRoute = AppPProjectAccessIndexRouteImport.update({
   path: '/access/',
   getParentRoute: () => AppPProjectRoute,
 } as any)
+const AppPProjectAccessGrantsRoute = AppPProjectAccessGrantsRouteImport.update({
+  id: '/access/grants',
+  path: '/access/grants',
+  getParentRoute: () => AppPProjectRoute,
+} as any)
 const AppPProjectAccessMembersRoute =
   AppPProjectAccessMembersRouteImport.update({
     id: '/access/members',
@@ -107,6 +113,7 @@ export interface FileRoutesByFullPath {
   '/p/$project/catalogs': typeof AppPProjectCatalogsRouteWithChildren
   '/p/$project/settings': typeof AppPProjectSettingsRoute
   '/p/$project/': typeof AppPProjectIndexRoute
+  '/p/$project/access/grants': typeof AppPProjectAccessGrantsRoute
   '/p/$project/access/members': typeof AppPProjectAccessMembersRoute
   '/p/$project/catalogs/$catalog': typeof AppPProjectCatalogsCatalogRoute
   '/p/$project/catalogs/new-catalog': typeof AppPProjectCatalogsNewCatalogRoute
@@ -120,6 +127,7 @@ export interface FileRoutesByTo {
   '/platform/projects': typeof AppPlatformProjectsRoute
   '/p/$project/settings': typeof AppPProjectSettingsRoute
   '/p/$project': typeof AppPProjectIndexRoute
+  '/p/$project/access/grants': typeof AppPProjectAccessGrantsRoute
   '/p/$project/access/members': typeof AppPProjectAccessMembersRoute
   '/p/$project/catalogs/$catalog': typeof AppPProjectCatalogsCatalogRoute
   '/p/$project/catalogs/new-catalog': typeof AppPProjectCatalogsNewCatalogRoute
@@ -137,6 +145,7 @@ export interface FileRoutesById {
   '/_app/p/$project/catalogs': typeof AppPProjectCatalogsRouteWithChildren
   '/_app/p/$project/settings': typeof AppPProjectSettingsRoute
   '/_app/p/$project/': typeof AppPProjectIndexRoute
+  '/_app/p/$project/access/grants': typeof AppPProjectAccessGrantsRoute
   '/_app/p/$project/access/members': typeof AppPProjectAccessMembersRoute
   '/_app/p/$project/catalogs/$catalog': typeof AppPProjectCatalogsCatalogRoute
   '/_app/p/$project/catalogs/new-catalog': typeof AppPProjectCatalogsNewCatalogRoute
@@ -154,6 +163,7 @@ export interface FileRouteTypes {
     | '/p/$project/catalogs'
     | '/p/$project/settings'
     | '/p/$project/'
+    | '/p/$project/access/grants'
     | '/p/$project/access/members'
     | '/p/$project/catalogs/$catalog'
     | '/p/$project/catalogs/new-catalog'
@@ -167,6 +177,7 @@ export interface FileRouteTypes {
     | '/platform/projects'
     | '/p/$project/settings'
     | '/p/$project'
+    | '/p/$project/access/grants'
     | '/p/$project/access/members'
     | '/p/$project/catalogs/$catalog'
     | '/p/$project/catalogs/new-catalog'
@@ -183,6 +194,7 @@ export interface FileRouteTypes {
     | '/_app/p/$project/catalogs'
     | '/_app/p/$project/settings'
     | '/_app/p/$project/'
+    | '/_app/p/$project/access/grants'
     | '/_app/p/$project/access/members'
     | '/_app/p/$project/catalogs/$catalog'
     | '/_app/p/$project/catalogs/new-catalog'
@@ -267,6 +279,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPProjectAccessIndexRouteImport
       parentRoute: typeof AppPProjectRoute
     }
+    '/_app/p/$project/access/grants': {
+      id: '/_app/p/$project/access/grants'
+      path: '/access/grants'
+      fullPath: '/p/$project/access/grants'
+      preLoaderRoute: typeof AppPProjectAccessGrantsRouteImport
+      parentRoute: typeof AppPProjectRoute
+    }
     '/_app/p/$project/access/members': {
       id: '/_app/p/$project/access/members'
       path: '/access/members'
@@ -317,6 +336,7 @@ interface AppPProjectRouteChildren {
   AppPProjectCatalogsRoute: typeof AppPProjectCatalogsRouteWithChildren
   AppPProjectSettingsRoute: typeof AppPProjectSettingsRoute
   AppPProjectIndexRoute: typeof AppPProjectIndexRoute
+  AppPProjectAccessGrantsRoute: typeof AppPProjectAccessGrantsRoute
   AppPProjectAccessMembersRoute: typeof AppPProjectAccessMembersRoute
   AppPProjectAccessIndexRoute: typeof AppPProjectAccessIndexRoute
 }
@@ -325,6 +345,7 @@ const AppPProjectRouteChildren: AppPProjectRouteChildren = {
   AppPProjectCatalogsRoute: AppPProjectCatalogsRouteWithChildren,
   AppPProjectSettingsRoute: AppPProjectSettingsRoute,
   AppPProjectIndexRoute: AppPProjectIndexRoute,
+  AppPProjectAccessGrantsRoute: AppPProjectAccessGrantsRoute,
   AppPProjectAccessMembersRoute: AppPProjectAccessMembersRoute,
   AppPProjectAccessIndexRoute: AppPProjectAccessIndexRoute,
 }

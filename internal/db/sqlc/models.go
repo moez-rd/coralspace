@@ -23,6 +23,20 @@ type CoralspaceSchema struct {
 	Hash string
 }
 
+type Grant struct {
+	ID            uuid.UUID
+	ProjectID     uuid.UUID
+	PrincipalKind string
+	PrincipalID   uuid.UUID
+	ObjectKind    string
+	CatalogName   string
+	NamespaceName string
+	TableName     string
+	Level         string
+	GivenBy       uuid.UUID
+	GivenAt       time.Time
+}
+
 type Member struct {
 	ProjectID uuid.UUID
 	UserID    uuid.UUID

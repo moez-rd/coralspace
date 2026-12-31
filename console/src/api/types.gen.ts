@@ -54,6 +54,33 @@ export type ErrorModel = {
     type?: string;
 };
 
+export type Grant = {
+    givenAt: string;
+    /**
+     * The name of the owner who gave it, or changed its level.
+     */
+    givenBy: string;
+    id: string;
+    level: 'read' | 'write';
+    /**
+     * The name of a catalog, namespace or table: lake, lake.raw or lake.raw.orders.
+     */
+    object: string;
+    objectKind: 'catalog' | 'namespace' | 'table';
+    principal: GrantedPrincipal;
+    /**
+     * Nothing has the object's name yet. The grant works once something does.
+     */
+    waiting: boolean;
+};
+
+export type GrantedPrincipal = {
+    email: string;
+    id: string;
+    kind: 'user';
+    name: string;
+};
+
 export type Me = {
     email: string;
     id: string;
@@ -88,6 +115,26 @@ export type NewCatalog = {
      * 1 to 40 lowercase letters, digits and _, starting with a letter. Unique in the project, and fixed.
      */
     name: string;
+};
+
+export type NewGrant = {
+    /**
+     * write reads too.
+     */
+    level: 'read' | 'write';
+    /**
+     * The name of a catalog, namespace or table: lake, lake.raw or lake.raw.orders. It need not exist yet.
+     */
+    object: string;
+    /**
+     * A member of the project. Owners need no grant.
+     */
+    principal: NewGrantPrincipal;
+};
+
+export type NewGrantPrincipal = {
+    id: string;
+    kind: 'user';
 };
 
 export type NewMember = {
@@ -636,6 +683,144 @@ export type GetCatalogResponses = {
 };
 
 export type GetCatalogResponse = GetCatalogResponses[keyof GetCatalogResponses];
+
+export type ListGrantsData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/projects/{project}/grants';
+};
+
+export type ListGrantsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type ListGrantsError = ListGrantsErrors[keyof ListGrantsErrors];
+
+export type ListGrantsResponses = {
+    /**
+     * OK
+     */
+    200: Array<Grant>;
+};
+
+export type ListGrantsResponse = ListGrantsResponses[keyof ListGrantsResponses];
+
+export type GiveGrantData = {
+    body: NewGrant;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/projects/{project}/grants';
+};
+
+export type GiveGrantErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type GiveGrantError = GiveGrantErrors[keyof GiveGrantErrors];
+
+export type GiveGrantResponses = {
+    /**
+     * OK
+     */
+    200: Grant;
+};
+
+export type GiveGrantResponse = GiveGrantResponses[keyof GiveGrantResponses];
+
+export type TakeGrantData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        /**
+         * The grant's id.
+         */
+        grant: string;
+    };
+    query?: never;
+    url: '/projects/{project}/grants/{grant}';
+};
+
+export type TakeGrantErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type TakeGrantError = TakeGrantErrors[keyof TakeGrantErrors];
+
+export type TakeGrantResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type TakeGrantResponse = TakeGrantResponses[keyof TakeGrantResponses];
 
 export type ListMembersData = {
     body?: never;

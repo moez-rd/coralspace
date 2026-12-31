@@ -109,6 +109,22 @@ func (q *Queries) DeleteSession(ctx context.Context, tokenHash []byte) (string, 
 	return id_token, err
 }
 
+const getRole = `-- name: GetRole :one
+SELECT role FROM members WHERE project_id = $1 AND user_id = $2
+`
+
+type GetRoleParams struct {
+	ProjectID uuid.UUID
+	UserID    uuid.UUID
+}
+
+func (q *Queries) GetRole(ctx context.Context, arg GetRoleParams) (string, error) {
+	row := q.db.QueryRow(ctx, getRole, arg.ProjectID, arg.UserID)
+	var role string
+	err := row.Scan(&role)
+	return role, err
+}
+
 const getSessionUser = `-- name: GetSessionUser :one
 SELECT u.id, u.email, u.name
 FROM sessions s
@@ -146,6 +162,45 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (GetUserByEm
 	return i, err
 }
 
+const giveGrant = `-- name: GiveGrant :one
+INSERT INTO grants (
+    project_id, principal_kind, principal_id, object_kind, catalog_name, namespace_name, table_name, level, given_by
+)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+ON CONFLICT (project_id, principal_kind, principal_id, catalog_name, namespace_name, table_name) DO UPDATE
+SET level = excluded.level, given_by = excluded.given_by, given_at = now()
+RETURNING id
+`
+
+type GiveGrantParams struct {
+	ProjectID     uuid.UUID
+	PrincipalKind string
+	PrincipalID   uuid.UUID
+	ObjectKind    string
+	CatalogName   string
+	NamespaceName string
+	TableName     string
+	Level         string
+	GivenBy       uuid.UUID
+}
+
+func (q *Queries) GiveGrant(ctx context.Context, arg GiveGrantParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, giveGrant,
+		arg.ProjectID,
+		arg.PrincipalKind,
+		arg.PrincipalID,
+		arg.ObjectKind,
+		arg.CatalogName,
+		arg.NamespaceName,
+		arg.TableName,
+		arg.Level,
+		arg.GivenBy,
+	)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const hasOwner = `-- name: HasOwner :one
 SELECT EXISTS (SELECT 1 FROM members WHERE project_id = $1 AND role = 'owner')
 `
@@ -155,6 +210,112 @@ func (q *Queries) HasOwner(ctx context.Context, projectID uuid.UUID) (bool, erro
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const listGrants = `-- name: ListGrants :many
+SELECT g.id, g.principal_kind, g.principal_id, u.name, u.email,
+    g.catalog_name, g.namespace_name, g.table_name, g.level,
+    (g.object_kind <> 'catalog' OR NOT EXISTS (
+        SELECT 1 FROM catalogs c WHERE c.project_id = g.project_id AND c.name = g.catalog_name
+    ))::boolean AS waiting,
+    giver.name AS given_by, g.given_at
+FROM grants g
+JOIN users u ON u.id = g.principal_id
+JOIN users giver ON giver.id = g.given_by
+WHERE g.project_id = $1
+ORDER BY lower(u.name), u.email, g.catalog_name, g.namespace_name, g.table_name
+`
+
+type ListGrantsRow struct {
+	ID            uuid.UUID
+	PrincipalKind string
+	PrincipalID   uuid.UUID
+	Name          string
+	Email         string
+	CatalogName   string
+	NamespaceName string
+	TableName     string
+	Level         string
+	Waiting       bool
+	GivenBy       string
+	GivenAt       time.Time
+}
+
+func (q *Queries) ListGrants(ctx context.Context, projectID uuid.UUID) ([]ListGrantsRow, error) {
+	rows, err := q.db.Query(ctx, listGrants, projectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListGrantsRow
+	for rows.Next() {
+		var i ListGrantsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PrincipalKind,
+			&i.PrincipalID,
+			&i.Name,
+			&i.Email,
+			&i.CatalogName,
+			&i.NamespaceName,
+			&i.TableName,
+			&i.Level,
+			&i.Waiting,
+			&i.GivenBy,
+			&i.GivenAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listGrantsOfPrincipal = `-- name: ListGrantsOfPrincipal :many
+SELECT catalog_name, namespace_name, table_name, level
+FROM grants
+WHERE project_id = $1 AND principal_kind = $2 AND principal_id = $3
+`
+
+type ListGrantsOfPrincipalParams struct {
+	ProjectID     uuid.UUID
+	PrincipalKind string
+	PrincipalID   uuid.UUID
+}
+
+type ListGrantsOfPrincipalRow struct {
+	CatalogName   string
+	NamespaceName string
+	TableName     string
+	Level         string
+}
+
+func (q *Queries) ListGrantsOfPrincipal(ctx context.Context, arg ListGrantsOfPrincipalParams) ([]ListGrantsOfPrincipalRow, error) {
+	rows, err := q.db.Query(ctx, listGrantsOfPrincipal, arg.ProjectID, arg.PrincipalKind, arg.PrincipalID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListGrantsOfPrincipalRow
+	for rows.Next() {
+		var i ListGrantsOfPrincipalRow
+		if err := rows.Scan(
+			&i.CatalogName,
+			&i.NamespaceName,
+			&i.TableName,
+			&i.Level,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listMembers = `-- name: ListMembers :many
@@ -300,4 +461,50 @@ func (q *Queries) SignInUser(ctx context.Context, arg SignInUserParams) (uuid.UU
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
+}
+
+const takeGrant = `-- name: TakeGrant :execrows
+DELETE FROM grants WHERE project_id = $1 AND id = $2
+`
+
+type TakeGrantParams struct {
+	ProjectID uuid.UUID
+	ID        uuid.UUID
+}
+
+func (q *Queries) TakeGrant(ctx context.Context, arg TakeGrantParams) (int64, error) {
+	result, err := q.db.Exec(ctx, takeGrant, arg.ProjectID, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const takeGrantsInCatalog = `-- name: TakeGrantsInCatalog :exec
+DELETE FROM grants WHERE project_id = $1 AND catalog_name = $2
+`
+
+type TakeGrantsInCatalogParams struct {
+	ProjectID   uuid.UUID
+	CatalogName string
+}
+
+func (q *Queries) TakeGrantsInCatalog(ctx context.Context, arg TakeGrantsInCatalogParams) error {
+	_, err := q.db.Exec(ctx, takeGrantsInCatalog, arg.ProjectID, arg.CatalogName)
+	return err
+}
+
+const takeGrantsOfPrincipal = `-- name: TakeGrantsOfPrincipal :exec
+DELETE FROM grants WHERE project_id = $1 AND principal_kind = $2 AND principal_id = $3
+`
+
+type TakeGrantsOfPrincipalParams struct {
+	ProjectID     uuid.UUID
+	PrincipalKind string
+	PrincipalID   uuid.UUID
+}
+
+func (q *Queries) TakeGrantsOfPrincipal(ctx context.Context, arg TakeGrantsOfPrincipalParams) error {
+	_, err := q.db.Exec(ctx, takeGrantsOfPrincipal, arg.ProjectID, arg.PrincipalKind, arg.PrincipalID)
+	return err
 }

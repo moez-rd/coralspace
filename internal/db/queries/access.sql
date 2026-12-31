@@ -61,3 +61,42 @@ DELETE FROM members WHERE project_id = $1 AND user_id = $2;
 
 -- name: HasOwner :one
 SELECT EXISTS (SELECT 1 FROM members WHERE project_id = $1 AND role = 'owner');
+
+-- name: GetRole :one
+SELECT role FROM members WHERE project_id = $1 AND user_id = $2;
+
+-- name: GiveGrant :one
+INSERT INTO grants (
+    project_id, principal_kind, principal_id, object_kind, catalog_name, namespace_name, table_name, level, given_by
+)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+ON CONFLICT (project_id, principal_kind, principal_id, catalog_name, namespace_name, table_name) DO UPDATE
+SET level = excluded.level, given_by = excluded.given_by, given_at = now()
+RETURNING id;
+
+-- name: ListGrants :many
+SELECT g.id, g.principal_kind, g.principal_id, u.name, u.email,
+    g.catalog_name, g.namespace_name, g.table_name, g.level,
+    (g.object_kind <> 'catalog' OR NOT EXISTS (
+        SELECT 1 FROM catalogs c WHERE c.project_id = g.project_id AND c.name = g.catalog_name
+    ))::boolean AS waiting,
+    giver.name AS given_by, g.given_at
+FROM grants g
+JOIN users u ON u.id = g.principal_id
+JOIN users giver ON giver.id = g.given_by
+WHERE g.project_id = $1
+ORDER BY lower(u.name), u.email, g.catalog_name, g.namespace_name, g.table_name;
+
+-- name: ListGrantsOfPrincipal :many
+SELECT catalog_name, namespace_name, table_name, level
+FROM grants
+WHERE project_id = $1 AND principal_kind = $2 AND principal_id = $3;
+
+-- name: TakeGrant :execrows
+DELETE FROM grants WHERE project_id = $1 AND id = $2;
+
+-- name: TakeGrantsOfPrincipal :exec
+DELETE FROM grants WHERE project_id = $1 AND principal_kind = $2 AND principal_id = $3;
+
+-- name: TakeGrantsInCatalog :exec
+DELETE FROM grants WHERE project_id = $1 AND catalog_name = $2;

@@ -30,6 +30,7 @@ in a project, an admin must be its member.
 - The first owner is named when the project is created. They must have signed in once.
 - An admin can add an owner to any project, for example when its owners have left. A member becomes an owner.
 - Owners add members, change their roles and remove them, under **Access → Members**. Members see the list.
+- What each of them reaches: [Grants](grants.md).
 - A user is added by their email, as owner or member, once they have signed in.
 - A project keeps at least one owner. To leave, the last one makes another member an owner first.
 - A change counts at the user's next request.

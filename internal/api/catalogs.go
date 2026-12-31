@@ -85,7 +85,7 @@ func catalogRoutes(api huma.API, catalogs *catalog.Catalogs) {
 		Method:      http.MethodDelete,
 		Path:        "/projects/{project}/catalogs/{catalog}",
 		Summary:     "Delete a catalog",
-		Description: "For the project's owners. The name can be used again.",
+		Description: "For the project's owners. Takes the grants on the catalog and on what it holds. The name can be used again.",
 		Tags:        tags,
 		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound},
 	}, func(ctx context.Context, input *ofCatalog) (*struct{}, error) {
