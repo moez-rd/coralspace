@@ -16,3 +16,20 @@ services:
       test: [CMD, pg_isready, --host=127.0.0.1, --username=coralspace]
       interval: 1s
       retries: 60
+
+  rustfs:
+    image: rustfs/rustfs:1.1.0
+    environment:
+      RUSTFS_ACCESS_KEY: coralspace
+      RUSTFS_SECRET_KEY: coralspace-test
+      RUSTFS_CONSOLE_ENABLE: "false"
+      # Empty: it logs to its output, not into files.
+      RUSTFS_OBS_LOG_DIRECTORY: ""
+    # The image runs as this user.
+    tmpfs: ["/data:uid=10001,gid=10001"]
+    ports: ["127.0.0.1::9000"]
+    cap_drop: [NET_RAW]
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, "http://127.0.0.1:9000/health/ready"]
+      interval: 1s
+      retries: 60

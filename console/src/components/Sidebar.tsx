@@ -14,7 +14,12 @@ interface Page {
 }
 
 const PAGES: { group?: string; pages: Page[] }[] = [
-  { pages: [{ label: "Overview", icon: "overview", to: "/p/$project" }] },
+  {
+    pages: [
+      { label: "Overview", icon: "overview", to: "/p/$project" },
+      { label: "Catalogs", icon: "catalog", to: "/p/$project/catalogs" },
+    ],
+  },
   {
     group: "Setup",
     pages: [

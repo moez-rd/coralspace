@@ -1,6 +1,6 @@
 ---
 title: Develop
-sidebar_position: 5
+sidebar_position: 6
 ---
 
 # Develop
@@ -8,9 +8,10 @@ sidebar_position: 5
 Needs Go, Bun, [just](https://just.systems), golangci-lint 2.16 or newer, and Docker. No C compiler. `just --list`
 shows every recipe.
 
-- `go test ./...` works without Docker and skips the tests that need PostgreSQL. `just test` runs them too.
+- `go test ./...` works without Docker and skips the tests that need PostgreSQL or RustFS. `just test` runs them too,
+  against throwaway containers.
 - After a change of `internal/db/schema.sql` or `internal/db/queries/`, run `just sqlc`. `serve` then refuses the
-  database it made before; `just db-reset` deletes that database and starts with an empty one.
+  database it made before; `just db-reset` deletes it, with the files of its catalogs, and starts empty.
 - After a change of the platform API, run `just openapi`. It writes the OpenAPI document and the console's client.
 - `just console dev` serves the console with live reload at <http://127.0.0.1:5173> and passes `/api` and `/auth` on
   to `serve`. Sign-in needs `CORALSPACE_SERVE_PUBLIC_URL=http://127.0.0.1:5173` in `deploy/compose/.env`, since

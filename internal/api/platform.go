@@ -13,6 +13,7 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 
 	"github.com/moez-rd/coralspace/internal/access"
+	"github.com/moez-rd/coralspace/internal/catalog"
 	"github.com/moez-rd/coralspace/internal/project"
 )
 
@@ -23,7 +24,7 @@ func init() {
 	huma.DefaultArrayNullable = false
 }
 
-func platformAPI(mux *http.ServeMux, users *access.Access, projects *project.Projects) huma.API {
+func platformAPI(mux *http.ServeMux, users *access.Access, projects *project.Projects, catalogs *catalog.Catalogs) huma.API {
 	config := huma.DefaultConfig("Coralspace API", "0.0.0")
 	config.Info.Description = "The platform API, which the console uses. It takes the session of a user who signed in."
 	config.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
@@ -50,11 +51,12 @@ func platformAPI(mux *http.ServeMux, users *access.Access, projects *project.Pro
 	platformRoutes(api, projects)
 	projectRoutes(api, projects)
 	memberRoutes(api, projects)
+	catalogRoutes(api, catalogs)
 	return api
 }
 
 func OpenAPI() ([]byte, error) {
-	document, err := json.Marshal(platformAPI(http.NewServeMux(), nil, nil).OpenAPI())
+	document, err := json.Marshal(platformAPI(http.NewServeMux(), nil, nil, nil).OpenAPI())
 	if err != nil {
 		return nil, err
 	}

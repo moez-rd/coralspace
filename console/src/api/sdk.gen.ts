@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddMemberData, AddMemberErrors, AddMemberResponses, AddProjectOwnerData, AddProjectOwnerErrors, AddProjectOwnerResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangeProjectData, ChangeProjectErrors, ChangeProjectResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, GetMeData, GetMeErrors, GetMeResponses, GetProjectData, GetProjectErrors, GetProjectResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListPlatformProjectsData, ListPlatformProjectsErrors, ListPlatformProjectsResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses } from './types.gen';
+import type { AddMemberData, AddMemberErrors, AddMemberResponses, AddProjectOwnerData, AddProjectOwnerErrors, AddProjectOwnerResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangeProjectData, ChangeProjectErrors, ChangeProjectResponses, CreateCatalogData, CreateCatalogErrors, CreateCatalogResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, DeleteCatalogData, DeleteCatalogErrors, DeleteCatalogResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, GetCatalogData, GetCatalogErrors, GetCatalogResponses, GetMeData, GetMeErrors, GetMeResponses, GetProjectData, GetProjectErrors, GetProjectResponses, ListCatalogsData, ListCatalogsErrors, ListCatalogsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListPlatformProjectsData, ListPlatformProjectsErrors, ListPlatformProjectsResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -68,7 +68,7 @@ export const createProject = <ThrowOnError extends boolean = true>(options: Opti
 /**
  * Delete a project
  *
- * For platform admins. The name can be used again.
+ * For platform admins. The project must hold no catalog. The name can be used again.
  */
 export const deleteProject = <ThrowOnError extends boolean = true>(options: Options<DeleteProjectData, ThrowOnError>): RequestResult<DeleteProjectResponses, DeleteProjectErrors, ThrowOnError> => (options.client ?? client).delete<DeleteProjectResponses, DeleteProjectErrors, ThrowOnError>({
     security: [{
@@ -131,6 +131,70 @@ export const changeProject = <ThrowOnError extends boolean = true>(options: Opti
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * List a project's catalogs
+ *
+ * For its members. Lists the catalogs that the user may read.
+ */
+export const listCatalogs = <ThrowOnError extends boolean = true>(options: Options<ListCatalogsData, ThrowOnError>): RequestResult<ListCatalogsResponses, ListCatalogsErrors, ThrowOnError> => (options.client ?? client).get<ListCatalogsResponses, ListCatalogsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/catalogs',
+    ...options
+});
+
+/**
+ * Create a catalog
+ *
+ * For the project's owners.
+ */
+export const createCatalog = <ThrowOnError extends boolean = true>(options: Options<CreateCatalogData, ThrowOnError>): RequestResult<CreateCatalogResponses, CreateCatalogErrors, ThrowOnError> => (options.client ?? client).post<CreateCatalogResponses, CreateCatalogErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/catalogs',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a catalog
+ *
+ * For the project's owners. The name can be used again.
+ */
+export const deleteCatalog = <ThrowOnError extends boolean = true>(options: Options<DeleteCatalogData, ThrowOnError>): RequestResult<DeleteCatalogResponses, DeleteCatalogErrors, ThrowOnError> => (options.client ?? client).delete<DeleteCatalogResponses, DeleteCatalogErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/catalogs/{catalog}',
+    ...options
+});
+
+/**
+ * Read a catalog
+ *
+ * To a user who may not read it, the catalog does not exist.
+ */
+export const getCatalog = <ThrowOnError extends boolean = true>(options: Options<GetCatalogData, ThrowOnError>): RequestResult<GetCatalogResponses, GetCatalogErrors, ThrowOnError> => (options.client ?? client).get<GetCatalogResponses, GetCatalogErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/catalogs/{catalog}',
+    ...options
 });
 
 /**

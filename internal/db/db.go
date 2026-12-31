@@ -49,6 +49,16 @@ func (d *DB) Close() {
 // The constraint is a unique index's name in schema.sql.
 func IsTaken(err error, constraint string) bool {
 	const uniqueViolation = "23505"
+	return breaks(err, uniqueViolation, constraint)
+}
+
+// Whether a row was not deleted because others refer to it. The constraint is the foreign key's name in schema.sql.
+func IsInUse(err error, constraint string) bool {
+	const foreignKeyViolation = "23503"
+	return breaks(err, foreignKeyViolation, constraint)
+}
+
+func breaks(err error, code, constraint string) bool {
 	var refused *pgconn.PgError
-	return errors.As(err, &refused) && refused.Code == uniqueViolation && refused.ConstraintName == constraint
+	return errors.As(err, &refused) && refused.Code == code && refused.ConstraintName == constraint
 }

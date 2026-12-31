@@ -31,7 +31,11 @@ CREATE TABLE projects (
     name text NOT NULL,
     display_name text NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now(),
-    created_by uuid NOT NULL REFERENCES users
+    created_by uuid NOT NULL REFERENCES users,
+    -- The project's user on the bundled storage. Both are empty until its first catalog there.
+    bundled_access_key text,
+    bundled_secret_key_sealed bytea,
+    CHECK ((bundled_access_key IS NULL) = (bundled_secret_key_sealed IS NULL))
 );
 CREATE UNIQUE INDEX projects_name ON projects (name);
 CREATE UNIQUE INDEX projects_display_name ON projects (lower(display_name));
@@ -44,3 +48,24 @@ CREATE TABLE members (
     PRIMARY KEY (project_id, user_id)
 );
 CREATE INDEX members_user_id ON members (user_id);
+
+CREATE TABLE storages (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    kind text NOT NULL CHECK (kind = 'bundled'),
+    endpoint text NOT NULL,
+    published_endpoint text NOT NULL,
+    region text NOT NULL
+);
+CREATE UNIQUE INDEX storages_bundled ON storages (kind) WHERE kind = 'bundled';
+
+CREATE TABLE catalogs (
+    id uuid PRIMARY KEY,
+    -- Without ON DELETE: a project that holds a catalog is not deleted.
+    project_id uuid NOT NULL CONSTRAINT catalogs_project REFERENCES projects,
+    name text NOT NULL,
+    storage_id uuid NOT NULL REFERENCES storages,
+    bucket text NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX catalogs_name ON catalogs (project_id, name);
+CREATE UNIQUE INDEX catalogs_bucket ON catalogs (storage_id, bucket);

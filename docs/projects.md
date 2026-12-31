@@ -33,4 +33,5 @@ in a project, an admin must be its member.
 - A user is added by their email, as owner or member, once they have signed in.
 - A project keeps at least one owner. To leave, the last one makes another member an owner first.
 - A change counts at the user's next request.
+- A project that holds a [catalog](catalogs.md) cannot be deleted. Its owners delete its catalogs first.
 - The name of a deleted project can be used again.

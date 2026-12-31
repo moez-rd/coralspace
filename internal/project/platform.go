@@ -13,7 +13,10 @@ import (
 	"github.com/moez-rd/coralspace/internal/db/sqlc"
 )
 
-var ErrAdminsOnly = errors.New("only platform admins manage the platform's projects")
+var (
+	ErrAdminsOnly    = errors.New("only platform admins manage the platform's projects")
+	ErrHoldsCatalogs = errors.New("the project holds a catalog; its owners must delete its catalogs first")
+)
 
 // A project as platform admins see it: nothing of what it holds.
 type Listed struct {
@@ -57,8 +60,8 @@ func (p *Projects) Create(ctx context.Context, admin access.User, wanted NewProj
 	if !p.IsPlatformAdmin(admin) {
 		return Listed{}, ErrAdminsOnly
 	}
-	if !validName.MatchString(wanted.Name) {
-		return Listed{}, ErrBadName
+	if err := CheckName(wanted.Name); err != nil {
+		return Listed{}, err
 	}
 	if wanted.DisplayName == "" {
 		wanted.DisplayName = wanted.Name
@@ -122,12 +125,20 @@ func (p *Projects) Delete(ctx context.Context, admin access.User, name string) e
 	if !p.IsPlatformAdmin(admin) {
 		return ErrAdminsOnly
 	}
-	deleted, err := p.database.DeleteProject(ctx, name)
-	if err != nil {
-		return fmt.Errorf("delete project %q: %w", name, err)
-	}
-	if deleted == 0 {
-		return ErrNotFound
-	}
-	return nil
+	return p.database.Tx(ctx, func(queries *sqlc.Queries) error {
+		storageUser, err := queries.DeleteProject(ctx, name)
+		switch {
+		case errors.Is(err, db.ErrNotFound):
+			return ErrNotFound
+		case db.IsInUse(err, "catalogs_project"):
+			return ErrHoldsCatalogs
+		}
+		if err == nil && storageUser != nil {
+			err = p.storages.RemoveUser(ctx, *storageUser)
+		}
+		if err != nil {
+			return fmt.Errorf("delete project %q: %w", name, err)
+		}
+		return nil
+	})
 }

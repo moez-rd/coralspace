@@ -9,6 +9,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/moez-rd/coralspace/internal/access"
+	"github.com/moez-rd/coralspace/internal/catalog"
 	"github.com/moez-rd/coralspace/internal/project"
 )
 
@@ -33,6 +34,10 @@ var refusals = []struct {
 	{access.ErrAlreadyMember, http.StatusConflict, "email"},
 	{access.ErrNotMember, http.StatusNotFound, ""},
 	{access.ErrLastOwner, http.StatusConflict, ""},
+	{project.ErrHoldsCatalogs, http.StatusConflict, ""},
+	{catalog.ErrNotFound, http.StatusNotFound, ""},
+	{catalog.ErrNameTaken, http.StatusConflict, "name"},
+	{catalog.ErrNotMade, http.StatusInternalServerError, ""},
 }
 
 // For an operation whose body has another name for the field than refusals.
@@ -58,6 +63,9 @@ func toHTTP(ctx context.Context, operation huma.Operation, err error) error {
 		if !errors.Is(err, refusal.err) {
 			continue
 		}
+		if refusal.status == http.StatusInternalServerError {
+			logFailure(ctx, operation, err)
+		}
 		reason := refusal.err.Error()
 		if at, ok := errors.AsType[atField](err); ok {
 			refusal.field = at.field
@@ -67,6 +75,10 @@ func toHTTP(ctx context.Context, operation huma.Operation, err error) error {
 		}
 		return huma.NewError(refusal.status, reason, &huma.ErrorDetail{Message: reason, Location: "body." + refusal.field})
 	}
-	slog.ErrorContext(ctx, "request failed", "operation", operation.OperationID, "error", err)
+	logFailure(ctx, operation, err)
 	return huma.Error500InternalServerError(failedRequest)
+}
+
+func logFailure(ctx context.Context, operation huma.Operation, err error) {
+	slog.ErrorContext(ctx, "request failed", "operation", operation.OperationID, "error", err)
 }

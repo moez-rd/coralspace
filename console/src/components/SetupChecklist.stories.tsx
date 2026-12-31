@@ -8,7 +8,7 @@ const STEPS = [
     title: "Create a catalog",
     hint: "Where tables live.",
     done: true,
-    to: page("/p/$project/catalogs") as ProjectPage,
+    to: "/p/$project/catalogs/new-catalog" as ProjectPage,
   },
   {
     title: "Add a connection",

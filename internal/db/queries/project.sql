@@ -23,12 +23,12 @@ WHERE p.name = $1 AND m.user_id = $2;
 -- Keeps the project from being deleted until the transaction ends.
 SELECT id FROM projects WHERE name = $1 FOR KEY SHARE;
 
--- name: LockMembers :exec
--- Changes of one project's members wait for each other until the transaction ends.
+-- name: LockProject :exec
+-- Changes of one project wait for each other until the transaction ends.
 SELECT 1 FROM projects WHERE name = $1 FOR NO KEY UPDATE;
 
 -- name: SetDisplayName :exec
 UPDATE projects SET display_name = $2 WHERE id = $1;
 
--- name: DeleteProject :execrows
-DELETE FROM projects WHERE name = $1;
+-- name: DeleteProject :one
+DELETE FROM projects WHERE name = $1 RETURNING bundled_access_key;

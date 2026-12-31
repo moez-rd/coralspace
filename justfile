@@ -10,7 +10,7 @@ mod website
 images:
     docker build --platform linux/amd64 --tag coralspace:dev .
 
-# Go tests with a throwaway PostgreSQL; takes arguments of `go test`
+# Go tests with a throwaway PostgreSQL and RustFS; takes arguments of `go test`
 test *args:
     bun scripts/test.ts {{ args }}
 
@@ -29,9 +29,9 @@ openapi:
     bun install --cwd scripts/api-client --frozen-lockfile
     bun run --cwd scripts/api-client generate
 
-# Delete the platform's database and start again with an empty one
+# Delete the platform's database and the files in its storage, and start again with both empty
 [working-directory: 'deploy/compose']
 db-reset:
-    docker compose rm --stop --force serve postgres
-    docker volume rm --force coralspace_postgres
-    docker compose up --build --detach --wait serve postgres
+    docker compose rm --stop --force serve postgres rustfs
+    docker volume rm --force coralspace_postgres coralspace_rustfs
+    docker compose up --build --detach --wait serve postgres rustfs

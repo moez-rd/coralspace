@@ -4,6 +4,14 @@ export type ClientOptions = {
     baseUrl: `${string}://${string}/api` | (string & {});
 };
 
+export type Catalog = {
+    createdAt: string;
+    /**
+     * Fixed. Clients and SQL use it.
+     */
+    name: string;
+};
+
 export type ErrorDetail = {
     /**
      * Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id'
@@ -73,6 +81,13 @@ export type Member = {
 
 export type MemberChange = {
     role: 'owner' | 'member';
+};
+
+export type NewCatalog = {
+    /**
+     * 1 to 40 lowercase letters, digits and _, starting with a letter. Unique in the project, and fixed.
+     */
+    name: string;
 };
 
 export type NewMember = {
@@ -268,6 +283,10 @@ export type DeleteProjectErrors = {
      */
     404: ErrorModel;
     /**
+     * Conflict
+     */
+    409: ErrorModel;
+    /**
      * Unprocessable Entity
      */
     422: ErrorModel;
@@ -429,6 +448,194 @@ export type ChangeProjectResponses = {
 };
 
 export type ChangeProjectResponse = ChangeProjectResponses[keyof ChangeProjectResponses];
+
+export type ListCatalogsData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/projects/{project}/catalogs';
+};
+
+export type ListCatalogsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type ListCatalogsError = ListCatalogsErrors[keyof ListCatalogsErrors];
+
+export type ListCatalogsResponses = {
+    /**
+     * OK
+     */
+    200: Array<Catalog>;
+};
+
+export type ListCatalogsResponse = ListCatalogsResponses[keyof ListCatalogsResponses];
+
+export type CreateCatalogData = {
+    body: NewCatalog;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/projects/{project}/catalogs';
+};
+
+export type CreateCatalogErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Conflict
+     */
+    409: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type CreateCatalogError = CreateCatalogErrors[keyof CreateCatalogErrors];
+
+export type CreateCatalogResponses = {
+    /**
+     * Created
+     */
+    201: Catalog;
+};
+
+export type CreateCatalogResponse = CreateCatalogResponses[keyof CreateCatalogResponses];
+
+export type DeleteCatalogData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        /**
+         * The catalog's name.
+         */
+        catalog: string;
+    };
+    query?: never;
+    url: '/projects/{project}/catalogs/{catalog}';
+};
+
+export type DeleteCatalogErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type DeleteCatalogError = DeleteCatalogErrors[keyof DeleteCatalogErrors];
+
+export type DeleteCatalogResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteCatalogResponse = DeleteCatalogResponses[keyof DeleteCatalogResponses];
+
+export type GetCatalogData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        /**
+         * The catalog's name.
+         */
+        catalog: string;
+    };
+    query?: never;
+    url: '/projects/{project}/catalogs/{catalog}';
+};
+
+export type GetCatalogErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type GetCatalogError = GetCatalogErrors[keyof GetCatalogErrors];
+
+export type GetCatalogResponses = {
+    /**
+     * OK
+     */
+    200: Catalog;
+};
+
+export type GetCatalogResponse = GetCatalogResponses[keyof GetCatalogResponses];
 
 export type ListMembersData = {
     body?: never;

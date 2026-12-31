@@ -51,6 +51,29 @@ services:
       start_interval: 1s
     restart: unless-stopped
 
+  # The bundled storage. Outside engines reach it at its published port, which Docker opens through the network runs.
+  rustfs:
+    image: rustfs/rustfs:1.1.0
+    environment:
+      RUSTFS_ACCESS_KEY: ${CORALSPACE_RUSTFS_ADMIN_ACCESS_KEY:?copy .env.example to .env}
+      RUSTFS_SECRET_KEY: ${CORALSPACE_RUSTFS_ADMIN_SECRET_KEY:?copy .env.example to .env}
+      RUSTFS_CONSOLE_ENABLE: "false"
+      # Empty: it logs to its output, not into files.
+      RUSTFS_OBS_LOG_DIRECTORY: ""
+    volumes: ["rustfs:/data"]
+    networks: [data, runs]
+    ports: ["${CORALSPACE_BIND:-127.0.0.1}:9000:9000"]
+    cap_drop: [NET_RAW]
+    sysctls:
+      net.ipv4.ip_forward: 0
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, "http://127.0.0.1:9000/health/ready"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 1s
+    restart: unless-stopped
+
 networks:
   edge:
   runs:
@@ -64,3 +87,4 @@ networks:
 
 volumes:
   postgres:
+  rustfs:

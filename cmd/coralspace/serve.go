@@ -17,9 +17,11 @@ import (
 	"github.com/moez-rd/coralspace/console"
 	"github.com/moez-rd/coralspace/internal/access"
 	"github.com/moez-rd/coralspace/internal/api"
+	"github.com/moez-rd/coralspace/internal/catalog"
 	"github.com/moez-rd/coralspace/internal/config"
 	"github.com/moez-rd/coralspace/internal/db"
 	"github.com/moez-rd/coralspace/internal/project"
+	"github.com/moez-rd/coralspace/internal/storage"
 )
 
 const (
@@ -55,13 +57,24 @@ func runServe(ctx context.Context, configPath string) error {
 	if err != nil {
 		return err
 	}
-	databaseURL, err := config.Secret("CORALSPACE_DATABASE_URL")
-	if err != nil {
-		return err
+	var databaseURL, oidcClientSecret, secretsKey, rustfsAccessKey, rustfsSecretKey string
+	for _, secret := range []struct {
+		name string
+		into *string
+	}{
+		{"CORALSPACE_DATABASE_URL", &databaseURL},
+		{"CORALSPACE_OIDC_CLIENT_SECRET", &oidcClientSecret},
+		{"CORALSPACE_SECRETS_KEY", &secretsKey},
+		{"CORALSPACE_RUSTFS_ADMIN_ACCESS_KEY", &rustfsAccessKey},
+		{"CORALSPACE_RUSTFS_ADMIN_SECRET_KEY", &rustfsSecretKey},
+	} {
+		if *secret.into, err = config.Secret(secret.name); err != nil {
+			return err
+		}
 	}
-	oidcClientSecret, err := config.Secret("CORALSPACE_OIDC_CLIENT_SECRET")
+	sealer, err := db.NewSealer(secretsKey)
 	if err != nil {
-		return err
+		return fmt.Errorf("CORALSPACE_SECRETS_KEY: %w", err)
 	}
 	consoleFiles, err := fs.Sub(console.Dist, "dist")
 	if err != nil {
@@ -73,6 +86,16 @@ func runServe(ctx context.Context, configPath string) error {
 		return err
 	}
 	defer database.Close()
+	storages, err := storage.Open(ctx, database, sealer, storage.Bundled{
+		Endpoint:          cfg.Storage.Bundled.Endpoint.URL,
+		PublishedEndpoint: cfg.Storage.Bundled.PublishedEndpoint.URL,
+		Region:            cfg.Storage.Bundled.Region,
+		AdminAccessKey:    rustfsAccessKey,
+		AdminSecretKey:    rustfsSecretKey,
+	})
+	if err != nil {
+		return err
+	}
 
 	listener, err := (&net.ListenConfig{}).Listen(ctx, "tcp", publicAddress)
 	if err != nil {
@@ -85,7 +108,9 @@ func runServe(ctx context.Context, configPath string) error {
 		ClientID:     cfg.OIDC.ClientID,
 		ClientSecret: oidcClientSecret,
 	}, cfg.Serve.SessionLifetime)
-	return answer(ctx, listener, api.Public(database, users, project.New(database, cfg.PlatformAdmins), cfg.Serve.PublicURL.URL, consoleFiles))
+	projects := project.New(database, storages, cfg.PlatformAdmins)
+	catalogs := catalog.New(database, projects, storages)
+	return answer(ctx, listener, api.Public(database, users, projects, catalogs, cfg.Serve.PublicURL.URL, consoleFiles))
 }
 
 func answer(ctx context.Context, listener net.Listener, handler http.Handler) error {

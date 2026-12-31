@@ -18,3 +18,12 @@ oidc:
 
 # Emails of the users who create projects and name their owners. The role reaches no data.
 platform_admins: []
+
+storage:
+  # The storage that comes with Coralspace.
+  bundled:
+    # Where serve and the other containers reach it.
+    endpoint: http://rustfs:9000
+    # Where engines outside do, such as Spark.
+    published_endpoint: http://127.0.0.1:9000
+    region: us-east-1

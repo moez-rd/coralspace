@@ -13,6 +13,7 @@ import (
 	"github.com/moez-rd/coralspace/internal/access"
 	"github.com/moez-rd/coralspace/internal/db"
 	"github.com/moez-rd/coralspace/internal/db/sqlc"
+	"github.com/moez-rd/coralspace/internal/storage"
 )
 
 var (
@@ -29,6 +30,7 @@ var validName = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
 
 type Projects struct {
 	database *db.DB
+	storages *storage.Storages
 	admins   []string
 }
 
@@ -40,8 +42,8 @@ type Project struct {
 	Role        access.Role
 }
 
-func New(database *db.DB, platformAdmins []string) *Projects {
-	return &Projects{database: database, admins: platformAdmins}
+func New(database *db.DB, storages *storage.Storages, platformAdmins []string) *Projects {
+	return &Projects{database, storages, platformAdmins}
 }
 
 func (p *Projects) Get(ctx context.Context, user access.User, name string) (Project, error) {
@@ -90,6 +92,33 @@ func (p *Projects) SetDisplayName(ctx context.Context, user access.User, name, d
 		return Project{}, fmt.Errorf("change the display name of project %q: %w", name, err)
 	}
 	return project, nil
+}
+
+// Runs an owner's change of the project, or of what it holds, in one transaction. Changes of one project wait for each
+// other.
+func (p *Projects) Change(ctx context.Context, user access.User, name string, change func(*sqlc.Queries, Project) error) error {
+	return p.database.Tx(ctx, func(queries *sqlc.Queries) error {
+		// Before the role is read: of two owners who remove each other at once, the second is no longer one.
+		if err := queries.LockProject(ctx, name); err != nil {
+			return fmt.Errorf("lock project %q: %w", name, err)
+		}
+		project, err := get(ctx, queries, user, name)
+		if err != nil {
+			return err
+		}
+		if project.Role != access.Owner {
+			return ErrOwnersOnly
+		}
+		return change(queries, project)
+	})
+}
+
+// The rule for the names of projects and of what they hold.
+func CheckName(name string) error {
+	if !validName.MatchString(name) {
+		return ErrBadName
+	}
+	return nil
 }
 
 func checkDisplayName(displayName string) (string, error) {

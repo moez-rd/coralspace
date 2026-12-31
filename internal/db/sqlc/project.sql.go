@@ -36,16 +36,15 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (C
 	return i, err
 }
 
-const deleteProject = `-- name: DeleteProject :execrows
-DELETE FROM projects WHERE name = $1
+const deleteProject = `-- name: DeleteProject :one
+DELETE FROM projects WHERE name = $1 RETURNING bundled_access_key
 `
 
-func (q *Queries) DeleteProject(ctx context.Context, name string) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteProject, name)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+func (q *Queries) DeleteProject(ctx context.Context, name string) (*string, error) {
+	row := q.db.QueryRow(ctx, deleteProject, name)
+	var bundled_access_key *string
+	err := row.Scan(&bundled_access_key)
+	return bundled_access_key, err
 }
 
 const getProjectOfUser = `-- name: GetProjectOfUser :one
@@ -167,13 +166,13 @@ func (q *Queries) ListProjectsOfUser(ctx context.Context, userID uuid.UUID) ([]L
 	return items, nil
 }
 
-const lockMembers = `-- name: LockMembers :exec
+const lockProject = `-- name: LockProject :exec
 SELECT 1 FROM projects WHERE name = $1 FOR NO KEY UPDATE
 `
 
-// Changes of one project's members wait for each other until the transaction ends.
-func (q *Queries) LockMembers(ctx context.Context, name string) error {
-	_, err := q.db.Exec(ctx, lockMembers, name)
+// Changes of one project wait for each other until the transaction ends.
+func (q *Queries) LockProject(ctx context.Context, name string) error {
+	_, err := q.db.Exec(ctx, lockProject, name)
 	return err
 }
 

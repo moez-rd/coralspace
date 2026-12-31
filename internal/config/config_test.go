@@ -20,7 +20,10 @@ func write(t *testing.T, name, text string) string {
 	return path
 }
 
-const oidc = "oidc: {issuer: https://id.example.test, client_id: lake}\n"
+const (
+	oidc    = "oidc: {issuer: https://id.example.test, client_id: lake}\n"
+	storage = "storage: {bundled: {endpoint: http://rustfs:9000, published_endpoint: https://s3.example.test}}\n"
+)
 
 func TestFileSetsKeys(t *testing.T) {
 	cfg, err := config.Load(write(t, "coralspace.yaml", `
@@ -32,6 +35,11 @@ oidc:
   internal_url: http://keycloak:8080/realms/lake
   client_id: lake
 platform_admins: [ana@example.test]
+storage:
+  bundled:
+    endpoint: http://rustfs:9000
+    published_endpoint: https://s3.example.test
+    region: eu-west-1
 `))
 	if err != nil {
 		t.Fatal(err)
@@ -52,10 +60,14 @@ platform_admins: [ana@example.test]
 	if !slices.Equal(cfg.PlatformAdmins, []string{"ana@example.test"}) {
 		t.Errorf("platform admins = %q", cfg.PlatformAdmins)
 	}
+	bundled := cfg.Storage.Bundled
+	if bundled.Endpoint.String() != "http://rustfs:9000" || bundled.PublishedEndpoint.String() != "https://s3.example.test" || bundled.Region != "eu-west-1" {
+		t.Errorf("bundled storage = %+v", bundled)
+	}
 }
 
 func TestSessionsLastTwelveHoursUnlessSet(t *testing.T) {
-	cfg, err := config.Load(write(t, "coralspace.yaml", "serve: {public_url: https://lake.example.test}\n"+oidc))
+	cfg, err := config.Load(write(t, "coralspace.yaml", "serve: {public_url: https://lake.example.test}\n"+oidc+storage))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,9 +76,19 @@ func TestSessionsLastTwelveHoursUnlessSet(t *testing.T) {
 	}
 }
 
+func TestBundledStorageIsInUsEast1UnlessSet(t *testing.T) {
+	cfg, err := config.Load(write(t, "coralspace.yaml", "serve: {public_url: https://lake.example.test}\n"+oidc+storage))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cfg.Storage.Bundled.Region; got != "us-east-1" {
+		t.Errorf("region = %q", got)
+	}
+}
+
 func TestEnvironmentVariableSetsAList(t *testing.T) {
 	t.Setenv("CORALSPACE_PLATFORM_ADMINS", "[ana@example.test, budi@example.test]")
-	cfg, err := config.Load(write(t, "coralspace.yaml", "serve: {public_url: https://lake.example.test}\n"+oidc))
+	cfg, err := config.Load(write(t, "coralspace.yaml", "serve: {public_url: https://lake.example.test}\n"+oidc+storage))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +98,7 @@ func TestEnvironmentVariableSetsAList(t *testing.T) {
 }
 
 func TestEnvironmentVariableOverridesKey(t *testing.T) {
-	path := write(t, "coralspace.yaml", "serve:\n  public_url: https://file.example.test\n"+oidc)
+	path := write(t, "coralspace.yaml", "serve:\n  public_url: https://file.example.test\n"+oidc+storage)
 	for name, test := range map[string]struct{ variable, value, want string }{
 		"one key":      {"CORALSPACE_SERVE_PUBLIC_URL", "https://env.example.test", "https://env.example.test"},
 		"a whole part": {"CORALSPACE_SERVE", "{public_url: https://env.example.test}", "https://env.example.test"},
@@ -97,14 +119,14 @@ func TestEnvironmentVariableOverridesKey(t *testing.T) {
 
 func TestEnvironmentVariableSetsKeyTheFileLeavesOut(t *testing.T) {
 	t.Setenv("CORALSPACE_SERVE_PUBLIC_URL", "https://env.example.test")
-	if _, err := config.Load(write(t, "coralspace.yaml", oidc)); err != nil {
+	if _, err := config.Load(write(t, "coralspace.yaml", oidc+storage)); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestWrongConfigurationIsRefusedNamingItsCause(t *testing.T) {
 	const serve = "serve: {public_url: https://lake.example.test}\n"
-	const valid = serve + oidc
+	const valid = serve + oidc + storage
 	for name, test := range map[string]struct{ file, variable, want string }{
 		"unknown key":      {file: valid + "sevre: {}\n", want: "sevre"},
 		"secret in file":   {file: valid + "database_url: postgres://db\n", want: "database_url"},
@@ -113,6 +135,10 @@ func TestWrongConfigurationIsRefusedNamingItsCause(t *testing.T) {
 		"no issuer":        {file: serve + "oidc: {client_id: lake}\n", want: "oidc.issuer"},
 		"no client id":     {file: serve + "oidc: {issuer: https://id.example.test}\n", want: "oidc.client_id"},
 		"no lifetime":      {file: "serve: {public_url: https://lake.example.test, session_lifetime: 0s}\n" + oidc, want: "serve.session_lifetime"},
+		"no storage":       {file: serve + oidc, want: "storage.bundled.endpoint"},
+		"no published URL": {file: serve + oidc + "storage: {bundled: {endpoint: http://rustfs:9000}}\n", want: "storage.bundled.published_endpoint"},
+		"no region":        {file: strings.Replace(valid, "bundled: {", "bundled: {region: '', ", 1), want: "storage.bundled.region"},
+		"admin key":        {file: strings.Replace(valid, "bundled: {", "bundled: {admin_secret_key: hunter2, ", 1), want: "admin_secret_key"},
 		"relative URL":     {file: "serve: {public_url: lake.example.test}\n", want: "lake.example.test"},
 		"wrong variable":   {file: valid, variable: "ftp://lake.example.test", want: "CORALSPACE_SERVE_PUBLIC_URL"},
 		"not YAML at all":  {file: "serve: [", want: "coralspace.yaml"},

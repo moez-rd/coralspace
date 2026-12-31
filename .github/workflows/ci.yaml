@@ -64,6 +64,7 @@ jobs:
           curl --fail --silent --show-error http://127.0.0.1:8080/ | grep Coralspace
           curl --fail --silent --show-error --output /dev/null --write-out '%{redirect_url}\n' \
             http://127.0.0.1:8080/auth/login | grep http://127.0.0.1:8180/realms/coralspace/
+          curl --fail --silent --show-error http://127.0.0.1:9000/health/ready
         working-directory: deploy/compose
       - name: Logs
         if: failure()

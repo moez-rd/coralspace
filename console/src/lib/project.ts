@@ -22,7 +22,7 @@ export function useProject() {
   return project;
 }
 
-/** A change of projects or their members. It may be the user's own project or role, so everything is read again. */
+/** A change of projects or of what they hold. It may be the user's own project or role, so everything is read again. */
 export function useProjectChange<Answer, Input = void>(
   change: (input: Input) => Promise<Answer>,
   onDone: (answer: Answer) => void,

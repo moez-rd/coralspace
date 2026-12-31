@@ -6,6 +6,7 @@ import (
 	"crypto/ecdsa"
 	"crypto/elliptic"
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"io/fs"
@@ -25,9 +26,11 @@ import (
 
 	"github.com/moez-rd/coralspace/internal/access"
 	"github.com/moez-rd/coralspace/internal/api"
+	"github.com/moez-rd/coralspace/internal/catalog"
 	"github.com/moez-rd/coralspace/internal/db"
 	"github.com/moez-rd/coralspace/internal/db/dbtest"
 	"github.com/moez-rd/coralspace/internal/project"
+	"github.com/moez-rd/coralspace/internal/storage"
 )
 
 const (
@@ -154,6 +157,10 @@ type settings struct {
 	platformAdmins  []string
 	// Empty for a new database.
 	databaseURL string
+	// Empty for one that does not answer.
+	storage storage.Bundled
+	// Empty for the same key at every start.
+	secretsKey string
 }
 
 type platform struct {
@@ -185,7 +192,22 @@ func start(t *testing.T, s settings) platform {
 	if s.console == nil {
 		s.console = builtConsole
 	}
+	if s.storage.Endpoint == nil {
+		nowhere := &url.URL{Scheme: "http", Host: "127.0.0.1:1"}
+		s.storage = storage.Bundled{Endpoint: nowhere, PublishedEndpoint: nowhere}
+	}
+	if s.secretsKey == "" {
+		s.secretsKey = base64.StdEncoding.EncodeToString(make([]byte, 32))
+	}
 	publicURL, err := url.Parse(s.publicURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sealer, err := db.NewSealer(s.secretsKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	storages, err := storage.Open(t.Context(), database, sealer, s.storage)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -196,7 +218,9 @@ func start(t *testing.T, s settings) platform {
 		ClientID:     clientID,
 		ClientSecret: clientSecret,
 	}, s.sessionLifetime)
-	server.Config.Handler = api.Public(database, users, project.New(database, s.platformAdmins), publicURL, s.console)
+	projects := project.New(database, storages, s.platformAdmins)
+	catalogs := catalog.New(database, projects, storages)
+	server.Config.Handler = api.Public(database, users, projects, catalogs, publicURL, s.console)
 	server.Start()
 	t.Cleanup(server.Close)
 	return platform{address, database, s.databaseURL, idp}

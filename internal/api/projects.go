@@ -118,9 +118,9 @@ func platformRoutes(api huma.API, projects *project.Projects) {
 		Method:      http.MethodDelete,
 		Path:        "/platform/projects/{project}",
 		Summary:     "Delete a project",
-		Description: "For platform admins. The name can be used again.",
+		Description: "For platform admins. The project must hold no catalog. The name can be used again.",
 		Tags:        tags,
-		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound},
+		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusConflict},
 	}, func(ctx context.Context, input *ofProject) (*struct{}, error) {
 		return nil, projects.Delete(ctx, userOf(ctx), input.Project)
 	})

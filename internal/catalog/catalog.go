@@ -1,0 +1,134 @@
+package catalog
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+	"uuid"
+
+	"github.com/moez-rd/coralspace/internal/access"
+	"github.com/moez-rd/coralspace/internal/db"
+	"github.com/moez-rd/coralspace/internal/db/sqlc"
+	"github.com/moez-rd/coralspace/internal/project"
+	"github.com/moez-rd/coralspace/internal/storage"
+)
+
+const changeTimeout = 30 * time.Second
+
+var (
+	// Also the answer to a user who may not read the catalog, who must not learn that it exists.
+	ErrNotFound  = errors.New("there is no such catalog")
+	ErrNameTaken = errors.New("another catalog of the project has this name")
+	ErrNotMade   = errors.New("the catalog was not made")
+)
+
+type Catalogs struct {
+	database *db.DB
+	projects *project.Projects
+	storages *storage.Storages
+}
+
+type Catalog struct {
+	Name      string
+	CreatedAt time.Time
+}
+
+func New(database *db.DB, projects *project.Projects, storages *storage.Storages) *Catalogs {
+	return &Catalogs{database, projects, storages}
+}
+
+func (c *Catalogs) List(ctx context.Context, user access.User, projectName string) ([]Catalog, error) {
+	in, err := c.projects.Get(ctx, user, projectName)
+	if err != nil {
+		return nil, err
+	}
+	if in.Role != access.Owner {
+		return nil, nil
+	}
+	rows, err := c.database.ListCatalogs(ctx, in.ID)
+	if err != nil {
+		return nil, fmt.Errorf("list the catalogs of project %q: %w", projectName, err)
+	}
+	catalogs := make([]Catalog, len(rows))
+	for i, row := range rows {
+		catalogs[i] = Catalog(row)
+	}
+	return catalogs, nil
+}
+
+func (c *Catalogs) Get(ctx context.Context, user access.User, projectName, name string) (Catalog, error) {
+	in, err := c.projects.Get(ctx, user, projectName)
+	if err != nil {
+		return Catalog{}, err
+	}
+	if in.Role != access.Owner {
+		return Catalog{}, ErrNotFound
+	}
+	row, err := c.database.GetCatalog(ctx, sqlc.GetCatalogParams{ProjectID: in.ID, Name: name})
+	if errors.Is(err, db.ErrNotFound) {
+		return Catalog{}, ErrNotFound
+	}
+	if err != nil {
+		return Catalog{}, fmt.Errorf("read catalog %q of project %q: %w", name, projectName, err)
+	}
+	return Catalog(row), nil
+}
+
+func (c *Catalogs) Create(ctx context.Context, owner access.User, projectName, name string) (Catalog, error) {
+	ctx, cancel := toTheEnd(ctx)
+	defer cancel()
+	var created Catalog
+	err := c.projects.Change(ctx, owner, projectName, func(queries *sqlc.Queries, in project.Project) error {
+		if err := project.CheckName(name); err != nil {
+			return err
+		}
+		id := uuid.New()
+		bucket := "cs-" + id.String()
+		createdAt, err := queries.CreateCatalog(ctx, sqlc.CreateCatalogParams{
+			ID: id, ProjectID: in.ID, Name: name, StorageID: c.storages.BundledID(), Bucket: bucket,
+		})
+		if db.IsTaken(err, "catalogs_name") {
+			return ErrNameTaken
+		}
+		if err != nil {
+			return fmt.Errorf("save catalog %q of project %q: %w", name, projectName, err)
+		}
+		if err := c.storages.MakeBucket(ctx, queries, in.ID, bucket); err != nil {
+			return fmt.Errorf("%w: catalog %q of project %q: %w", ErrNotMade, name, projectName, err)
+		}
+		created = Catalog{name, createdAt}
+		return nil
+	})
+	if err != nil {
+		return Catalog{}, err
+	}
+	return created, nil
+}
+
+func (c *Catalogs) Delete(ctx context.Context, user access.User, projectName, name string) error {
+	if _, err := c.Get(ctx, user, projectName, name); err != nil {
+		return err
+	}
+	ctx, cancel := toTheEnd(ctx)
+	defer cancel()
+	return c.projects.Change(ctx, user, projectName, func(queries *sqlc.Queries, in project.Project) error {
+		bucket, err := queries.DeleteCatalog(ctx, sqlc.DeleteCatalogParams{ProjectID: in.ID, Name: name})
+		if errors.Is(err, db.ErrNotFound) {
+			return ErrNotFound
+		}
+		if err == nil {
+			err = c.storages.DeleteBucket(ctx, queries, in.ID, bucket)
+		}
+		if err != nil {
+			return fmt.Errorf("delete catalog %q of project %q: %w", name, projectName, err)
+		}
+		return nil
+	})
+}
+
+// A change goes on when the browser that asked for it is gone. Cut off between storage and database, it would leave a
+// catalog without its bucket, or a bucket without its catalog.
+func toTheEnd(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), changeTimeout)
+}

@@ -10,6 +10,15 @@ import (
 	"uuid"
 )
 
+type Catalog struct {
+	ID        uuid.UUID
+	ProjectID uuid.UUID
+	Name      string
+	StorageID uuid.UUID
+	Bucket    string
+	CreatedAt time.Time
+}
+
 type CoralspaceSchema struct {
 	Hash string
 }
@@ -22,11 +31,13 @@ type Member struct {
 }
 
 type Project struct {
-	ID          uuid.UUID
-	Name        string
-	DisplayName string
-	CreatedAt   time.Time
-	CreatedBy   uuid.UUID
+	ID                     uuid.UUID
+	Name                   string
+	DisplayName            string
+	CreatedAt              time.Time
+	CreatedBy              uuid.UUID
+	BundledAccessKey       *string
+	BundledSecretKeySealed []byte
 }
 
 type Session struct {
@@ -35,6 +46,14 @@ type Session struct {
 	IDToken   string
 	CreatedAt time.Time
 	ExpiresAt time.Time
+}
+
+type Storage struct {
+	ID                uuid.UUID
+	Kind              string
+	Endpoint          string
+	PublishedEndpoint string
+	Region            string
 }
 
 type User struct {
