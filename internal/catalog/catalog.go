@@ -84,7 +84,7 @@ func (c *Catalogs) Create(ctx context.Context, owner access.User, projectName, n
 		id := uuid.New()
 		bucket := "cs-" + id.String()
 		createdAt, err := queries.CreateCatalog(ctx, sqlc.CreateCatalogParams{
-			ID: id, ProjectID: in.ID, Name: name, StorageID: c.storages.BundledID(), Bucket: bucket,
+			ID: id, ProjectID: in.ID, Name: name, StorageID: c.storages.BuiltInID(), Bucket: bucket,
 		})
 		if db.IsTaken(err, "catalogs_name") {
 			return ErrNameTaken

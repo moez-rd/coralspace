@@ -32,10 +32,10 @@ CREATE TABLE projects (
     display_name text NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now(),
     created_by uuid NOT NULL REFERENCES users,
-    -- The project's user on the bundled storage. Both are empty until its first catalog there.
-    bundled_access_key text,
-    bundled_secret_key_sealed bytea,
-    CHECK ((bundled_access_key IS NULL) = (bundled_secret_key_sealed IS NULL))
+    -- The project's user on the built-in storage. Both are empty until its first catalog there.
+    built_in_access_key text,
+    built_in_secret_key_sealed bytea,
+    CHECK ((built_in_access_key IS NULL) = (built_in_secret_key_sealed IS NULL))
 );
 CREATE UNIQUE INDEX projects_name ON projects (name);
 CREATE UNIQUE INDEX projects_display_name ON projects (lower(display_name));
@@ -80,12 +80,12 @@ CREATE TABLE signing_keys (
 
 CREATE TABLE storages (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    kind text NOT NULL CHECK (kind = 'bundled'),
+    kind text NOT NULL CHECK (kind = 'built_in'),
     endpoint text NOT NULL,
     published_endpoint text NOT NULL,
     region text NOT NULL
 );
-CREATE UNIQUE INDEX storages_bundled ON storages (kind) WHERE kind = 'bundled';
+CREATE UNIQUE INDEX storages_built_in ON storages (kind) WHERE kind = 'built_in';
 
 CREATE TABLE catalogs (
     id uuid PRIMARY KEY,

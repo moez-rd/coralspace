@@ -38,10 +38,10 @@ type OIDC struct {
 }
 
 type Storage struct {
-	Bundled BundledStorage `yaml:"bundled"`
+	BuiltIn BuiltInStorage `yaml:"built_in"`
 }
 
-type BundledStorage struct {
+type BuiltInStorage struct {
 	Endpoint          URL    `yaml:"endpoint"`
 	PublishedEndpoint URL    `yaml:"published_endpoint"`
 	Region            string `yaml:"region"`
@@ -66,7 +66,7 @@ func (u *URL) UnmarshalText(text []byte) error {
 func Load(path string) (Config, error) {
 	cfg := Config{
 		Serve:   Serve{SessionLifetime: 12 * time.Hour},
-		Storage: Storage{Bundled: BundledStorage{Region: "us-east-1"}},
+		Storage: Storage{BuiltIn: BuiltInStorage{Region: "us-east-1"}},
 	}
 	file, err := os.ReadFile(path)
 	if err != nil {
@@ -96,12 +96,12 @@ func (c Config) check() error {
 		return errors.New("oidc.issuer is not set")
 	case c.OIDC.ClientID == "":
 		return errors.New("oidc.client_id is not set")
-	case c.Storage.Bundled.Endpoint.URL == nil:
-		return errors.New("storage.bundled.endpoint is not set")
-	case c.Storage.Bundled.PublishedEndpoint.URL == nil:
-		return errors.New("storage.bundled.published_endpoint is not set")
-	case c.Storage.Bundled.Region == "":
-		return errors.New("storage.bundled.region is not set")
+	case c.Storage.BuiltIn.Endpoint.URL == nil:
+		return errors.New("storage.built_in.endpoint is not set")
+	case c.Storage.BuiltIn.PublishedEndpoint.URL == nil:
+		return errors.New("storage.built_in.published_endpoint is not set")
+	case c.Storage.BuiltIn.Region == "":
+		return errors.New("storage.built_in.region is not set")
 	}
 	return nil
 }

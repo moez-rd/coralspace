@@ -31,4 +31,4 @@ SELECT 1 FROM projects WHERE name = $1 FOR NO KEY UPDATE;
 UPDATE projects SET display_name = $2 WHERE id = $1;
 
 -- name: DeleteProject :one
-DELETE FROM projects WHERE name = $1 RETURNING bundled_access_key;
+DELETE FROM projects WHERE name = $1 RETURNING built_in_access_key;

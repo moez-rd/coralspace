@@ -68,8 +68,8 @@ type Project struct {
 	DisplayName            string
 	CreatedAt              time.Time
 	CreatedBy              uuid.UUID
-	BundledAccessKey       *string
-	BundledSecretKeySealed []byte
+	BuiltInAccessKey       *string
+	BuiltInSecretKeySealed []byte
 }
 
 type ServiceAccount struct {

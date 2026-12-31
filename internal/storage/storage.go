@@ -21,7 +21,7 @@ import (
 
 const undoTimeout = 10 * time.Second
 
-type Bundled struct {
+type BuiltIn struct {
 	// Where serve and the platform's own containers reach it.
 	Endpoint *url.URL
 	// Where everyone else does.
@@ -33,31 +33,31 @@ type Bundled struct {
 
 type Storages struct {
 	sealer    *db.Sealer
-	bundled   rustFS
-	bundledID uuid.UUID
+	builtIn   rustFS
+	builtInID uuid.UUID
 }
 
-func Open(ctx context.Context, database *db.DB, sealer *db.Sealer, bundled Bundled) (*Storages, error) {
-	id, err := database.SaveBundledStorage(ctx, sqlc.SaveBundledStorageParams{
-		Endpoint:          bundled.Endpoint.String(),
-		PublishedEndpoint: bundled.PublishedEndpoint.String(),
-		Region:            bundled.Region,
+func Open(ctx context.Context, database *db.DB, sealer *db.Sealer, builtIn BuiltIn) (*Storages, error) {
+	id, err := database.SaveBuiltInStorage(ctx, sqlc.SaveBuiltInStorageParams{
+		Endpoint:          builtIn.Endpoint.String(),
+		PublishedEndpoint: builtIn.PublishedEndpoint.String(),
+		Region:            builtIn.Region,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("save the bundled storage: %w", err)
+		return nil, fmt.Errorf("save the built-in storage: %w", err)
 	}
-	return &Storages{sealer, newRustFS(bundled), id}, nil
+	return &Storages{sealer, newRustFS(builtIn), id}, nil
 }
 
-func (s *Storages) BundledID() uuid.UUID {
-	return s.bundledID
+func (s *Storages) BuiltInID() uuid.UUID {
+	return s.builtInID
 }
 
 // Makes the bucket of a catalog that the transaction has saved, and opens it to the project's user. On an error nothing
 // of it is left, and the caller must roll back. The caller holds the project's lock: two changes of the user's policy at
 // once would lose one.
 func (s *Storages) MakeBucket(ctx context.Context, queries *sqlc.Queries, project uuid.UUID, bucket string) error {
-	buckets, err := queries.ListBuckets(ctx, sqlc.ListBucketsParams{ProjectID: project, StorageID: s.bundledID})
+	buckets, err := queries.ListBuckets(ctx, sqlc.ListBucketsParams{ProjectID: project, StorageID: s.builtInID})
 	if err != nil {
 		return fmt.Errorf("list the project's buckets: %w", err)
 	}
@@ -71,12 +71,12 @@ func (s *Storages) MakeBucket(ctx context.Context, queries *sqlc.Queries, projec
 
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), undoTimeout)
 	defer cancel()
-	undone := s.bundled.deleteBucket(ctx, bucket)
+	undone := s.builtIn.deleteBucket(ctx, bucket)
 	if isNew {
-		undone = errors.Join(undone, s.bundled.removeUser(ctx, user.AccessKeyID))
+		undone = errors.Join(undone, s.builtIn.removeUser(ctx, user.AccessKeyID))
 	} else {
 		others := slices.DeleteFunc(buckets, func(one string) bool { return one == bucket })
-		undone = errors.Join(undone, s.bundled.setBuckets(ctx, user.AccessKeyID, others))
+		undone = errors.Join(undone, s.builtIn.setBuckets(ctx, user.AccessKeyID, others))
 	}
 	if undone != nil {
 		return fmt.Errorf("%w; clean up: %w", err, undone)
@@ -85,23 +85,23 @@ func (s *Storages) MakeBucket(ctx context.Context, queries *sqlc.Queries, projec
 }
 
 func (s *Storages) projectUser(ctx context.Context, queries *sqlc.Queries, project uuid.UUID) (user aws.Credentials, isNew bool, err error) {
-	saved, err := queries.GetBundledKey(ctx, project)
+	saved, err := queries.GetBuiltInKey(ctx, project)
 	if err != nil {
 		return aws.Credentials{}, false, fmt.Errorf("read the project's storage key: %w", err)
 	}
-	if saved.BundledAccessKey != nil {
-		secret, err := s.sealer.Open(saved.BundledSecretKeySealed)
+	if saved.BuiltInAccessKey != nil {
+		secret, err := s.sealer.Open(saved.BuiltInSecretKeySealed)
 		if err != nil {
 			return aws.Credentials{}, false, fmt.Errorf("read the project's storage key: %w", err)
 		}
-		return aws.Credentials{AccessKeyID: *saved.BundledAccessKey, SecretAccessKey: secret}, false, nil
+		return aws.Credentials{AccessKeyID: *saved.BuiltInAccessKey, SecretAccessKey: secret}, false, nil
 	}
 
 	user = aws.Credentials{AccessKeyID: "cs-" + project.String(), SecretAccessKey: rand.Text()}
-	err = queries.SetBundledKey(ctx, sqlc.SetBundledKeyParams{
+	err = queries.SetBuiltInKey(ctx, sqlc.SetBuiltInKeyParams{
 		ID:                     project,
-		BundledAccessKey:       &user.AccessKeyID,
-		BundledSecretKeySealed: s.sealer.Seal(user.SecretAccessKey),
+		BuiltInAccessKey:       &user.AccessKeyID,
+		BuiltInSecretKeySealed: s.sealer.Seal(user.SecretAccessKey),
 	})
 	if err != nil {
 		return aws.Credentials{}, false, fmt.Errorf("save the project's storage key: %w", err)
@@ -111,16 +111,16 @@ func (s *Storages) projectUser(ctx context.Context, queries *sqlc.Queries, proje
 
 func (s *Storages) makeBucket(ctx context.Context, user aws.Credentials, buckets []string, bucket string) error {
 	// Also when the user is not new: a transaction that failed to commit may have left another one, or none.
-	if err := s.bundled.saveUser(ctx, user); err != nil {
+	if err := s.builtIn.saveUser(ctx, user); err != nil {
 		return err
 	}
-	if err := s.bundled.setBuckets(ctx, user.AccessKeyID, buckets); err != nil {
+	if err := s.builtIn.setBuckets(ctx, user.AccessKeyID, buckets); err != nil {
 		return err
 	}
-	if err := s.bundled.makeBucket(ctx, bucket); err != nil {
+	if err := s.builtIn.makeBucket(ctx, bucket); err != nil {
 		return err
 	}
-	return testBucket(ctx, s.bundled.s3(user), bucket)
+	return testBucket(ctx, s.builtIn.s3(user), bucket)
 }
 
 func testBucket(ctx context.Context, client *s3.Client, bucket string) error {
@@ -150,20 +150,20 @@ func testBucket(ctx context.Context, client *s3.Client, bucket string) error {
 // Deletes the bucket of a catalog that the transaction has deleted, with the files left in it. After an error the caller
 // can try again. The caller holds the project's lock, as in MakeBucket.
 func (s *Storages) DeleteBucket(ctx context.Context, queries *sqlc.Queries, project uuid.UUID, bucket string) error {
-	others, err := queries.ListBuckets(ctx, sqlc.ListBucketsParams{ProjectID: project, StorageID: s.bundledID})
+	others, err := queries.ListBuckets(ctx, sqlc.ListBucketsParams{ProjectID: project, StorageID: s.builtInID})
 	if err != nil {
 		return fmt.Errorf("list the project's buckets: %w", err)
 	}
-	user, err := queries.GetBundledKey(ctx, project)
+	user, err := queries.GetBuiltInKey(ctx, project)
 	if err != nil {
 		return fmt.Errorf("read the project's storage key: %w", err)
 	}
-	if err := s.bundled.deleteBucket(ctx, bucket); err != nil {
+	if err := s.builtIn.deleteBucket(ctx, bucket); err != nil {
 		return err
 	}
-	return s.bundled.setBuckets(ctx, *user.BundledAccessKey, others)
+	return s.builtIn.setBuckets(ctx, *user.BuiltInAccessKey, others)
 }
 
 func (s *Storages) RemoveUser(ctx context.Context, accessKey string) error {
-	return s.bundled.removeUser(ctx, accessKey)
+	return s.builtIn.removeUser(ctx, accessKey)
 }

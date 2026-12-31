@@ -34,7 +34,7 @@ type Folder struct {
 // The project has a catalog, and with it a user.
 func (s *Storages) FilesOf(ctx context.Context, queries *sqlc.Queries, project uuid.UUID) (Files, error) {
 	user, _, err := s.projectUser(ctx, queries, project)
-	return Files{s.bundled, user}, err
+	return Files{s.builtIn, user}, err
 }
 
 func (f Files) Read(ctx context.Context, bucket, name string, longest int64) ([]byte, error) {

@@ -52,7 +52,7 @@ services:
       start_interval: 1s
     restart: unless-stopped
 
-  # The bundled storage. Outside engines reach it at its published port, which Docker opens through the network runs.
+  # The built-in storage. Outside engines reach it at its published port, which Docker opens through the network runs.
   rustfs:
     image: rustfs/rustfs:1.1.0
     environment:

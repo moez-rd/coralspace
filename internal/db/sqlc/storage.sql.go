@@ -11,19 +11,19 @@ import (
 	"uuid"
 )
 
-const getBundledKey = `-- name: GetBundledKey :one
-SELECT bundled_access_key, bundled_secret_key_sealed FROM projects WHERE id = $1
+const getBuiltInKey = `-- name: GetBuiltInKey :one
+SELECT built_in_access_key, built_in_secret_key_sealed FROM projects WHERE id = $1
 `
 
-type GetBundledKeyRow struct {
-	BundledAccessKey       *string
-	BundledSecretKeySealed []byte
+type GetBuiltInKeyRow struct {
+	BuiltInAccessKey       *string
+	BuiltInSecretKeySealed []byte
 }
 
-func (q *Queries) GetBundledKey(ctx context.Context, id uuid.UUID) (GetBundledKeyRow, error) {
-	row := q.db.QueryRow(ctx, getBundledKey, id)
-	var i GetBundledKeyRow
-	err := row.Scan(&i.BundledAccessKey, &i.BundledSecretKeySealed)
+func (q *Queries) GetBuiltInKey(ctx context.Context, id uuid.UUID) (GetBuiltInKeyRow, error) {
+	row := q.db.QueryRow(ctx, getBuiltInKey, id)
+	var i GetBuiltInKeyRow
+	err := row.Scan(&i.BuiltInAccessKey, &i.BuiltInSecretKeySealed)
 	return i, err
 }
 
@@ -56,38 +56,38 @@ func (q *Queries) ListBuckets(ctx context.Context, arg ListBucketsParams) ([]str
 	return items, nil
 }
 
-const saveBundledStorage = `-- name: SaveBundledStorage :one
+const saveBuiltInStorage = `-- name: SaveBuiltInStorage :one
 INSERT INTO storages (kind, endpoint, published_endpoint, region)
-VALUES ('bundled', $1, $2, $3)
-ON CONFLICT (kind) WHERE kind = 'bundled' DO UPDATE
+VALUES ('built_in', $1, $2, $3)
+ON CONFLICT (kind) WHERE kind = 'built_in' DO UPDATE
 SET endpoint = excluded.endpoint, published_endpoint = excluded.published_endpoint, region = excluded.region
 RETURNING id
 `
 
-type SaveBundledStorageParams struct {
+type SaveBuiltInStorageParams struct {
 	Endpoint          string
 	PublishedEndpoint string
 	Region            string
 }
 
-func (q *Queries) SaveBundledStorage(ctx context.Context, arg SaveBundledStorageParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, saveBundledStorage, arg.Endpoint, arg.PublishedEndpoint, arg.Region)
+func (q *Queries) SaveBuiltInStorage(ctx context.Context, arg SaveBuiltInStorageParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, saveBuiltInStorage, arg.Endpoint, arg.PublishedEndpoint, arg.Region)
 	var id uuid.UUID
 	err := row.Scan(&id)
 	return id, err
 }
 
-const setBundledKey = `-- name: SetBundledKey :exec
-UPDATE projects SET bundled_access_key = $2, bundled_secret_key_sealed = $3 WHERE id = $1
+const setBuiltInKey = `-- name: SetBuiltInKey :exec
+UPDATE projects SET built_in_access_key = $2, built_in_secret_key_sealed = $3 WHERE id = $1
 `
 
-type SetBundledKeyParams struct {
+type SetBuiltInKeyParams struct {
 	ID                     uuid.UUID
-	BundledAccessKey       *string
-	BundledSecretKeySealed []byte
+	BuiltInAccessKey       *string
+	BuiltInSecretKeySealed []byte
 }
 
-func (q *Queries) SetBundledKey(ctx context.Context, arg SetBundledKeyParams) error {
-	_, err := q.db.Exec(ctx, setBundledKey, arg.ID, arg.BundledAccessKey, arg.BundledSecretKeySealed)
+func (q *Queries) SetBuiltInKey(ctx context.Context, arg SetBuiltInKeyParams) error {
+	_, err := q.db.Exec(ctx, setBuiltInKey, arg.ID, arg.BuiltInAccessKey, arg.BuiltInSecretKeySealed)
 	return err
 }

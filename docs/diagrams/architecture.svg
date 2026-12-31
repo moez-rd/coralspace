@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1080" viewBox="0 0 1500 1080" role="img" aria-labelledby="title desc">
   <title id="title">Coralspace architecture</title>
-  <desc id="desc">One image runs as four containers: serve, query, egress and launcher. serve holds every key and talks to PostgreSQL. It listens three times: on every interface for the console, the API, sign-in, the catalog and tokens; on launch only for the launcher; on data only for the storage list and the public signing keys that query and egress read without a token. query runs a new, locked DuckDB for each query, takes only SELECT, holds no standing secret and reaches outside storage only through egress. The launcher holds only the Docker socket and a token, pulls work from serve and starts the run containers, which read their spec on stdin and report on stdout and stderr through the launcher. RustFS is the bundled storage; it publishes its S3 port on the network runs, where the run containers are, so outside engines reach it there.</desc>
+  <desc id="desc">One image runs as four containers: serve, query, egress and launcher. serve holds every key and talks to PostgreSQL. It listens three times: on every interface for the console, the API, sign-in, the catalog and tokens; on launch only for the launcher; on data only for the storage list and the public signing keys that query and egress read without a token. query runs a new, locked DuckDB for each query, takes only SELECT, holds no standing secret and reaches outside storage only through egress. The launcher holds only the Docker socket and a token, pulls work from serve and starts the run containers, which read their spec on stdin and report on stdout and stderr through the launcher. RustFS is the built-in storage; it publishes its S3 port on the network runs, where the run containers are, so outside engines reach it there.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#4B5563"/>
@@ -40,7 +40,7 @@
 
   <!-- Title -->
   <text class="h1" x="40" y="52">Coralspace architecture</text>
-  <text class="sub" x="40" y="78">Containers, networks and who holds which keys. State of 2026-12-31.</text>
+  <text class="sub" x="40" y="78">Containers, networks and who holds which keys. State of 2027-01-01.</text>
 
   <!-- Deployment boundary, drawn first so arrows stay on top -->
   <rect class="bound" x="320" y="110" width="880" height="850" rx="14"/>
@@ -180,7 +180,7 @@
   <g>
     <rect class="box" x="650" y="700" width="240" height="200" rx="10"/>
     <text class="h3" x="670" y="730">RustFS</text>
-    <text class="s" x="670" y="756">Bundled storage, for every project</text>
+    <text class="s" x="670" y="756">Built-in storage, for every project</text>
     <text class="s" x="670" y="775">One bucket per catalog</text>
     <text class="s" x="670" y="794">S3 port published on runs,</text>
     <text class="s" x="670" y="813">for outside engines</text>

@@ -24,7 +24,7 @@ platform_admins: []
 
 storage:
   # The storage that comes with Coralspace.
-  bundled:
+  built_in:
     # Where serve and the other containers reach it.
     endpoint: http://rustfs:9000
     # Where engines outside do, such as Spark.

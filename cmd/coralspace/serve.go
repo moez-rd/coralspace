@@ -88,10 +88,10 @@ func runServe(ctx context.Context, configPath string) error {
 		return err
 	}
 	defer database.Close()
-	storages, err := storage.Open(ctx, database, sealer, storage.Bundled{
-		Endpoint:          cfg.Storage.Bundled.Endpoint.URL,
-		PublishedEndpoint: cfg.Storage.Bundled.PublishedEndpoint.URL,
-		Region:            cfg.Storage.Bundled.Region,
+	storages, err := storage.Open(ctx, database, sealer, storage.BuiltIn{
+		Endpoint:          cfg.Storage.BuiltIn.Endpoint.URL,
+		PublishedEndpoint: cfg.Storage.BuiltIn.PublishedEndpoint.URL,
+		Region:            cfg.Storage.BuiltIn.Region,
 		AdminAccessKey:    rustfsAccessKey,
 		AdminSecretKey:    rustfsSecretKey,
 	})

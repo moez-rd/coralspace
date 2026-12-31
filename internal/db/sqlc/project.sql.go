@@ -37,14 +37,14 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (C
 }
 
 const deleteProject = `-- name: DeleteProject :one
-DELETE FROM projects WHERE name = $1 RETURNING bundled_access_key
+DELETE FROM projects WHERE name = $1 RETURNING built_in_access_key
 `
 
 func (q *Queries) DeleteProject(ctx context.Context, name string) (*string, error) {
 	row := q.db.QueryRow(ctx, deleteProject, name)
-	var bundled_access_key *string
-	err := row.Scan(&bundled_access_key)
-	return bundled_access_key, err
+	var built_in_access_key *string
+	err := row.Scan(&built_in_access_key)
+	return built_in_access_key, err
 }
 
 const getProjectOfUser = `-- name: GetProjectOfUser :one

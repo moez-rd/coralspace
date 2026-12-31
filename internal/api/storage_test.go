@@ -28,9 +28,9 @@ import (
 	"github.com/moez-rd/coralspace/internal/storage"
 )
 
-// The bundled storage of a test, as its admin sees it.
+// The built-in storage of a test, as its admin sees it.
 type rustFS struct {
-	storage.Bundled
+	storage.BuiltIn
 	// Stands between serve and RustFS.
 	proxy *proxy
 }
@@ -50,7 +50,7 @@ func startRustFS(t *testing.T) rustFS {
 	if err != nil {
 		t.Fatalf("read CORALSPACE_TEST_S3_ENDPOINT: %v", err)
 	}
-	return rustFS{storage.Bundled{
+	return rustFS{storage.BuiltIn{
 		Endpoint:          endpoint,
 		PublishedEndpoint: endpoint,
 		Region:            "us-east-1",
@@ -60,7 +60,7 @@ func startRustFS(t *testing.T) rustFS {
 }
 
 // The storage as serve gets it, behind the proxy.
-func (r rustFS) forServe(t *testing.T) storage.Bundled {
+func (r rustFS) forServe(t *testing.T) storage.BuiltIn {
 	t.Helper()
 	pass := httputil.NewSingleHostReverseProxy(r.Endpoint)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
@@ -71,12 +71,12 @@ func (r rustFS) forServe(t *testing.T) storage.Bundled {
 		pass.ServeHTTP(w, req)
 	}))
 	t.Cleanup(server.Close)
-	bundled := r.Bundled
+	builtIn := r.BuiltIn
 	var err error
-	if bundled.Endpoint, err = url.Parse(server.URL); err != nil {
+	if builtIn.Endpoint, err = url.Parse(server.URL); err != nil {
 		t.Fatal(err)
 	}
-	return bundled
+	return builtIn
 }
 
 func (r rustFS) as(accessKey, secretKey string) *s3.Client {

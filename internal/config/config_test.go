@@ -24,7 +24,7 @@ func write(t *testing.T, name, text string) string {
 const (
 	serve   = "serve: {public_url: https://lake.example.test, internal_subnets: [10.1.0.0/24]}\n"
 	oidc    = "oidc: {issuer: https://id.example.test, client_id: lake}\n"
-	storage = "storage: {bundled: {endpoint: http://rustfs:9000, published_endpoint: https://s3.example.test}}\n"
+	storage = "storage: {built_in: {endpoint: http://rustfs:9000, published_endpoint: https://s3.example.test}}\n"
 )
 
 func TestFileSetsKeys(t *testing.T) {
@@ -39,7 +39,7 @@ oidc:
   client_id: lake
 platform_admins: [ana@example.test]
 storage:
-  bundled:
+  built_in:
     endpoint: http://rustfs:9000
     published_endpoint: https://s3.example.test
     region: eu-west-1
@@ -66,9 +66,9 @@ storage:
 	if !slices.Equal(cfg.PlatformAdmins, []string{"ana@example.test"}) {
 		t.Errorf("platform admins = %q", cfg.PlatformAdmins)
 	}
-	bundled := cfg.Storage.Bundled
-	if bundled.Endpoint.String() != "http://rustfs:9000" || bundled.PublishedEndpoint.String() != "https://s3.example.test" || bundled.Region != "eu-west-1" {
-		t.Errorf("bundled storage = %+v", bundled)
+	builtIn := cfg.Storage.BuiltIn
+	if builtIn.Endpoint.String() != "http://rustfs:9000" || builtIn.PublishedEndpoint.String() != "https://s3.example.test" || builtIn.Region != "eu-west-1" {
+		t.Errorf("built-in storage = %+v", builtIn)
 	}
 }
 
@@ -82,12 +82,12 @@ func TestSessionsLastTwelveHoursUnlessSet(t *testing.T) {
 	}
 }
 
-func TestBundledStorageIsInUsEast1UnlessSet(t *testing.T) {
+func TestBuiltInStorageIsInUsEast1UnlessSet(t *testing.T) {
 	cfg, err := config.Load(write(t, "coralspace.yaml", serve+oidc+storage))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := cfg.Storage.Bundled.Region; got != "us-east-1" {
+	if got := cfg.Storage.BuiltIn.Region; got != "us-east-1" {
 		t.Errorf("region = %q", got)
 	}
 }
@@ -142,10 +142,10 @@ func TestWrongConfigurationIsRefusedNamingItsCause(t *testing.T) {
 		"no subnets":       {file: "serve: {public_url: https://lake.example.test}\n" + oidc + storage, want: "serve.internal_subnets"},
 		"no subnet":        {file: "serve: {public_url: https://lake.example.test, internal_subnets: [10.1.0.0]}\n", want: "10.1.0.0"},
 		"no lifetime":      {file: "serve: {public_url: https://lake.example.test, session_lifetime: 0s}\n" + oidc, want: "serve.session_lifetime"},
-		"no storage":       {file: serve + oidc, want: "storage.bundled.endpoint"},
-		"no published URL": {file: serve + oidc + "storage: {bundled: {endpoint: http://rustfs:9000}}\n", want: "storage.bundled.published_endpoint"},
-		"no region":        {file: strings.Replace(valid, "bundled: {", "bundled: {region: '', ", 1), want: "storage.bundled.region"},
-		"admin key":        {file: strings.Replace(valid, "bundled: {", "bundled: {admin_secret_key: hunter2, ", 1), want: "admin_secret_key"},
+		"no storage":       {file: serve + oidc, want: "storage.built_in.endpoint"},
+		"no published URL": {file: serve + oidc + "storage: {built_in: {endpoint: http://rustfs:9000}}\n", want: "storage.built_in.published_endpoint"},
+		"no region":        {file: strings.Replace(valid, "built_in: {", "built_in: {region: '', ", 1), want: "storage.built_in.region"},
+		"admin key":        {file: strings.Replace(valid, "built_in: {", "built_in: {admin_secret_key: hunter2, ", 1), want: "admin_secret_key"},
 		"relative URL":     {file: "serve: {public_url: lake.example.test}\n", want: "lake.example.test"},
 		"wrong variable":   {file: valid, variable: "ftp://lake.example.test", want: "CORALSPACE_SERVE_PUBLIC_URL"},
 		"not YAML at all":  {file: "serve: [", want: "coralspace.yaml"},

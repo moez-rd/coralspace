@@ -32,7 +32,7 @@
 
   <!-- Title -->
   <text class="h1" x="40" y="52">Coralspace and the tools around it</text>
-  <text class="sub" x="40" y="78">Tools never talk to each other. They meet at the catalog, so each tool needs one integration. State of 2026-12-31.</text>
+  <text class="sub" x="40" y="78">Tools never talk to each other. They meet at the catalog, so each tool needs one integration. State of 2027-01-01.</text>
 
   <!-- Layer 1: users, agents and downstream systems -->
   <g>
@@ -184,7 +184,7 @@
 
     <rect class="box" x="720" y="796" width="220" height="52" rx="8"/>
     <text class="h3" x="736" y="818">RustFS</text>
-    <text class="s" x="736" y="836">default, bundled, S3-compatible</text>
+    <text class="s" x="736" y="836">default, built-in, S3-compatible</text>
 
     <rect class="box" x="960" y="796" width="256" height="52" rx="8"/>
     <text class="h3" x="976" y="818">AWS S3 and other S3</text>

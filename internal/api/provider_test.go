@@ -162,7 +162,7 @@ type settings struct {
 	// Empty for a new database.
 	databaseURL string
 	// Empty for one that does not answer.
-	storage storage.Bundled
+	storage storage.BuiltIn
 	// Empty for the same key at every start.
 	secretsKey string
 	// Empty for one without a server.
@@ -207,7 +207,7 @@ func start(t *testing.T, s settings) platform {
 	}
 	if s.storage.Endpoint == nil {
 		nowhere := &url.URL{Scheme: "http", Host: "127.0.0.1:1"}
-		s.storage = storage.Bundled{Endpoint: nowhere, PublishedEndpoint: nowhere}
+		s.storage = storage.BuiltIn{Endpoint: nowhere, PublishedEndpoint: nowhere}
 	}
 	if s.secretsKey == "" {
 		s.secretsKey = base64.StdEncoding.EncodeToString(make([]byte, 32))

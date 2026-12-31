@@ -28,19 +28,19 @@ var (
 	s3Client = awshttp.NewBuildableClient().Freeze()
 )
 
-// The bundled RustFS, as its admin.
+// The built-in RustFS, as its admin.
 type rustFS struct {
 	endpoint, published *url.URL
 	region              string
 	admin               aws.Credentials
 }
 
-func newRustFS(bundled Bundled) rustFS {
+func newRustFS(builtIn BuiltIn) rustFS {
 	return rustFS{
-		endpoint:  bundled.Endpoint,
-		published: bundled.PublishedEndpoint,
-		region:    bundled.Region,
-		admin:     aws.Credentials{AccessKeyID: bundled.AdminAccessKey, SecretAccessKey: bundled.AdminSecretKey},
+		endpoint:  builtIn.Endpoint,
+		published: builtIn.PublishedEndpoint,
+		region:    builtIn.Region,
+		admin:     aws.Credentials{AccessKeyID: builtIn.AdminAccessKey, SecretAccessKey: builtIn.AdminSecretKey},
 	}
 }
 
