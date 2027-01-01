@@ -14,7 +14,9 @@ case "$spec" in
 	nc -lk -p 7000 -e echo run &
 	trap 'echo stopping >&2; exit 3' TERM
 	sleep 0.2
-	say "{\"event\":\"waiting\",\"address\":\"$(hostname -i)\",\"answers\":\"$(ask "$(hostname -i)")\"}"
+	# Encoded, or the launcher would mask it.
+	token=$(printf '%s' "$spec" | sed 's/.*"token":"\([^"]*\)".*/\1/' | base64 | tr -d '\n')
+	say "{\"event\":\"waiting\",\"address\":\"$(hostname -i)\",\"answers\":\"$(ask "$(hostname -i)")\",\"token\":\"$token\"}"
 	while :; do sleep 0.1; done
 	;;
 *'"after":"ignore"'*)

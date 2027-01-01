@@ -1,0 +1,27 @@
+# What `just e2e` lays over the files of deploy/compose, so that it runs beside a platform on the same machine: other
+# ports, a .env of its own and one more tool. scripts/e2e.ts sets the variables.
+
+services:
+  serve:
+    # Not the .env beside compose.yaml, which is that of the other platform.
+    env_file: !override ["${E2E_FOLDER}/.env"]
+    environment:
+      CORALSPACE_OIDC_ISSUER: ${E2E_KEYCLOAK_URL}/realms/coralspace
+      CORALSPACE_TOOLS: ${E2E_TOOLS}
+    ports: !override ["127.0.0.1:${E2E_SERVE_PORT}:8080"]
+
+  rustfs:
+    ports: !override ["127.0.0.1:${E2E_RUSTFS_PORT}:9000"]
+
+  keycloak:
+    environment:
+      KC_HOSTNAME: ${E2E_KEYCLOAK_URL}
+    volumes: !override
+      - type: bind
+        source: ${E2E_FOLDER}/realm.json
+        target: /opt/keycloak/data/import/coralspace-realm.json
+        read_only: true
+    ports: !override ["127.0.0.1:${E2E_KEYCLOAK_PORT}:8080"]
+
+  external-s3:
+    ports: !reset []

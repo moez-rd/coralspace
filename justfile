@@ -27,6 +27,10 @@ test-runners:
     docker build --platform linux/amd64 --target test --tag coralspace-dbt:tests --file runners/dbt/Dockerfile runners
     docker run --rm coralspace-dbt:tests
 
+# The whole platform with its real tools, from sign-in to SQL. Needs the internet; takes arguments of `go test`
+e2e *args: images
+    bun scripts/e2e.ts {{ args }}
+
 # gofmt, go vet and golangci-lint
 check:
     go vet ./...

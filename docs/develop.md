@@ -11,6 +11,14 @@ shows every recipe.
 - `go test ./...` works without Docker and skips the tests that need PostgreSQL, RustFS or Docker itself. `just test` runs
   them too, against throwaway containers, and builds `tests/tool`, the tool that the launcher's test runs, and the
   images of dlt and dbt.
+- `just e2e` tests the whole platform with its real tools: two projects that load, build and query, what each can reach, and
+  commits whose answer is lost. It starts `deploy/compose` with the profile `demo` as the project `coralspace-e2e`, on ports
+  of its own, so it runs beside your platform. CI does not run it.
+  - It needs the internet: the transformations clone `examples/dbt-shop` from GitHub, at the tag that `tests/e2e` names. To
+    test another branch or tag, set `CORALSPACE_E2E_SHOP_REF`.
+  - That the internal networks do not reach the host is tested only on Docker Engine, since Kiri has no gateway mode
+    `isolated`.
+  - With `CORALSPACE_E2E_KEEP=1`, the platform stays afterwards, to look at. The next `just e2e` removes it.
 - The images of the tools are in `runners/`. `just images` builds them and the platform's; `just test-runners` lints and
   tests the runner in each. `runners/contract.py` is what they share of the [run contract](run-contract.md).
 - `query` has DuckDB built in, through cgo. Its Go files need the build tag `duckdb_arrow`, so that all else builds
