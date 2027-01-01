@@ -16,10 +16,10 @@ import (
 
 // A storage that speaks S3 and STS.
 type remote struct {
-	// Where serve reaches it, and where engines outside do.
-	endpoint, published *url.URL
-	region              string
-	pathStyle           bool
+	// Where serve and query reach it, where the containers of runs do, and where engines outside do.
+	endpoint, forRuns, published *url.URL
+	region                       string
+	pathStyle                    bool
 	// Empty for a storage without roles.
 	roleARN string
 	client  aws.HTTPClient

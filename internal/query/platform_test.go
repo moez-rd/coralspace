@@ -130,7 +130,7 @@ func startPlatform(t *testing.T) *platform {
 	endpoint = changed(t, &p.storage, httputil.NewSingleHostReverseProxy(endpoint))
 	guard := egress.NewGuard(nil, p.outside.resolve, p.outside.dial)
 	storages, err := storage.Open(t.Context(), database, sealer, guard, storage.BuiltIn{
-		Endpoint: endpoint, PublishedEndpoint: endpoint, Region: "us-east-1",
+		Endpoint: endpoint, RunsEndpoint: endpoint, PublishedEndpoint: endpoint, Region: "us-east-1",
 		AdminAccessKey: os.Getenv("CORALSPACE_TEST_S3_ACCESS_KEY"), AdminSecretKey: os.Getenv("CORALSPACE_TEST_S3_SECRET_KEY"),
 	})
 	if err != nil {

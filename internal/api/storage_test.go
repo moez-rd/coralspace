@@ -52,6 +52,7 @@ func startRustFS(t *testing.T) rustFS {
 	}
 	return rustFS{storage.BuiltIn{
 		Endpoint:          endpoint,
+		RunsEndpoint:      endpoint,
 		PublishedEndpoint: endpoint,
 		Region:            "us-east-1",
 		AdminAccessKey:    os.Getenv("CORALSPACE_TEST_S3_ACCESS_KEY"),
@@ -59,7 +60,7 @@ func startRustFS(t *testing.T) rustFS {
 	}, &proxy{}}
 }
 
-// The storage as serve gets it, behind the proxy.
+// The storage as serve gets it, behind the proxy, and as runs do, at an address of their own.
 func (r rustFS) forServe(t *testing.T) storage.BuiltIn {
 	t.Helper()
 	pass := httputil.NewSingleHostReverseProxy(r.Endpoint)
@@ -71,9 +72,14 @@ func (r rustFS) forServe(t *testing.T) storage.BuiltIn {
 		pass.ServeHTTP(w, req)
 	}))
 	t.Cleanup(server.Close)
+	forRuns := httptest.NewServer(pass)
+	t.Cleanup(forRuns.Close)
 	builtIn := r.BuiltIn
 	var err error
 	if builtIn.Endpoint, err = url.Parse(server.URL); err != nil {
+		t.Fatal(err)
+	}
+	if builtIn.RunsEndpoint, err = url.Parse(forRuns.URL); err != nil {
 		t.Fatal(err)
 	}
 	return builtIn

@@ -103,6 +103,7 @@ func runServe(ctx context.Context, configPath string) error {
 	guard := egress.NewGuard(cfg.Serve.InternalSubnets, net.DefaultResolver.LookupNetIP, (&net.Dialer{}).DialContext)
 	storages, err := storage.Open(ctx, database, sealer, guard, storage.BuiltIn{
 		Endpoint:          cfg.Storage.BuiltIn.Endpoint.URL,
+		RunsEndpoint:      cfg.Storage.BuiltIn.RunsEndpoint.URL,
 		PublishedEndpoint: cfg.Storage.BuiltIn.PublishedEndpoint.URL,
 		Region:            cfg.Storage.BuiltIn.Region,
 		AdminAccessKey:    rustfsAccessKey,

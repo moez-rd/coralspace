@@ -17,7 +17,8 @@ import (
 	launchers "github.com/moez-rd/coralspace/internal/launcher"
 )
 
-// A Docker with the network that runs share with the platform, and a container in it that stands for serve.
+// A Docker with the network that runs share with the platform, and a container in it that stands for serve. Another
+// network, which runs do not share, has it by another name.
 type realDocker struct {
 	t        *testing.T
 	api      *client.Client
@@ -33,19 +34,23 @@ func startRealDocker(t *testing.T, tool string) realDocker {
 	}
 	d := realDocker{t: t, api: api, network: "coralspace-test-" + strings.ToLower(rand.Text()[:12])}
 	t.Cleanup(func() { _ = api.Close() })
-	if _, err := api.NetworkCreate(t.Context(), d.network, client.NetworkCreateOptions{}); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if _, err := api.NetworkRemove(context.Background(), d.network, client.NetworkRemoveOptions{}); err != nil {
-			t.Error(err)
+	unshared := d.network + "-data"
+	for _, name := range []string{d.network, unshared} {
+		if _, err := api.NetworkCreate(t.Context(), name, client.NetworkCreateOptions{}); err != nil {
+			t.Fatal(err)
 		}
-	})
+		t.Cleanup(func() {
+			if _, err := api.NetworkRemove(context.Background(), name, client.NetworkRemoveOptions{}); err != nil {
+				t.Error(err)
+			}
+		})
+	}
 	made, err := api.ContainerCreate(t.Context(), client.ContainerCreateOptions{
 		Config:     &container.Config{Image: tool, Entrypoint: []string{"nc", "-lk", "-p", "7000", "-e", "echo", "platform"}},
 		HostConfig: &container.HostConfig{NetworkMode: container.NetworkMode(d.network)},
 		NetworkingConfig: &network.NetworkingConfig{EndpointsConfig: map[string]*network.EndpointSettings{
 			d.network: {Aliases: []string{"platform"}},
+			unshared:  {Aliases: []string{"platform-data"}},
 		}},
 	})
 	if err != nil {
@@ -138,7 +143,7 @@ func TestLauncherRunsAToolOnDocker(t *testing.T) {
 	t.Run("apart from other runs", func(t *testing.T) {
 		run := start(t, "reach", "reach "+address)
 		run.until(nil)
-		if got := run.all[0]; address == "" || got["platform"] != "platform" || got["run"] != "" || got["internet"] != "yes" {
+		if got := run.all[0]; address == "" || got["platform"] != "platform" || got["unshared"] != "" || got["run"] != "" || got["internet"] != "yes" {
 			t.Errorf("with the other run at %s, it reaches %v", address, got)
 		}
 	})

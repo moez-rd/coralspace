@@ -32,8 +32,11 @@ platform_admins: []
 storage:
   # The storage that comes with Coralspace.
   built_in:
-    # Where serve and the other containers reach it.
-    endpoint: http://rustfs:9000
+    # Where serve and query reach it: by a name that it has only in the network data. The network of a run also has
+    # rustfs, and goes when the run ends. A connection of serve through it would then hang.
+    endpoint: http://rustfs-data:9000
+    # Where the containers of runs do.
+    runs_endpoint: http://rustfs:9000
     # Where engines outside do, such as Spark.
     published_endpoint: http://127.0.0.1:9000
     region: us-east-1

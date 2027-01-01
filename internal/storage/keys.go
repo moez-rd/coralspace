@@ -34,7 +34,7 @@ func (f Files) Key(ctx context.Context, folder Folder, level access.Level, holde
 		endpoint, lifetime = f.storage.endpoint, shortestKey
 	case access.RunToken:
 		// dlt never asks for another key.
-		endpoint, lifetime = f.storage.endpoint, max(holder.TimeLimit, shortestKey)
+		endpoint, lifetime = f.storage.forRuns, max(holder.TimeLimit, shortestKey)
 	default:
 		return Key{}, fmt.Errorf("a token of the kind %s gets no storage key", holder.Kind)
 	}

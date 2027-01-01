@@ -5,9 +5,13 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+
+	"go.yaml.in/yaml/v3"
 
 	"github.com/moez-rd/coralspace/internal/config"
 	"github.com/moez-rd/coralspace/internal/tool"
@@ -74,7 +78,8 @@ func TestRestOfThePlatformIsListenedForOnlyInASubnet(t *testing.T) {
 	}
 }
 
-func TestDltAndDbtAreOnInTheShippedConfiguration(t *testing.T) {
+func loadShipped(t *testing.T) config.Config {
+	t.Helper()
 	t.Setenv("CORALSPACE_OIDC_ISSUER", "https://id.example.test")
 	t.Setenv("CORALSPACE_OIDC_CLIENT_ID", "lake")
 	t.Setenv("CORALSPACE_SERVE_INTERNAL_SUBNETS", "[10.1.0.0/24]")
@@ -84,6 +89,38 @@ func TestDltAndDbtAreOnInTheShippedConfiguration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	return cfg
+}
+
+func TestServeReachesTheBuiltInStorageByANameThatNoRunsNetworkHas(t *testing.T) {
+	file, err := os.ReadFile("../../deploy/compose/compose.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var compose struct {
+		Services struct {
+			RustFS struct {
+				Networks map[string]struct{ Aliases []string }
+			} `yaml:"rustfs"`
+		}
+	}
+	if err := yaml.Unmarshal(file, &compose); err != nil {
+		t.Fatal(err)
+	}
+	networks, builtIn := compose.Services.RustFS.Networks, loadShipped(t).Storage.BuiltIn
+	// The launcher gives a container the names in the network of each run that it has in runs. Each network also has the
+	// service's own name.
+	inRuns := append([]string{"rustfs"}, networks["runs"].Aliases...)
+	if name := builtIn.Endpoint.Hostname(); slices.Contains(inRuns, name) || !slices.Contains(networks["data"].Aliases, name) {
+		t.Errorf("serve reaches the storage as %s, which must be a name in data alone: %+v", name, networks)
+	}
+	if name := builtIn.RunsEndpoint.Hostname(); !slices.Contains(inRuns, name) {
+		t.Errorf("runs reach the storage as %s, want one of %q", name, inRuns)
+	}
+}
+
+func TestDltAndDbtAreOnInTheShippedConfiguration(t *testing.T) {
+	cfg := loadShipped(t)
 	tools, _, err := readTools(cfg)
 	if err != nil {
 		t.Fatal(err)

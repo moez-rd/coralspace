@@ -24,8 +24,10 @@ import (
 const undoTimeout = 10 * time.Second
 
 type BuiltIn struct {
-	// Where serve and the platform's own containers reach it.
+	// Where serve and query reach it.
 	Endpoint *url.URL
+	// Where the containers of runs do.
+	RunsEndpoint *url.URL
 	// Where everyone else does.
 	PublishedEndpoint *url.URL
 	Region            string

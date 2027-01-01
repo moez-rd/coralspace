@@ -243,7 +243,7 @@ func start(t *testing.T, s settings) platform {
 	}
 	if s.storage.Endpoint == nil {
 		nowhere := &url.URL{Scheme: "http", Host: "127.0.0.1:1"}
-		s.storage = storage.BuiltIn{Endpoint: nowhere, PublishedEndpoint: nowhere}
+		s.storage = storage.BuiltIn{Endpoint: nowhere, RunsEndpoint: nowhere, PublishedEndpoint: nowhere}
 	}
 	if s.secretsKey == "" {
 		s.secretsKey = base64.StdEncoding.EncodeToString(make([]byte, 32))

@@ -25,7 +25,7 @@ case "$spec" in
 *'"after":"reach '*)
 	other=$(printf '%s' "$spec" | sed 's/.*"after":"reach \([0-9.]*\)".*/\1/')
 	nc -w 3 1.1.1.1 443 </dev/null >/dev/null 2>&1 && internet=yes
-	say "{\"event\":\"reach\",\"platform\":\"$(ask platform)\",\"run\":\"$(ask "$other")\",\"internet\":\"$internet\"}"
+	say "{\"event\":\"reach\",\"platform\":\"$(ask platform)\",\"unshared\":\"$(ask platform-data)\",\"run\":\"$(ask "$other")\",\"internet\":\"$internet\"}"
 	;;
 *'"after":"fill"'*)
 	tail /dev/zero

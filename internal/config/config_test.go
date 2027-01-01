@@ -25,7 +25,7 @@ const (
 	serve   = "serve: {public_url: https://lake.example.test, " + inside + "}\n"
 	inside  = "internal_url: http://serve:8080, internal_subnets: [10.1.0.0/24], launch_subnet: 10.1.0.0/24, data_subnet: 10.1.0.0/24"
 	oidc    = "oidc: {issuer: https://id.example.test, client_id: lake}\n"
-	storage = "storage: {built_in: {endpoint: http://rustfs:9000, published_endpoint: https://s3.example.test}}\n"
+	storage = "storage: {built_in: {endpoint: http://rustfs-data:9000, runs_endpoint: http://rustfs:9000, published_endpoint: https://s3.example.test}}\n"
 	query   = "query: {url: http://query:8080}\n"
 )
 
@@ -45,7 +45,8 @@ oidc:
 platform_admins: [ana@example.test]
 storage:
   built_in:
-    endpoint: http://rustfs:9000
+    endpoint: http://rustfs-data:9000
+    runs_endpoint: http://rustfs:9000
     published_endpoint: https://s3.example.test
     region: eu-west-1
 query:
@@ -83,7 +84,8 @@ query:
 		t.Errorf("platform admins = %q", cfg.PlatformAdmins)
 	}
 	builtIn := cfg.Storage.BuiltIn
-	if builtIn.Endpoint.String() != "http://rustfs:9000" || builtIn.PublishedEndpoint.String() != "https://s3.example.test" || builtIn.Region != "eu-west-1" {
+	if builtIn.Endpoint.String() != "http://rustfs-data:9000" || builtIn.RunsEndpoint.String() != "http://rustfs:9000" ||
+		builtIn.PublishedEndpoint.String() != "https://s3.example.test" || builtIn.Region != "eu-west-1" {
 		t.Errorf("built-in storage = %+v", builtIn)
 	}
 }
@@ -167,7 +169,8 @@ func TestWrongConfigurationIsRefusedNamingItsCause(t *testing.T) {
 		"no subnet":        {file: "serve: {public_url: https://lake.example.test, internal_subnets: [10.1.0.0]}\n", want: "10.1.0.0"},
 		"no lifetime":      {file: strings.Replace(valid, "serve: {", "serve: {session_lifetime: 0s, ", 1), want: "serve.session_lifetime"},
 		"no storage":       {file: serve + oidc, want: "storage.built_in.endpoint"},
-		"no published URL": {file: serve + oidc + "storage: {built_in: {endpoint: http://rustfs:9000}}\n", want: "storage.built_in.published_endpoint"},
+		"no URL for runs":  {file: strings.Replace(valid, "runs_endpoint: http://rustfs:9000, ", "", 1), want: "storage.built_in.runs_endpoint"},
+		"no published URL": {file: strings.Replace(valid, ", published_endpoint: https://s3.example.test", "", 1), want: "storage.built_in.published_endpoint"},
 		"no region":        {file: strings.Replace(valid, "built_in: {", "built_in: {region: '', ", 1), want: "storage.built_in.region"},
 		"admin key":        {file: strings.Replace(valid, "built_in: {", "built_in: {admin_secret_key: hunter2, ", 1), want: "admin_secret_key"},
 		"relative URL":     {file: "serve: {public_url: lake.example.test}\n", want: "lake.example.test"},
@@ -223,7 +226,7 @@ func TestWrongLauncherIsRefusedNamingItsCause(t *testing.T) {
 func TestQueryNeedsOnlyItsOwnPart(t *testing.T) {
 	const (
 		serve   = "serve: {internal_url: http://serve:8080}\n"
-		storage = "storage: {built_in: {endpoint: http://rustfs:9000}}\n"
+		storage = "storage: {built_in: {endpoint: http://rustfs-data:9000}}\n"
 		query   = serve + storage + "query: {serve_url: http://serve:8082, egress_url: http://egress:3128}\n"
 	)
 	cfg, err := config.LoadQuery(write(t, "coralspace.yaml", query))

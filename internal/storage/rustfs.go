@@ -36,7 +36,8 @@ type rustFS struct {
 func newRustFS(builtIn BuiltIn) rustFS {
 	return rustFS{
 		remote: remote{
-			endpoint: builtIn.Endpoint, published: builtIn.PublishedEndpoint, region: builtIn.Region, pathStyle: true, client: s3Client,
+			endpoint: builtIn.Endpoint, forRuns: builtIn.RunsEndpoint, published: builtIn.PublishedEndpoint,
+			region: builtIn.Region, pathStyle: true, client: s3Client,
 		},
 		admin: aws.Credentials{AccessKeyID: builtIn.AdminAccessKey, SecretAccessKey: builtIn.AdminSecretKey},
 	}

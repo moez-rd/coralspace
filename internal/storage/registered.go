@@ -180,7 +180,7 @@ func (s *Storages) Test(ctx context.Context, wanted NewStorage) (NewStorage, err
 		return NewStorage{}, &RefusedError{"roleArn", "a role ARN looks like arn:aws:iam::123456789012:role/coralspace"}
 	}
 	outside := registered{
-		remote: remote{endpoint, endpoint, wanted.Region, wanted.PathStyle, wanted.RoleARN, s.outward},
+		remote: remote{endpoint, endpoint, endpoint, wanted.Region, wanted.PathStyle, wanted.RoleARN, s.outward},
 		user:   aws.Credentials{AccessKeyID: wanted.Key.ID, SecretAccessKey: wanted.Key.Secret},
 	}
 	return wanted, outside.test(ctx)
@@ -286,7 +286,7 @@ func (s *Storages) open(row sqlc.Storage) (registered, error) {
 		return registered{}, fmt.Errorf("read the key of storage %q: %w", *row.Name, err)
 	}
 	return registered{
-		remote: remote{endpoint, endpoint, row.Region, row.PathStyle, aws.ToString(row.RoleArn), s.outward},
+		remote: remote{endpoint, endpoint, endpoint, row.Region, row.PathStyle, aws.ToString(row.RoleArn), s.outward},
 		name:   *row.Name,
 		user:   aws.Credentials{AccessKeyID: *row.AccessKeyID, SecretAccessKey: secret},
 	}, nil

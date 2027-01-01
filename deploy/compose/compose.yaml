@@ -163,7 +163,11 @@ services:
       # Empty: it logs to its output, not into files.
       RUSTFS_OBS_LOG_DIRECTORY: ""
     volumes: ["rustfs:/data"]
-    networks: [data, runs]
+    networks:
+      data:
+        # storage.built_in.endpoint in coralspace.yaml, which says why no other network may have it.
+        aliases: [rustfs-data]
+      runs:
     ports: ["${CORALSPACE_BIND:-127.0.0.1}:9000:9000"]
     cap_drop: [NET_RAW]
     sysctls:

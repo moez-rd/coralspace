@@ -226,7 +226,7 @@ func TestIngestionGetsAKeyToTheFilesOfItsNamespace(t *testing.T) {
 	c, one, run := startRunning(t)
 	got := run.namespaceKey(t)
 	bucket := "cs-" + c.config(t, run.token(), "sales/lake").Overrides["prefix"]
-	if got.Endpoint != c.storage.Endpoint.String() || got.Region != "us-east-1" || !got.PathStyle || got.Bucket != bucket || got.Prefix != "raw/" {
+	if got.Endpoint != c.storage.RunsEndpoint.String() || got.Region != "us-east-1" || !got.PathStyle || got.Bucket != bucket || got.Prefix != "raw/" {
 		t.Errorf("key = %+v, want one for raw/ in %s", got, bucket)
 	}
 	if lives := time.Until(got.ExpiresAt); (lives - time.Hour).Abs() > time.Minute {
@@ -537,8 +537,8 @@ func TestStorageKeyOfARunLivesAsLongAsTheRunMay(t *testing.T) {
 		client := catalogClient{t: t, platform: c.platform, token: token, prefix: prefix}
 		client.tryNamespace("raw")
 		loaded := client.createTable("raw", name)
-		if got := loaded.Config["s3.endpoint"]; got != c.storage.Endpoint.String() {
-			t.Errorf("the endpoint is %s, want the one inside, %s", got, c.storage.Endpoint)
+		if got := loaded.Config["s3.endpoint"]; got != c.storage.RunsEndpoint.String() {
+			t.Errorf("the endpoint is %s, want the one for runs, %s", got, c.storage.RunsEndpoint)
 		}
 		var ms int64
 		if _, err := fmt.Sscan(loaded.Config["s3.session-token-expires-at-ms"], &ms); err != nil {

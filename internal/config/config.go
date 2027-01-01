@@ -58,6 +58,7 @@ type Storage struct {
 
 type BuiltInStorage struct {
 	Endpoint          URL    `yaml:"endpoint"`
+	RunsEndpoint      URL    `yaml:"runs_endpoint"`
 	PublishedEndpoint URL    `yaml:"published_endpoint"`
 	Region            string `yaml:"region"`
 }
@@ -182,6 +183,8 @@ func (c Config) checkServe() error {
 		return errors.New("oidc.client_id is not set")
 	case c.Storage.BuiltIn.Endpoint.URL == nil:
 		return errors.New("storage.built_in.endpoint is not set")
+	case c.Storage.BuiltIn.RunsEndpoint.URL == nil:
+		return errors.New("storage.built_in.runs_endpoint is not set")
 	case c.Storage.BuiltIn.PublishedEndpoint.URL == nil:
 		return errors.New("storage.built_in.published_endpoint is not set")
 	case c.Storage.BuiltIn.Region == "":

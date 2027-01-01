@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1080" viewBox="0 0 1500 1080" role="img" aria-labelledby="title desc">
   <title id="title">Coralspace architecture</title>
-  <desc id="desc">One image runs as four containers: serve, query, egress and launcher. serve holds every key and talks to PostgreSQL. It listens three times: on every interface for the console, the API, sign-in, the catalog and tokens; on launch only for the launcher; on data only, without a token, for the public signing keys, by which query checks tokens, and the hosts of registered storage, which egress allows. query runs a new DuckDB for each query, locked to the catalog and the storage of the asking project, takes only SELECT, holds no standing secret and reaches outside storage only through egress. The launcher holds only the Docker socket and a token, pulls work from serve and starts the run containers, which read their spec on stdin and report on stdout and stderr through the launcher. RustFS is the built-in storage; it publishes its S3 port on the network runs, so outside engines reach it there. Each run container is in a network of its own, with the internet, where the launcher also puts the containers of the network runs, serve and RustFS. So no run reaches another.</desc>
+  <desc id="desc">One image runs as four containers: serve, query, egress and launcher. serve holds every key and talks to PostgreSQL. It listens three times: on every interface for the console, the API, sign-in, the catalog and tokens; on launch only for the launcher; on data only, without a token, for the public signing keys, by which query checks tokens, and the hosts of registered storage, which egress allows. query runs a new DuckDB for each query, locked to the catalog and the storage of the asking project, takes only SELECT, holds no standing secret and reaches outside storage only through egress. The launcher holds only the Docker socket and a token, pulls work from serve and starts the run containers, which read their spec on stdin and report on stdout and stderr through the launcher. RustFS is the built-in storage; serve and query reach it through the network data only; it publishes its S3 port on the network runs, so outside engines reach it there. Each run container is in a network of its own, with the internet, where the launcher also puts the containers of the network runs, serve and RustFS. So no run reaches another.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#4B5563"/>
@@ -183,7 +183,8 @@
     <text class="s" x="670" y="756">Built-in storage, for every project</text>
     <text class="s" x="670" y="775">One bucket per catalog</text>
     <text class="s" x="670" y="794">S3 port published on runs,</text>
-    <text class="s" x="670" y="813">for outside engines</text>
+    <text class="s" x="670" y="813">for outside engines. serve and</text>
+    <text class="s" x="670" y="832">query reach it on data only</text>
     <rect class="data" x="670" y="866" width="52" height="22" rx="11"/>
     <text class="tt data-t" x="696" y="881" text-anchor="middle">data</text>
     <rect class="runs" x="730" y="866" width="48" height="22" rx="11"/>
