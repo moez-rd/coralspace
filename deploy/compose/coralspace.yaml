@@ -9,10 +9,13 @@ serve:
   # How long a user stays signed in.
   session_lifetime: 12h
   # The subnets of the platform's own networks. What users name, such as the host of a connection, may not be in them.
-  # compose.yaml sets this key and the next, from the subnets in .env.
+  # compose.yaml sets this key and the next two, from the subnets in .env.
   internal_subnets: []
   # The one of them that launchers are in. Only there does serve listen for them, on port 8081.
   launch_subnet:
+  # The one of them that query is in. Only there does serve tell, on port 8082 and without a token, its public keys and
+  # the hosts of registered storage.
+  data_subnet:
 
 # The OpenID Connect provider that signs users in: docs/sign-in.md. While the example with Keycloak is on, it sets
 # these keys and platform_admins instead.
@@ -34,6 +37,23 @@ storage:
     # Where engines outside do, such as Spark.
     published_endpoint: http://127.0.0.1:9000
     region: us-east-1
+
+# SQL that users run. Each query has a DuckDB of its own.
+query:
+  # Where query reaches serve.
+  serve_url: http://serve:8082
+  # Of all queries together. A fifth is kept free, and the rest divided by memory_per_query is how many run at once.
+  # compose.yaml sets this key from .env.
+  memory: 4 GiB
+  # A query gets a thread for each 512 MiB, and one at least. With less, some queries of large tables fail.
+  memory_per_query: 1 GiB
+  # The temporary files of one query, which it writes when its memory is not enough.
+  temp_size: 1 GiB
+  # 12h at most.
+  time_limit: 2m
+  # How many one user, and one project, can run at once.
+  queries_per_principal: 2
+  queries_per_project: 2
 
 runs:
   # The longest time limit that an ingestion or a transformation can have: 12h at most.

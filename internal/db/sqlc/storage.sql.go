@@ -99,6 +99,23 @@ func (q *Queries) GetStorage(ctx context.Context, id uuid.UUID) (Storage, error)
 	return i, err
 }
 
+const getStorageList = `-- name: GetStorageList :one
+SELECT version, ARRAY(SELECT DISTINCT endpoint FROM storages WHERE kind = 's3' ORDER BY endpoint)::text[] AS endpoints
+FROM storage_list
+`
+
+type GetStorageListRow struct {
+	Version   int64
+	Endpoints []string
+}
+
+func (q *Queries) GetStorageList(ctx context.Context) (GetStorageListRow, error) {
+	row := q.db.QueryRow(ctx, getStorageList)
+	var i GetStorageListRow
+	err := row.Scan(&i.Version, &i.Endpoints)
+	return i, err
+}
+
 const listBuckets = `-- name: ListBuckets :many
 SELECT bucket FROM catalogs WHERE project_id = $1 AND storage_id = $2 ORDER BY bucket
 `

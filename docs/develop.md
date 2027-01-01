@@ -13,6 +13,9 @@ shows every recipe.
   images of dlt and dbt.
 - The images of the tools are in `runners/`. `just images` builds them and the platform's; `just test-runners` lints and
   tests the runner in each. `runners/contract.py` is what they share of the [run contract](run-contract.md).
+- `query` has DuckDB built in, through cgo. Its Go files need the build tag `duckdb_arrow`, so that all else builds
+  without a C compiler. `just test-query` tests them in the image that builds them. `just check-query` lints them, and
+  needs a C++ compiler. The DuckDB client is a [copy](https://github.com/moez-rd/coralspace/tree/main/third_party).
 - After a change of `internal/db/schema.sql` or `internal/db/queries/`, run `just sqlc`. `serve` then refuses the
   database it made before; `just db-reset` deletes it, with the files of its catalogs, and starts empty.
 - After a change of the platform API, run `just openapi`. It writes the OpenAPI document and the console's client.

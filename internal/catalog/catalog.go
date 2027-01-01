@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 	"uuid"
 
@@ -20,10 +21,14 @@ var (
 	// Also the answer to a user who may not read the catalog, who must not learn that it exists.
 	ErrNotFound    = errors.New("there is no such catalog")
 	ErrNameTaken   = errors.New("another catalog of the project has this name")
+	ErrBadName     = errors.New("SQL cannot use a catalog with the name main, memory, system or temp: DuckDB has its own")
 	ErrBucketTaken = errors.New("another catalog keeps its files in this bucket")
 	ErrNotMade     = errors.New("the catalog was not made")
 	ErrNotEmpty    = errors.New("the catalog holds a namespace; drop its namespaces first")
 )
+
+// DuckDB attaches no catalog by these names.
+var namesOfDuckDB = []string{"main", "memory", "system", "temp"}
 
 type Catalogs struct {
 	database *db.DB
@@ -90,6 +95,9 @@ func (c *Catalogs) Create(ctx context.Context, owner access.User, projectName st
 	err := c.projects.Change(ctx, owner, projectName, func(queries *sqlc.Queries, in project.Project) error {
 		if err := project.CheckName(name); err != nil {
 			return err
+		}
+		if slices.Contains(namesOfDuckDB, name) {
+			return ErrBadName
 		}
 		id := uuid.New()
 		place, err := c.storages.PlaceFor(ctx, queries, in.ID, id, wanted.Storage, wanted.Bucket)

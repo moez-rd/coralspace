@@ -16,7 +16,11 @@ import (
 	"go.yaml.in/yaml/v3"
 )
 
-const prefix = "CORALSPACE"
+const (
+	prefix = "CORALSPACE"
+	// A token's key stays published for little more than this.
+	longestQuery = 12 * time.Hour
+)
 
 var validName = regexp.MustCompile(`^[a-z0-9_-]+$`)
 
@@ -25,6 +29,7 @@ type Config struct {
 	OIDC           OIDC     `yaml:"oidc"`
 	PlatformAdmins []string `yaml:"platform_admins"`
 	Storage        Storage  `yaml:"storage"`
+	Query          Query    `yaml:"query"`
 	Runs           Runs     `yaml:"runs"`
 	Launcher       Launcher `yaml:"launcher"`
 	Tools          []Tool   `yaml:"tools"`
@@ -36,6 +41,7 @@ type Serve struct {
 	SessionLifetime time.Duration  `yaml:"session_lifetime"`
 	InternalSubnets []netip.Prefix `yaml:"internal_subnets"`
 	LaunchSubnet    netip.Prefix   `yaml:"launch_subnet"`
+	DataSubnet      netip.Prefix   `yaml:"data_subnet"`
 }
 
 type OIDC struct {
@@ -53,6 +59,16 @@ type BuiltInStorage struct {
 	Endpoint          URL    `yaml:"endpoint"`
 	PublishedEndpoint URL    `yaml:"published_endpoint"`
 	Region            string `yaml:"region"`
+}
+
+type Query struct {
+	ServeURL            URL           `yaml:"serve_url"`
+	Memory              string        `yaml:"memory"`
+	MemoryPerQuery      string        `yaml:"memory_per_query"`
+	TempSize            string        `yaml:"temp_size"`
+	TimeLimit           time.Duration `yaml:"time_limit"`
+	QueriesPerPrincipal int           `yaml:"queries_per_principal"`
+	QueriesPerProject   int           `yaml:"queries_per_project"`
 }
 
 type Runs struct {
@@ -106,10 +122,17 @@ func LoadServe(path string) (Config, error) { return load(path, Config.checkServ
 // The launcher reads the same file, but must not need what only serve has.
 func LoadLauncher(path string) (Config, error) { return load(path, Config.checkLauncher) }
 
+// As the launcher, query needs only what it uses.
+func LoadQuery(path string) (Config, error) { return load(path, Config.checkQuery) }
+
 func load(path string, check func(Config) error) (Config, error) {
 	cfg := Config{
-		Serve:    Serve{SessionLifetime: 12 * time.Hour},
-		Storage:  Storage{BuiltIn: BuiltInStorage{Region: "us-east-1"}},
+		Serve:   Serve{SessionLifetime: 12 * time.Hour},
+		Storage: Storage{BuiltIn: BuiltInStorage{Region: "us-east-1"}},
+		Query: Query{
+			Memory: "4 GiB", MemoryPerQuery: "1 GiB", TempSize: "1 GiB",
+			TimeLimit: 2 * time.Minute, QueriesPerPrincipal: 2, QueriesPerProject: 2,
+		},
 		Runs:     Runs{MaxTimeLimit: "12h"},
 		Launcher: Launcher{MaxMemory: "8 GiB", MaxCPUs: 2, MaxProcesses: 512, TotalMemory: "8 GiB"},
 	}
@@ -141,6 +164,8 @@ func (c Config) checkServe() error {
 		return errors.New("serve.internal_subnets is not set")
 	case !c.Serve.LaunchSubnet.IsValid():
 		return errors.New("serve.launch_subnet is not set")
+	case !c.Serve.DataSubnet.IsValid():
+		return errors.New("serve.data_subnet is not set")
 	case c.OIDC.Issuer == "":
 		return errors.New("oidc.issuer is not set")
 	case c.OIDC.ClientID == "":
@@ -151,6 +176,22 @@ func (c Config) checkServe() error {
 		return errors.New("storage.built_in.published_endpoint is not set")
 	case c.Storage.BuiltIn.Region == "":
 		return errors.New("storage.built_in.region is not set")
+	case c.Query.TimeLimit < time.Second || c.Query.TimeLimit > longestQuery:
+		return fmt.Errorf("query.time_limit is %s: it must be from 1s to %s", c.Query.TimeLimit, longestQuery)
+	case c.Query.QueriesPerPrincipal < 1:
+		return fmt.Errorf("query.queries_per_principal is %d: it must be at least 1", c.Query.QueriesPerPrincipal)
+	case c.Query.QueriesPerProject < 1:
+		return fmt.Errorf("query.queries_per_project is %d: it must be at least 1", c.Query.QueriesPerProject)
+	}
+	return nil
+}
+
+func (c Config) checkQuery() error {
+	switch {
+	case c.Serve.InternalURL.URL == nil:
+		return errors.New("serve.internal_url is not set")
+	case c.Query.ServeURL.URL == nil:
+		return errors.New("query.serve_url is not set")
 	}
 	return nil
 }

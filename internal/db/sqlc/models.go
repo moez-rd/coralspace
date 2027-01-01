@@ -179,6 +179,10 @@ type Storage struct {
 	KeyReplacedAt     *time.Time
 }
 
+type StorageList struct {
+	Version int64
+}
+
 type Table struct {
 	ID               uuid.UUID
 	NamespaceID      uuid.UUID

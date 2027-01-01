@@ -29,6 +29,9 @@ func (f Files) Key(ctx context.Context, folder Folder, level access.Level, holde
 	switch holder.Kind {
 	case access.ServiceAccountToken:
 		endpoint, lifetime = f.storage.published, time.Hour
+	case access.QueryToken:
+		// DuckDB asks for another key when this one ends, so a grant that is taken away ends a long query.
+		endpoint, lifetime = f.storage.endpoint, shortestKey
 	case access.RunToken:
 		// dlt never asks for another key.
 		endpoint, lifetime = f.storage.endpoint, max(holder.TimeLimit, shortestKey)

@@ -121,6 +121,9 @@ func TestCatalogNameFollowsItsRules(t *testing.T) {
 			mustBe(t, got, 422, "starts with a letter", "name")
 		}
 	}
+	for _, name := range []string{"main", "memory", "system", "temp"} {
+		mustBe(t, owner.tryCatalog("sales", name), 422, "DuckDB has its own", "name")
+	}
 	if got := owner.catalogs("sales"); len(got) != 3 {
 		t.Errorf("catalogs = %q", got)
 	}

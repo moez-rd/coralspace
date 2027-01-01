@@ -335,7 +335,7 @@ type NamespaceKey struct {
 
 // Nil if the bearer has no write on the namespace, which need not exist yet.
 func (c *Catalogs) NamespaceKey(ctx context.Context, bearer access.Bearer, catalog, namespace string) (*NamespaceKey, error) {
-	reach, err := access.ReachOf(ctx, c.database.Queries, bearer.Project, bearer.Principal, access.Member)
+	reach, err := bearer.Reach(ctx, c.database.Queries)
 	if err != nil {
 		return nil, err
 	}

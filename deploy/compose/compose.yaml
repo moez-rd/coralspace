@@ -19,6 +19,7 @@ services:
       CORALSPACE_DATABASE_URL: postgres://coralspace:${POSTGRES_PASSWORD:?copy .env.example to .env}@postgres:5432/coralspace
       CORALSPACE_SERVE_INTERNAL_SUBNETS: "[${CORALSPACE_DATA_SUBNET}, ${CORALSPACE_DB_SUBNET}, ${CORALSPACE_LAUNCH_SUBNET}]"
       CORALSPACE_SERVE_LAUNCH_SUBNET: ${CORALSPACE_LAUNCH_SUBNET}
+      CORALSPACE_SERVE_DATA_SUBNET: ${CORALSPACE_DATA_SUBNET}
     volumes: ["./coralspace.yaml:/etc/coralspace/coralspace.yaml:ro"]
     networks: [edge, data, db, launch, runs]
     ports: ["${CORALSPACE_BIND:-127.0.0.1}:8080:8080"]
@@ -74,6 +75,38 @@ services:
         condition: service_healthy
     # Its runs have 10 s to end, and serve must hear of it.
     stop_grace_period: 25s
+    restart: unless-stopped
+
+  # Runs the SQL of users. It has no secret of its own, and a crash takes nothing else down.
+  query:
+    image: coralspace:dev
+    platform: linux/amd64
+    entrypoint: [/coralspace-query]
+    environment:
+      CORALSPACE_QUERY_MEMORY: ${CORALSPACE_QUERY_MEMORY:?copy .env.example to .env}
+      # The other keys of coralspace.yaml that can be overridden in .env for it.
+      CORALSPACE_QUERY_MEMORY_PER_QUERY: ${CORALSPACE_QUERY_MEMORY_PER_QUERY:-}
+      CORALSPACE_QUERY_TEMP_SIZE: ${CORALSPACE_QUERY_TEMP_SIZE:-}
+    volumes:
+      - ./coralspace.yaml:/etc/coralspace/coralspace.yaml:ro
+      # Docker sets no bound to a volume. Each query has one, query.temp_size.
+      - query_temp:/duckdb/temp
+    networks: [data]
+    mem_limit: ${CORALSPACE_QUERY_MEMORY}
+    # As much: it gets no swap.
+    memswap_limit: ${CORALSPACE_QUERY_MEMORY}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges]
+    healthcheck:
+      test: [CMD, /coralspace, health, "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 6s
+      start_period: 30s
+      start_interval: 1s
+    depends_on:
+      serve:
+        condition: service_healthy
     restart: unless-stopped
 
   postgres:
@@ -139,4 +172,5 @@ networks:
 
 volumes:
   postgres:
+  query_temp:
   rustfs:

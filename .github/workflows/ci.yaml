@@ -35,6 +35,25 @@ jobs:
           git add --intent-to-add .
           git diff --exit-code
 
+  query:
+    name: Query
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: console/package.json
+      - uses: extractions/setup-just@v4
+      - run: go vet -tags duckdb_arrow ./...
+      - uses: golangci/golangci-lint-action@v10
+        with:
+          version: v2.16.0
+          args: --build-tags duckdb_arrow
+      - run: just test-query
+
   console:
     name: Console
     runs-on: ubuntu-latest

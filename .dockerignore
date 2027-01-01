@@ -3,6 +3,7 @@
 !go.sum
 !cmd
 !internal
+!third_party
 !console
 
 **/node_modules

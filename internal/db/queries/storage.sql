@@ -13,6 +13,10 @@ FROM storages s
 WHERE s.kind = 'built_in' OR s.project_id = @project_id
 ORDER BY s.kind, s.name;
 
+-- name: GetStorageList :one
+SELECT version, ARRAY(SELECT DISTINCT endpoint FROM storages WHERE kind = 's3' ORDER BY endpoint)::text[] AS endpoints
+FROM storage_list;
+
 -- name: GetStorage :one
 SELECT * FROM storages WHERE id = $1;
 

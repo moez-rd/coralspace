@@ -23,7 +23,7 @@ func write(t *testing.T, name, text string) string {
 
 const (
 	serve   = "serve: {public_url: https://lake.example.test, " + inside + "}\n"
-	inside  = "internal_url: http://serve:8080, internal_subnets: [10.1.0.0/24], launch_subnet: 10.1.0.0/24"
+	inside  = "internal_url: http://serve:8080, internal_subnets: [10.1.0.0/24], launch_subnet: 10.1.0.0/24, data_subnet: 10.1.0.0/24"
 	oidc    = "oidc: {issuer: https://id.example.test, client_id: lake}\n"
 	storage = "storage: {built_in: {endpoint: http://rustfs:9000, published_endpoint: https://s3.example.test}}\n"
 )
@@ -36,6 +36,7 @@ serve:
   session_lifetime: 30m
   internal_subnets: [10.1.0.0/24, 10.2.0.0/24]
   launch_subnet: 10.2.0.0/24
+  data_subnet: 10.1.0.0/24
 oidc:
   issuer: https://id.example.test/realms/lake
   internal_url: http://keycloak:8080/realms/lake
@@ -64,6 +65,9 @@ storage:
 	}
 	if got := cfg.Serve.LaunchSubnet; got != netip.MustParsePrefix("10.2.0.0/24") {
 		t.Errorf("launch subnet = %s", got)
+	}
+	if got := cfg.Serve.DataSubnet; got != netip.MustParsePrefix("10.1.0.0/24") {
+		t.Errorf("data subnet = %s", got)
 	}
 	if want := (config.OIDC{
 		Issuer:      "https://id.example.test/realms/lake",
@@ -151,6 +155,11 @@ func TestWrongConfigurationIsRefusedNamingItsCause(t *testing.T) {
 		"no internal URL":  {file: "serve: {public_url: https://lake.example.test}\n" + oidc + storage, want: "serve.internal_url"},
 		"no subnets":       {file: strings.Replace(valid, "internal_subnets: [10.1.0.0/24], ", "", 1), want: "serve.internal_subnets"},
 		"no launch subnet": {file: strings.Replace(valid, ", launch_subnet: 10.1.0.0/24", "", 1), want: "serve.launch_subnet"},
+		"no data subnet":   {file: strings.Replace(valid, ", data_subnet: 10.1.0.0/24", "", 1), want: "serve.data_subnet"},
+		"no query time":    {file: valid + "query: {time_limit: 0s}\n", want: "query.time_limit"},
+		"a day's query":    {file: valid + "query: {time_limit: 24h}\n", want: "query.time_limit"},
+		"no query at once": {file: valid + "query: {queries_per_principal: 0}\n", want: "query.queries_per_principal"},
+		"none per project": {file: valid + "query: {queries_per_project: 0}\n", want: "query.queries_per_project"},
 		"no subnet":        {file: "serve: {public_url: https://lake.example.test, internal_subnets: [10.1.0.0]}\n", want: "10.1.0.0"},
 		"no lifetime":      {file: strings.Replace(valid, "serve: {", "serve: {session_lifetime: 0s, ", 1), want: "serve.session_lifetime"},
 		"no storage":       {file: serve + oidc, want: "storage.built_in.endpoint"},
@@ -204,6 +213,29 @@ func TestWrongLauncherIsRefusedNamingItsCause(t *testing.T) {
 				t.Errorf("error = %v, want one that names %s", err, test.want)
 			}
 		})
+	}
+}
+
+func TestQueryNeedsOnlyItsOwnPart(t *testing.T) {
+	const query = "serve: {internal_url: http://serve:8080}\nquery: {serve_url: http://serve:8082}\n"
+	cfg, err := config.LoadQuery(write(t, "coralspace.yaml", query))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := config.Query{
+		ServeURL: cfg.Query.ServeURL, Memory: "4 GiB", MemoryPerQuery: "1 GiB", TempSize: "1 GiB",
+		TimeLimit: 2 * time.Minute, QueriesPerPrincipal: 2, QueriesPerProject: 2,
+	}
+	if cfg.Query != want {
+		t.Errorf("unless set, query = %+v", cfg.Query)
+	}
+	for key, file := range map[string]string{
+		"serve.internal_url": "query: {serve_url: http://serve:8082}\n",
+		"query.serve_url":    "serve: {internal_url: http://serve:8080}\n",
+	} {
+		if _, err := config.LoadQuery(write(t, "coralspace.yaml", file)); err == nil || !strings.Contains(err.Error(), key) {
+			t.Errorf("error = %v, want one that names %s", err, key)
+		}
 	}
 }
 

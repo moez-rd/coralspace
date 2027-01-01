@@ -113,6 +113,7 @@ func (r *Runs) namespaceKey(ctx context.Context, run sqlc.Run) (*SpecKey, error)
 	key, err := r.catalogs.NamespaceKey(ctx, access.Bearer{
 		Kind:      access.RunToken,
 		Principal: access.Principal{Kind: access.ServiceAccountPrincipal, ID: *run.RunAsID},
+		Role:      access.Member,
 		Project:   run.ProjectID,
 		TimeLimit: time.Duration(run.TimeLimitSeconds) * time.Second,
 	}, run.CatalogName, run.NamespaceName)

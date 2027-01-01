@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"time"
 	"uuid"
 
@@ -21,6 +20,8 @@ const (
 	LongestRun = 12 * time.Hour
 	// A run's token outlives its time limit by this, for what goes before its container starts and after it is stopped.
 	runTokenGrace = 10 * time.Minute
+	// A query waits for its turn before its time limit starts, and its token must last until it has read its tables.
+	queryTokenGrace = time.Minute
 )
 
 type TokenKind string
@@ -28,12 +29,16 @@ type TokenKind string
 const (
 	ServiceAccountToken TokenKind = "service_account"
 	RunToken            TokenKind = "run"
+	// Of a user's SQL. It only reads, whatever the user may change.
+	QueryToken TokenKind = "query"
 )
 
 var (
 	// One answer for all reasons: it must not tell whoever guesses which part was right.
 	ErrBadCredentials = errors.New("the client id or secret is wrong, or the service account is disabled")
 	ErrBadToken       = errors.New("the token is not valid, or no longer is")
+	// The keys that signed the newest tokens may not have been read yet.
+	ErrUnknownKey = errors.New("no known key signed the token")
 )
 
 // Issues and checks the platform's own tokens. Those of the identity provider only sign users in.
@@ -49,6 +54,7 @@ type Bearer struct {
 	Kind TokenKind
 	// Of a run's token, the service account that the run acts as.
 	Principal Principal
+	Role      Role
 	Project   uuid.UUID
 	// Of a run's token only.
 	TimeLimit time.Duration
@@ -86,7 +92,11 @@ func (t *Tokens) IssueToRun(ctx context.Context, project uuid.UUID, number int64
 	return t.issue(ctx, account, timeLimit+runTokenGrace, claims{Project: project, Kind: RunToken, Run: number})
 }
 
-func (t *Tokens) issue(ctx context.Context, account uuid.UUID, lifetime time.Duration, said claims) (string, error) {
+func (t *Tokens) IssueToQuery(ctx context.Context, project, user uuid.UUID, timeLimit time.Duration) (string, error) {
+	return t.issue(ctx, user, timeLimit+queryTokenGrace, claims{Project: project, Kind: QueryToken})
+}
+
+func (t *Tokens) issue(ctx context.Context, subject uuid.UUID, lifetime time.Duration, said claims) (string, error) {
 	keys, err := t.keys(ctx)
 	if err != nil {
 		return "", err
@@ -98,7 +108,7 @@ func (t *Tokens) issue(ctx context.Context, account uuid.UUID, lifetime time.Dur
 	now := t.now()
 	said.Claims = jwt.Claims{
 		Issuer:   t.issuer,
-		Subject:  account.String(),
+		Subject:  subject.String(),
 		IssuedAt: jwt.NewNumericDate(now),
 		Expiry:   jwt.NewNumericDate(now.Add(lifetime)),
 	}
@@ -109,27 +119,15 @@ func (t *Tokens) issue(ctx context.Context, account uuid.UUID, lifetime time.Dur
 	return token, nil
 }
 
-// Asks the database every time, so that a service account that is disabled or deleted, or a run that has ended, is
-// refused at its next request.
+// Asks the database every time, so that a service account that is disabled or deleted, a run that has ended, or a user
+// who is no longer a member, is refused at its next request.
 func (t *Tokens) Check(ctx context.Context, token string) (Bearer, error) {
-	parsed, err := jwt.ParseSigned(token, []jose.SignatureAlgorithm{jose.RS256})
-	if err != nil {
-		return Bearer{}, ErrBadToken
-	}
-	keys, err := t.keys(ctx)
+	keys, err := t.PublicKeys(ctx)
 	if err != nil {
 		return Bearer{}, err
 	}
-	signed := slices.IndexFunc(keys, func(key signingKey) bool { return key.id.String() == parsed.Headers[0].KeyID })
-	if signed < 0 {
-		return Bearer{}, ErrBadToken
-	}
-	var said claims
-	if err := parsed.Claims(keys[signed].public, &said); err != nil {
-		return Bearer{}, ErrBadToken
-	}
-	// No leeway: the same clock wrote the times.
-	if err := said.ValidateWithLeeway(jwt.Expected{Issuer: t.issuer, Time: t.now()}, 0); err != nil {
+	said, err := read(token, keys, t.now())
+	if err != nil || said.Issuer != t.issuer {
 		return Bearer{}, ErrBadToken
 	}
 	var bearer Bearer
@@ -138,6 +136,8 @@ func (t *Tokens) Check(ctx context.Context, token string) (Bearer, error) {
 		bearer, err = t.serviceAccount(ctx, said.Subject)
 	case RunToken:
 		bearer, err = t.run(ctx, said.Project, said.Run)
+	case QueryToken:
+		bearer, err = t.user(ctx, said.Project, said.Subject)
 	default:
 		return Bearer{}, ErrBadToken
 	}
@@ -150,21 +150,63 @@ func (t *Tokens) Check(ctx context.Context, token string) (Bearer, error) {
 	return bearer, nil
 }
 
+func read(token string, keys jose.JSONWebKeySet, now time.Time) (claims, error) {
+	parsed, err := jwt.ParseSigned(token, []jose.SignatureAlgorithm{jose.RS256})
+	if err != nil {
+		return claims{}, ErrBadToken
+	}
+	signed := keys.Key(parsed.Headers[0].KeyID)
+	if len(signed) == 0 {
+		return claims{}, ErrUnknownKey
+	}
+	var said claims
+	if err := parsed.Claims(signed[0], &said); err != nil {
+		return claims{}, ErrBadToken
+	}
+	// No leeway: the clock that wrote the times is serve's, or that of a container beside it.
+	if err := said.ValidateWithLeeway(jwt.Expected{Time: now}, 0); err != nil {
+		return claims{}, ErrBadToken
+	}
+	return said, nil
+}
+
+// Checks a query's token where there is no database: whether the user is still a member shows at the catalog.
+func ReadQueryToken(token string, keys jose.JSONWebKeySet, now time.Time) (Bearer, error) {
+	said, err := read(token, keys, now)
+	if err != nil {
+		return Bearer{}, err
+	}
+	user, err := uuid.Parse(said.Subject)
+	if err != nil || said.Kind != QueryToken {
+		return Bearer{}, ErrBadToken
+	}
+	return Bearer{Kind: QueryToken, Principal: Principal{UserPrincipal, user}, Project: said.Project}, nil
+}
+
 func (t *Tokens) serviceAccount(ctx context.Context, subject string) (Bearer, error) {
 	account, err := uuid.Parse(subject)
 	if err != nil {
 		return Bearer{}, err
 	}
 	project, err := t.database.GetProjectOfServiceAccount(ctx, account)
-	return Bearer{Kind: ServiceAccountToken, Principal: Principal{ServiceAccountPrincipal, account}, Project: project}, err
+	return Bearer{Kind: ServiceAccountToken, Principal: Principal{ServiceAccountPrincipal, account}, Role: Member, Project: project}, err
 }
 
 func (t *Tokens) run(ctx context.Context, project uuid.UUID, number int64) (Bearer, error) {
 	run, err := t.database.GetBearerOfRun(ctx, sqlc.GetBearerOfRunParams{ProjectID: project, Number: number})
 	return Bearer{
-		Kind: RunToken, Principal: Principal{ServiceAccountPrincipal, run.AccountID}, Project: project,
+		Kind: RunToken, Principal: Principal{ServiceAccountPrincipal, run.AccountID}, Role: Member, Project: project,
 		TimeLimit: time.Duration(run.TimeLimitSeconds) * time.Second,
 	}, err
+}
+
+func (t *Tokens) user(ctx context.Context, project uuid.UUID, subject string) (Bearer, error) {
+	user, err := uuid.Parse(subject)
+	if err != nil {
+		return Bearer{}, err
+	}
+	role, err := t.database.GetRole(ctx, sqlc.GetRoleParams{ProjectID: project, UserID: user})
+	return Bearer{Kind: QueryToken, Principal: Principal{UserPrincipal, user}, Role: Role(role), Project: project}, err
 }
 
 // What others check the tokens with.

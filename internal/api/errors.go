@@ -47,6 +47,7 @@ var refusals = []struct {
 	{project.ErrHoldsCatalogs, http.StatusConflict, ""},
 	{catalog.ErrNotFound, http.StatusNotFound, ""},
 	{catalog.ErrNameTaken, http.StatusConflict, "name"},
+	{catalog.ErrBadName, http.StatusUnprocessableEntity, "name"},
 	{catalog.ErrBucketTaken, http.StatusConflict, "bucket"},
 	{catalog.ErrNotMade, http.StatusInternalServerError, ""},
 	{catalog.ErrNotEmpty, http.StatusConflict, ""},

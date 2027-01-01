@@ -69,7 +69,7 @@ func (c *Catalogs) open(ctx context.Context, bearer access.Bearer, r *http.Reque
 	if err != nil {
 		return opened{}, fmt.Errorf("read catalog %s: %w", id, err)
 	}
-	reach, err := access.ReachOf(ctx, c.database.Queries, bearer.Project, bearer.Principal, access.Member)
+	reach, err := bearer.Reach(ctx, c.database.Queries)
 	if err != nil {
 		return opened{}, err
 	}

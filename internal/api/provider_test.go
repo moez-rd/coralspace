@@ -192,9 +192,10 @@ type platform struct {
 	database    *db.DB
 	databaseURL string
 	provider    *provider
-	// Where launchers reach it.
-	launcherURL string
-	stop        func()
+	tokens      *access.Tokens
+	// Where launchers reach it, and the containers in the network data.
+	launcherURL, dataURL string
+	stop                 func()
 }
 
 const (
@@ -285,6 +286,7 @@ func start(t *testing.T, s settings) platform {
 	server.Config.Handler = checkContract(t, api.Public(database, users, tokens, projects, catalogs, connections, targets, runs, publicURL, s.console))
 	server.Start()
 	launchers := httptest.NewServer(runs.LauncherAPI(launcherToken))
+	data := httptest.NewServer(api.Data(database, tokens, storages))
 	watching, stopWatching := context.WithCancel(context.Background())
 	var watch sync.WaitGroup
 	watch.Go(func() { runs.Watch(watching) })
@@ -293,9 +295,10 @@ func start(t *testing.T, s settings) platform {
 		watch.Wait()
 		server.Close()
 		launchers.Close()
+		data.Close()
 	})
 	t.Cleanup(stop)
-	return platform{s.clock, address, database, s.databaseURL, idp, launchers.URL, stop}
+	return platform{s.clock, address, database, s.databaseURL, idp, tokens, launchers.URL, data.URL, stop}
 }
 
 type browser struct {

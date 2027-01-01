@@ -16,6 +16,10 @@ images:
 test *args:
     bun scripts/test.ts {{ args }}
 
+# Tests of `query`, in the image that builds it, since DuckDB needs cgo; takes arguments such as -run=Log
+test-query *args:
+    bun scripts/test-query.ts {{ args }}
+
 # Lint and tests of the tools' runners, in their images
 test-runners:
     docker build --platform linux/amd64 --target test --tag coralspace-dlt:tests --file runners/dlt/Dockerfile runners
@@ -27,6 +31,11 @@ test-runners:
 check:
     go vet ./...
     golangci-lint run
+
+# The same for the Go files that need DuckDB, which takes a C++ compiler
+check-query:
+    go vet -tags duckdb_arrow ./...
+    golangci-lint run --build-tags duckdb_arrow
 
 # Generate internal/db/sqlc from the schema and the queries
 sqlc:

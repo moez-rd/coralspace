@@ -33,6 +33,7 @@ import (
 const (
 	publicAddress = ":8080"
 	launcherPort  = "8081"
+	dataPort      = "8082"
 	// Docker kills a container 10 s after it asks it to stop.
 	stopTimeout = 8 * time.Second
 )
@@ -114,12 +115,16 @@ func runServe(ctx context.Context, configPath string) error {
 	if err != nil {
 		return fmt.Errorf("open the public listener: %w", err)
 	}
-	launchers, err := listenIn(ctx, cfg.Serve.LaunchSubnet, launcherPort)
+	launchers, err := listenIn(ctx, "serve.launch_subnet", cfg.Serve.LaunchSubnet, launcherPort)
 	if err != nil {
 		return fmt.Errorf("open the listener for launchers: %w", err)
 	}
+	data, err := listenIn(ctx, "serve.data_subnet", cfg.Serve.DataSubnet, dataPort)
+	if err != nil {
+		return fmt.Errorf("open the listener for query and egress: %w", err)
+	}
 	slog.Info("serve is ready", "address", listener.Addr().String(), "public_url", cfg.Serve.PublicURL.String(),
-		"launchers", launchers.Addr().String())
+		"launchers", launchers.Addr().String(), "data", data.Addr().String())
 	users := access.New(database, access.Provider{
 		Issuer:       cfg.OIDC.Issuer,
 		InternalURL:  cfg.OIDC.InternalURL,
@@ -136,11 +141,12 @@ func runServe(ctx context.Context, configPath string) error {
 	return answer(ctx, map[net.Listener]http.Handler{
 		listener:  api.Public(database, users, tokens, projects, catalogs, connections, targets, allRuns, cfg.Serve.PublicURL.URL, consoleFiles),
 		launchers: allRuns.LauncherAPI(launcherToken),
+		data:      api.Data(database, tokens, storages),
 	})
 }
 
 // Listens at this machine's own address in the subnet, so that no other network reaches the port.
-func listenIn(ctx context.Context, subnet netip.Prefix, port string) (net.Listener, error) {
+func listenIn(ctx context.Context, key string, subnet netip.Prefix, port string) (net.Listener, error) {
 	addresses, err := net.InterfaceAddrs()
 	if err != nil {
 		return nil, err
@@ -151,7 +157,7 @@ func listenIn(ctx context.Context, subnet netip.Prefix, port string) (net.Listen
 			return (&net.ListenConfig{}).Listen(ctx, "tcp", net.JoinHostPort(address.Addr().String(), port))
 		}
 	}
-	return nil, fmt.Errorf("serve has no address in %s, which is serve.launch_subnet", subnet)
+	return nil, fmt.Errorf("serve has no address in %s, which is %s", subnet, key)
 }
 
 func readTools(cfg config.Config) (tools *tool.Tools, totalMemory memory.Amount, err error) {

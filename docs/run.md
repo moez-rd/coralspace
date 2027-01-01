@@ -25,6 +25,10 @@ The launcher starts the containers of runs, so it holds Docker's socket. Whoever
 launcher has no other secret than its token and opens no port. Each run gets a network of its own in
 `CORALSPACE_RUN_SUBNETS`. `docker compose stop` and `down` stop the runs that are going on, which then fail.
 
+`query` runs SQL, in the memory that `CORALSPACE_QUERY_MEMORY` gives it, 4 GiB at first. `query` in `coralspace.yaml`
+divides it among the queries that run at once. It reaches only `serve` and the built-in storage, and if it crashes, the
+rest goes on.
+
 Compose does not build the images of the tools. Without them, no run starts:
 
 ```sh

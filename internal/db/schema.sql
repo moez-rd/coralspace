@@ -103,6 +103,23 @@ CREATE TABLE storages (
 CREATE UNIQUE INDEX storages_built_in ON storages (kind) WHERE kind = 'built_in';
 CREATE UNIQUE INDEX storages_name ON storages (project_id, name);
 
+-- One row. Its version grows with every storage that is registered or deleted, so that whoever keeps the list of them can
+-- tell an old one.
+CREATE TABLE storage_list (
+    version bigint NOT NULL
+);
+INSERT INTO storage_list VALUES (0);
+
+CREATE FUNCTION change_storage_list() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+    UPDATE storage_list SET version = version + 1;
+    RETURN NULL;
+END;
+$$;
+-- A trigger, since a project that is deleted takes its storage with it.
+CREATE TRIGGER storages_change_list AFTER INSERT OR DELETE ON storages
+FOR EACH ROW EXECUTE FUNCTION change_storage_list();
+
 CREATE TABLE catalogs (
     id uuid PRIMARY KEY,
     -- Without ON DELETE: a project that holds a catalog is not deleted.

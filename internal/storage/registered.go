@@ -89,6 +89,23 @@ func (s *Storages) List(ctx context.Context, queries *sqlc.Queries, project uuid
 	return listed, nil
 }
 
+// The hosts of the storage that projects registered. The version grows with every change of them.
+func (s *Storages) Hosts(ctx context.Context, queries *sqlc.Queries) (version int64, hosts []string, err error) {
+	list, err := queries.GetStorageList(ctx)
+	if err != nil {
+		return 0, nil, fmt.Errorf("list the hosts of storage: %w", err)
+	}
+	hosts = make([]string, len(list.Endpoints))
+	for i, one := range list.Endpoints {
+		endpoint, err := url.Parse(one)
+		if err != nil {
+			return 0, nil, fmt.Errorf("read the endpoint of a storage: %w", err)
+		}
+		hosts[i] = endpoint.Host
+	}
+	return list.Version, hosts, nil
+}
+
 func view(row sqlc.Storage, catalogs []string) Storage {
 	return Storage{
 		BuiltIn:           row.ProjectID == nil,

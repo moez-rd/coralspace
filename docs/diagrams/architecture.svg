@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1080" viewBox="0 0 1500 1080" role="img" aria-labelledby="title desc">
   <title id="title">Coralspace architecture</title>
-  <desc id="desc">One image runs as four containers: serve, query, egress and launcher. serve holds every key and talks to PostgreSQL. It listens three times: on every interface for the console, the API, sign-in, the catalog and tokens; on launch only for the launcher; on data only for the storage list and the public signing keys that query and egress read without a token. query runs a new, locked DuckDB for each query, takes only SELECT, holds no standing secret and reaches outside storage only through egress. The launcher holds only the Docker socket and a token, pulls work from serve and starts the run containers, which read their spec on stdin and report on stdout and stderr through the launcher. RustFS is the built-in storage; it publishes its S3 port on the network runs, so outside engines reach it there. Each run container is in a network of its own, with the internet, where the launcher also puts the containers of the network runs, serve and RustFS. So no run reaches another.</desc>
+  <desc id="desc">One image runs as four containers: serve, query, egress and launcher. serve holds every key and talks to PostgreSQL. It listens three times: on every interface for the console, the API, sign-in, the catalog and tokens; on launch only for the launcher; on data only, without a token, for the public signing keys, by which query checks tokens, and the hosts of registered storage, which egress allows. query runs a new DuckDB for each query, locked to the catalog and the storage of the asking project, takes only SELECT, holds no standing secret and reaches outside storage only through egress. The launcher holds only the Docker socket and a token, pulls work from serve and starts the run containers, which read their spec on stdin and report on stdout and stderr through the launcher. RustFS is the built-in storage; it publishes its S3 port on the network runs, so outside engines reach it there. Each run container is in a network of its own, with the internet, where the launcher also puts the containers of the network runs, serve and RustFS. So no run reaches another.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#4B5563"/>
@@ -105,7 +105,7 @@
     <text class="h3" x="370" y="508">Listens three times</text>
     <text class="s" x="370" y="530"><tspan class="b">Every interface:</tspan> console, API, sign-in, catalog, tokens</text>
     <text class="s" x="370" y="548"><tspan class="b">launch only:</tspan> the launcher's API, with its token</text>
-    <text class="s" x="370" y="566"><tspan class="b">data only:</tspan> storage list and signing keys, no token</text>
+    <text class="s" x="370" y="566"><tspan class="b">data only:</tspan> signing keys and storage hosts, no token</text>
 
     <rect class="edge" x="370" y="582" width="52" height="22" rx="11"/>
     <text class="tt edge-t" x="396" y="597" text-anchor="middle">edge</text>
@@ -166,12 +166,12 @@
     <text class="mono" x="370" y="730">query</text>
     <rect class="img" x="474" y="714" width="118" height="22" rx="11"/>
     <text class="tt img-t" x="533" y="729" text-anchor="middle">image: coralspace</text>
-    <text class="s" x="370" y="756">DuckDB, built in; one per query</text>
-    <text class="s" x="370" y="775">SQL from the console and REST API</text>
-    <text class="s" x="370" y="794">Only SELECT. No standing secret:</text>
-    <text class="s" x="370" y="813">one user token per query</text>
-    <text class="s" x="370" y="832">Ends itself when it hangs;</text>
-    <text class="s" x="370" y="851">Docker or Kubernetes restarts it</text>
+    <text class="s" x="370" y="756">DuckDB, built in; one per query,</text>
+    <text class="s" x="370" y="774">locked to the project's storage</text>
+    <text class="s" x="370" y="792">SQL from the console and REST API</text>
+    <text class="s" x="370" y="810">Only SELECT. No standing secret:</text>
+    <text class="s" x="370" y="828">one user token per query</text>
+    <text class="s" x="370" y="846">A crash ends it; it starts again</text>
     <rect class="data" x="370" y="866" width="52" height="22" rx="11"/>
     <text class="tt data-t" x="396" y="881" text-anchor="middle">data</text>
   </g>
