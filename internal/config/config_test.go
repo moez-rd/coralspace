@@ -221,23 +221,45 @@ func TestWrongLauncherIsRefusedNamingItsCause(t *testing.T) {
 }
 
 func TestQueryNeedsOnlyItsOwnPart(t *testing.T) {
-	const query = "serve: {internal_url: http://serve:8080}\nquery: {serve_url: http://serve:8082}\n"
+	const (
+		serve   = "serve: {internal_url: http://serve:8080}\n"
+		storage = "storage: {built_in: {endpoint: http://rustfs:9000}}\n"
+		query   = serve + storage + "query: {serve_url: http://serve:8082, egress_url: http://egress:3128}\n"
+	)
 	cfg, err := config.LoadQuery(write(t, "coralspace.yaml", query))
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := config.Query{
-		ServeURL: cfg.Query.ServeURL, Memory: "4 GiB", MemoryPerQuery: "1 GiB", TempSize: "1 GiB",
+		ServeURL: cfg.Query.ServeURL, EgressURL: cfg.Query.EgressURL, Memory: "4 GiB", MemoryPerQuery: "1 GiB", TempSize: "1 GiB",
 		TimeLimit: 2 * time.Minute, QueriesPerPrincipal: 2, QueriesPerProject: 2,
 	}
 	if cfg.Query != want {
 		t.Errorf("unless set, query = %+v", cfg.Query)
 	}
 	for key, file := range map[string]string{
-		"serve.internal_url": "query: {serve_url: http://serve:8082}\n",
-		"query.serve_url":    "serve: {internal_url: http://serve:8080}\n",
+		"serve.internal_url":        strings.Replace(query, serve, "", 1),
+		"query.serve_url":           strings.Replace(query, "serve_url: http://serve:8082, ", "", 1),
+		"query.egress_url":          strings.Replace(query, ", egress_url: http://egress:3128", "", 1),
+		"storage.built_in.endpoint": strings.Replace(query, storage, "", 1),
 	} {
 		if _, err := config.LoadQuery(write(t, "coralspace.yaml", file)); err == nil || !strings.Contains(err.Error(), key) {
+			t.Errorf("error = %v, want one that names %s", err, key)
+		}
+	}
+}
+
+func TestEgressNeedsOnlyItsOwnPart(t *testing.T) {
+	const egress = "serve: {internal_subnets: [10.1.0.0/24], data_subnet: 10.1.0.0/24}\negress: {serve_url: http://serve:8082}\n"
+	if _, err := config.LoadEgress(write(t, "coralspace.yaml", egress)); err != nil {
+		t.Fatal(err)
+	}
+	for key, left := range map[string]string{
+		"serve.internal_subnets": "internal_subnets: [10.1.0.0/24], ",
+		"serve.data_subnet":      ", data_subnet: 10.1.0.0/24",
+		"egress.serve_url":       "serve_url: http://serve:8082",
+	} {
+		if _, err := config.LoadEgress(write(t, "coralspace.yaml", strings.Replace(egress, left, "", 1))); err == nil || !strings.Contains(err.Error(), key) {
 			t.Errorf("error = %v, want one that names %s", err, key)
 		}
 	}

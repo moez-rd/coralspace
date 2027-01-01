@@ -23,6 +23,8 @@ services:
       RUSTFS_ACCESS_KEY: coralspace
       RUSTFS_SECRET_KEY: coralspace-test
       RUSTFS_CONSOLE_ENABLE: "false"
+      # Below this name, each bucket has a host of its own.
+      RUSTFS_SERVER_DOMAINS: s3.example.test
       # Empty: it logs to its output, not into files.
       RUSTFS_OBS_LOG_DIRECTORY: ""
     # The image runs as this user.

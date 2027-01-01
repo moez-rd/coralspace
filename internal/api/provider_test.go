@@ -307,8 +307,8 @@ func start(t *testing.T, s settings) platform {
 	server.Config.Handler = checkContract(t, api.Public(database, users, tokens, projects, catalogs, connections, targets, runs, queries, publicURL, s.console))
 	server.Start()
 	launchers := httptest.NewServer(runs.LauncherAPI(launcherToken))
-	data := httptest.NewServer(api.Data(database, tokens, storages))
 	watching, stopWatching := context.WithCancel(context.Background())
+	data := httptest.NewServer(api.Data(watching, database, tokens, storages))
 	var watch sync.WaitGroup
 	watch.Go(func() { runs.Watch(watching) })
 	stop := sync.OnceFunc(func() {

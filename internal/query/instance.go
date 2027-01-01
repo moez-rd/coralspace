@@ -74,6 +74,10 @@ func (i *instance) start(ctx context.Context, settings Settings) error {
 		"SET allow_community_extensions = false",
 		"SET allow_extension_repositories = 'forbidden'",
 		"SET allow_persistent_secrets = false",
+		"SET http_proxy = "+literal(settings.Egress.Host),
+		"SET ca_cert_file = "+literal(settings.CAFile),
+		// Or DuckDB may not read it either, once locked.
+		"SET allowed_paths = ["+literal(settings.CAFile)+"]",
 		"SET max_temp_directory_size = "+literal(mib(settings.TempSize)),
 		// Or a TIMETZ loses its offset, a large UHUGEINT turns negative, and no one can tell a HUGEINT from a DECIMAL.
 		"SET arrow_lossless_conversion = true",

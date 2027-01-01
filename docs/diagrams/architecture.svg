@@ -199,7 +199,9 @@
     <text class="s" x="950" y="756">Forward proxy</text>
     <text class="s" x="950" y="775">Allows only the hosts of</text>
     <text class="s" x="950" y="794">registered storage</text>
-    <text class="s" x="950" y="813">Refuses private addresses</text>
+    <text class="s" x="950" y="813">Resolves names itself; refuses</text>
+    <text class="s" x="950" y="832">the platform's own addresses,</text>
+    <text class="s" x="950" y="851">loopback and link-local</text>
     <rect class="data" x="950" y="866" width="52" height="22" rx="11"/>
     <text class="tt data-t" x="976" y="881" text-anchor="middle">data</text>
     <rect class="edge" x="1010" y="866" width="52" height="22" rx="11"/>

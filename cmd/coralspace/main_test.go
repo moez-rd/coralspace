@@ -42,7 +42,7 @@ func TestHealthExitsZeroOnlyOn200(t *testing.T) {
 }
 
 func TestWrongUseExitsTwo(t *testing.T) {
-	for _, args := range [][]string{{}, {"unknown"}, {"health"}, {"serve", "extra"}, {"serve", "-unknown"}, {"launcher", "extra"}, {"openapi"}} {
+	for _, args := range [][]string{{}, {"unknown"}, {"health"}, {"serve", "extra"}, {"serve", "-unknown"}, {"launcher", "extra"}, {"egress", "extra"}, {"openapi"}} {
 		if got := run(args, t.Output()); got != 2 {
 			t.Errorf("coralspace %v = %d, want 2", args, got)
 		}
@@ -60,17 +60,17 @@ func TestServeSaysWhyItDoesNotStart(t *testing.T) {
 	}
 }
 
-func TestServeListensForTheRestOfThePlatformOnlyInASubnet(t *testing.T) {
+func TestRestOfThePlatformIsListenedForOnlyInASubnet(t *testing.T) {
 	listener, err := listenIn(t.Context(), "serve.data_subnet", netip.MustParsePrefix("127.0.0.0/8"), "0")
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = listener.Close() })
 	if got := listener.Addr().(*net.TCPAddr).IP; !got.IsLoopback() {
-		t.Errorf("serve listens at %s", got)
+		t.Errorf("it listens at %s", got)
 	}
 	if _, err := listenIn(t.Context(), "serve.data_subnet", netip.MustParsePrefix("192.0.2.0/24"), "0"); err == nil || !strings.Contains(err.Error(), "serve.data_subnet") {
-		t.Errorf("in a subnet without serve, error = %v", err)
+		t.Errorf("in another subnet, error = %v", err)
 	}
 }
 

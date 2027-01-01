@@ -13,7 +13,7 @@ serve:
   internal_subnets: []
   # The one of them that launchers are in. Only there does serve listen for them, on port 8081.
   launch_subnet:
-  # The one of them that query is in. Only there does serve tell, on port 8082 and without a token, its public keys and
+  # The one of them that query and egress are in. Only there does egress listen, and does serve tell, on port 8082 and without a token, its public keys and
   # the hosts of registered storage.
   data_subnet:
 
@@ -44,6 +44,8 @@ query:
   url: http://query:8080
   # Where query reaches serve.
   serve_url: http://serve:8082
+  # Where it reaches egress, its only way to the storage that projects register.
+  egress_url: http://egress:3128
   # Of all queries together. A fifth is kept free, and the rest divided by memory_per_query is how many run at once.
   # compose.yaml sets this key from .env.
   memory: 4 GiB
@@ -56,6 +58,11 @@ query:
   # How many one user, and one project, can run at once.
   queries_per_principal: 2
   queries_per_project: 2
+
+# The proxy between query and the storage that projects register. It lets through the hosts of that storage and no others.
+egress:
+  # Where it reaches serve, which tells it the hosts.
+  serve_url: http://serve:8082
 
 runs:
   # The longest time limit that an ingestion or a transformation can have: 12h at most.

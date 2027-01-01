@@ -30,6 +30,7 @@ type Config struct {
 	PlatformAdmins []string `yaml:"platform_admins"`
 	Storage        Storage  `yaml:"storage"`
 	Query          Query    `yaml:"query"`
+	Egress         Egress   `yaml:"egress"`
 	Runs           Runs     `yaml:"runs"`
 	Launcher       Launcher `yaml:"launcher"`
 	Tools          []Tool   `yaml:"tools"`
@@ -64,12 +65,17 @@ type BuiltInStorage struct {
 type Query struct {
 	URL                 URL           `yaml:"url"`
 	ServeURL            URL           `yaml:"serve_url"`
+	EgressURL           URL           `yaml:"egress_url"`
 	Memory              string        `yaml:"memory"`
 	MemoryPerQuery      string        `yaml:"memory_per_query"`
 	TempSize            string        `yaml:"temp_size"`
 	TimeLimit           time.Duration `yaml:"time_limit"`
 	QueriesPerPrincipal int           `yaml:"queries_per_principal"`
 	QueriesPerProject   int           `yaml:"queries_per_project"`
+}
+
+type Egress struct {
+	ServeURL URL `yaml:"serve_url"`
 }
 
 type Runs struct {
@@ -125,6 +131,9 @@ func LoadLauncher(path string) (Config, error) { return load(path, Config.checkL
 
 // As the launcher, query needs only what it uses.
 func LoadQuery(path string) (Config, error) { return load(path, Config.checkQuery) }
+
+// As the launcher, egress needs only what it uses.
+func LoadEgress(path string) (Config, error) { return load(path, Config.checkEgress) }
 
 func load(path string, check func(Config) error) (Config, error) {
 	cfg := Config{
@@ -195,6 +204,22 @@ func (c Config) checkQuery() error {
 		return errors.New("serve.internal_url is not set")
 	case c.Query.ServeURL.URL == nil:
 		return errors.New("query.serve_url is not set")
+	case c.Query.EgressURL.URL == nil:
+		return errors.New("query.egress_url is not set")
+	case c.Storage.BuiltIn.Endpoint.URL == nil:
+		return errors.New("storage.built_in.endpoint is not set")
+	}
+	return nil
+}
+
+func (c Config) checkEgress() error {
+	switch {
+	case len(c.Serve.InternalSubnets) == 0:
+		return errors.New("serve.internal_subnets is not set")
+	case !c.Serve.DataSubnet.IsValid():
+		return errors.New("serve.data_subnet is not set")
+	case c.Egress.ServeURL.URL == nil:
+		return errors.New("egress.serve_url is not set")
 	}
 	return nil
 }

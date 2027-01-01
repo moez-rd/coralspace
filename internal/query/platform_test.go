@@ -12,7 +12,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/http/httputil"
@@ -87,6 +86,10 @@ type platform struct {
 	// Changes what serve answers, and the storage.
 	serve, storage atomic.Pointer[func(http.Handler) http.Handler]
 	clock          atomic.Int64
+	outside        *outside
+	egressURL      *url.URL
+	// Counts the requests.
+	throughEgress atomic.Int64
 }
 
 func changed(t *testing.T, by *atomic.Pointer[func(http.Handler) http.Handler], handler http.Handler) *url.URL {
@@ -123,8 +126,9 @@ func startPlatform(t *testing.T) *platform {
 	if err != nil {
 		t.Fatal(err)
 	}
+	p.outside = startOutside(t, endpoint)
 	endpoint = changed(t, &p.storage, httputil.NewSingleHostReverseProxy(endpoint))
-	guard := egress.NewGuard(nil, net.DefaultResolver.LookupNetIP, (&net.Dialer{}).DialContext)
+	guard := egress.NewGuard(nil, p.outside.resolve, p.outside.dial)
 	storages, err := storage.Open(t.Context(), database, sealer, guard, storage.BuiltIn{
 		Endpoint: endpoint, PublishedEndpoint: endpoint, Region: "us-east-1",
 		AdminAccessKey: os.Getenv("CORALSPACE_TEST_S3_ACCESS_KEY"), AdminSecretKey: os.Getenv("CORALSPACE_TEST_S3_SECRET_KEY"),
@@ -146,8 +150,9 @@ func startPlatform(t *testing.T) *platform {
 
 	mux := http.NewServeMux()
 	mux.Handle("/iceberg/", http.StripPrefix("/iceberg", p.catalogs.IcebergREST(p.tokens)))
-	mux.Handle("/", api.Data(database, p.tokens, storages))
+	mux.Handle("/", api.Data(t.Context(), database, p.tokens, storages))
 	p.url = changed(t, &p.serve, mux)
+	p.startEgress(guard)
 	return p
 }
 
@@ -175,14 +180,19 @@ func (p *platform) project(name string) lake {
 
 func (l lake) create(name string) query.Catalog {
 	l.platform.t.Helper()
-	if _, err := l.platform.catalogs.Create(l.platform.t.Context(), l.platform.owner, l.name, catalog.NewCatalog{Name: name}); err != nil {
+	return l.createOn(catalog.NewCatalog{Name: name})
+}
+
+func (l lake) createOn(wanted catalog.NewCatalog) query.Catalog {
+	l.platform.t.Helper()
+	if _, err := l.platform.catalogs.Create(l.platform.t.Context(), l.platform.owner, l.name, wanted); err != nil {
 		l.platform.t.Fatal(err)
 	}
-	made, err := l.platform.database.GetCatalog(l.platform.t.Context(), sqlc.GetCatalogParams{ProjectID: l.project, Name: name})
+	made, err := l.platform.database.GetCatalog(l.platform.t.Context(), sqlc.GetCatalogParams{ProjectID: l.project, Name: wanted.Name})
 	if err != nil {
 		l.platform.t.Fatal(err)
 	}
-	return query.Catalog{Name: name, Warehouse: l.name + "/" + name, Bucket: made.Bucket}
+	return query.Catalog{Name: wanted.Name, Warehouse: l.name + "/" + wanted.Name, Bucket: made.Bucket}
 }
 
 // Runs SQL that writes, as a service account does with a DuckDB of its own. The catalog is attached as lake.
@@ -208,7 +218,8 @@ func (l lake) write(statements ...string) {
 	loader := sql.OpenDB(connector)
 	defer func() { _ = loader.Close() }()
 	for _, statement := range append([]string{
-		"LOAD httpfs", "LOAD avro", "LOAD iceberg", "CREATE SECRET catalog (TYPE iceberg, TOKEN '" + token + "')",
+		"LOAD httpfs", "LOAD avro", "LOAD iceberg", "SET http_proxy = '" + l.platform.egressURL.Host + "'", "SET ca_cert_file = '" + caFile + "'",
+		"CREATE SECRET catalog (TYPE iceberg, TOKEN '" + token + "')",
 		"ATTACH '" + l.catalog.Warehouse + "' AS lake (TYPE iceberg, ENDPOINT '" + l.platform.url.JoinPath("iceberg").String() + "', SECRET catalog)",
 	}, statements...) {
 		if _, err := loader.ExecContext(t.Context(), statement); err != nil {
@@ -236,7 +247,7 @@ type queries struct {
 func (p *platform) settings() query.Settings {
 	return query.Settings{
 		CatalogURL: p.url.JoinPath("iceberg"), KeysURL: p.url.JoinPath(".well-known/jwks.json"),
-		ExtensionsFolder: extensions(p.t), TempFolder: p.t.TempDir(),
+		Egress: p.egressURL, CAFile: caFile, ExtensionsFolder: extensions(p.t), TempFolder: p.t.TempDir(),
 		Memory: 1280, MemoryPerQuery: 512, TempSize: 1024,
 	}
 }
@@ -361,5 +372,16 @@ func (q queries) mustGive(l lake, sql string, want ...string) {
 
 func TestMain(m *testing.M) {
 	slog.SetDefault(slog.New(slog.NewTextHandler(io.MultiWriter(logWriter{}, os.Stderr), nil)))
-	os.Exit(m.Run())
+	var err error
+	if caFile, err = trustedCA.save(); err != nil {
+		panic(err)
+	}
+	for name, value := range map[string]string{"NO_PROXY": "127.0.0.1", "no_proxy": "127.0.0.1", "SSL_CERT_FILE": caFile} {
+		if err := os.Setenv(name, value); err != nil {
+			panic(err)
+		}
+	}
+	code := m.Run()
+	_ = os.Remove(caFile)
+	os.Exit(code)
 }

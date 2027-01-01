@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 	"uuid"
@@ -33,6 +34,7 @@ const (
 	// More than serve reads of any answer, so that a user's server cannot fill its memory.
 	maxAnswer = 128 << 20
 	maxReason = 300
+	listCheck = time.Second
 )
 
 var (
@@ -89,21 +91,42 @@ func (s *Storages) List(ctx context.Context, queries *sqlc.Queries, project uuid
 	return listed, nil
 }
 
-// The hosts of the storage that projects registered. The version grows with every change of them.
-func (s *Storages) Hosts(ctx context.Context, queries *sqlc.Queries) (version int64, hosts []string, err error) {
-	list, err := queries.GetStorageList(ctx)
-	if err != nil {
-		return 0, nil, fmt.Errorf("list the hosts of storage: %w", err)
-	}
-	hosts = make([]string, len(list.Endpoints))
-	for i, one := range list.Endpoints {
-		endpoint, err := url.Parse(one)
-		if err != nil {
-			return 0, nil, fmt.Errorf("read the endpoint of a storage: %w", err)
+// The hosts of the storage that projects registered. If the list is the known one, it waits for a change first, for as
+// long as the context lasts.
+func (s *Storages) Hosts(ctx context.Context, queries *sqlc.Queries, known int64) (egress.List, error) {
+	tick := time.NewTicker(listCheck)
+	defer tick.Stop()
+	for {
+		// Not with the context: it ends the waiting, which is no fault.
+		list, err := hosts(context.WithoutCancel(ctx), queries)
+		if err != nil || list.Version != known {
+			return list, err
 		}
-		hosts[i] = endpoint.Host
+		select {
+		case <-tick.C:
+		case <-ctx.Done():
+			return list, nil
+		}
 	}
-	return list.Version, hosts, nil
+}
+
+func hosts(ctx context.Context, queries *sqlc.Queries) (egress.List, error) {
+	saved, err := queries.GetStorageList(ctx)
+	if err != nil {
+		return egress.List{}, fmt.Errorf("list the hosts of storage: %w", err)
+	}
+	list := egress.List{Version: saved.Version, Hosts: []string{}}
+	for prefix, endpoints := range map[string][]string{"": saved.Endpoints, "*.": saved.WithBucketHosts} {
+		for _, one := range endpoints {
+			endpoint, err := url.Parse(one)
+			if err != nil {
+				return egress.List{}, fmt.Errorf("read the endpoint of a storage: %w", err)
+			}
+			list.Hosts = append(list.Hosts, prefix+egress.HostPort(endpoint))
+		}
+	}
+	slices.Sort(list.Hosts)
+	return list, nil
 }
 
 func view(row sqlc.Storage, catalogs []string) Storage {

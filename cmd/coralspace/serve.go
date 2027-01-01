@@ -143,10 +143,10 @@ func runServe(ctx context.Context, configPath string) error {
 		PerPrincipal: cfg.Query.QueriesPerPrincipal, PerProject: cfg.Query.QueriesPerProject,
 	})
 	go allRuns.Watch(ctx)
-	return answer(ctx, map[net.Listener]http.Handler{
+	return answer(ctx, "serve", map[net.Listener]http.Handler{
 		listener:  api.Public(database, users, tokens, projects, catalogs, connections, targets, allRuns, queries, cfg.Serve.PublicURL.URL, consoleFiles),
 		launchers: allRuns.LauncherAPI(launcherToken),
-		data:      api.Data(database, tokens, storages),
+		data:      api.Data(ctx, database, tokens, storages),
 	})
 }
 
@@ -162,7 +162,7 @@ func listenIn(ctx context.Context, key string, subnet netip.Prefix, port string)
 			return (&net.ListenConfig{}).Listen(ctx, "tcp", net.JoinHostPort(address.Addr().String(), port))
 		}
 	}
-	return nil, fmt.Errorf("serve has no address in %s, which is %s", subnet, key)
+	return nil, fmt.Errorf("no address of this container is in %s, which is %s", subnet, key)
 }
 
 func readTools(cfg config.Config) (tools *tool.Tools, totalMemory memory.Amount, err error) {
@@ -186,7 +186,7 @@ func readBounds(cfg config.Config) (bounds tool.Bounds, totalMemory memory.Amoun
 	return bounds, totalMemory, err
 }
 
-func answer(ctx context.Context, handlers map[net.Listener]http.Handler) error {
+func answer(ctx context.Context, role string, handlers map[net.Listener]http.Handler) error {
 	var servers []*http.Server
 	failed := make(chan error, len(handlers))
 	for listener, handler := range handlers {
@@ -200,7 +200,7 @@ func answer(ctx context.Context, handlers map[net.Listener]http.Handler) error {
 		return err
 	case <-ctx.Done():
 	}
-	slog.Info("serve is stopping")
+	slog.Info(role + " is stopping")
 	stopping, cancel := context.WithTimeout(context.WithoutCancel(ctx), stopTimeout)
 	defer cancel()
 	stopped := make(chan error, len(servers))

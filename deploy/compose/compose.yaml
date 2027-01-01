@@ -109,6 +109,33 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # The only way out for query. It lets through the hosts of the storage that projects registered.
+  egress:
+    image: coralspace:dev
+    platform: linux/amd64
+    command: [egress]
+    environment:
+      CORALSPACE_SERVE_INTERNAL_SUBNETS: "[${CORALSPACE_DATA_SUBNET}, ${CORALSPACE_DB_SUBNET}, ${CORALSPACE_LAUNCH_SUBNET}]"
+      CORALSPACE_SERVE_DATA_SUBNET: ${CORALSPACE_DATA_SUBNET}
+    volumes: ["./coralspace.yaml:/etc/coralspace/coralspace.yaml:ro"]
+    networks: [edge, data]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges]
+    sysctls:
+      net.ipv4.ip_forward: 0
+    healthcheck:
+      test: [CMD, /coralspace, health, "unix:/tmp/egress.sock"]
+      interval: 10s
+      timeout: 6s
+      start_period: 30s
+      start_interval: 1s
+    depends_on:
+      serve:
+        condition: service_healthy
+    restart: unless-stopped
+
   postgres:
     image: postgres:17
     environment:

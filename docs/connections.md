@@ -43,7 +43,8 @@ For Git, the username is `x-access-token` unless you set another. Most hosts tak
 
 ## Addresses that are refused
 
-`serve` makes the check, and refuses to connect to these, also for [registered storage](integrations/storage/s3.md):
+`serve` makes the check, and refuses to connect to these, also for [registered storage](integrations/storage/s3.md). So
+does `egress`, the proxy by which [SQL](sql.md) reaches that storage:
 
 - the platform's internal networks, which are the subnets in `serve.internal_subnets`. Compose sets them from
   `CORALSPACE_DATA_SUBNET`, `CORALSPACE_DB_SUBNET` and `CORALSPACE_LAUNCH_SUBNET` in `.env`;

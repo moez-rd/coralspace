@@ -154,6 +154,60 @@ func TestContainersOfThePlatformReadThePublicKeysWithoutAToken(t *testing.T) {
 	}
 }
 
+func TestListOfStorageHostsNamesThePortThatAnEndpointLeavesOut(t *testing.T) {
+	s := startStoring(t, "sales")
+	s.outside.serve(storageAddress+":80", s.outside.servers[storageAddress+":9000"])
+	s.owner.register("sales", storageOf(s.maker).but("endpoint", "http://"+storageHost))
+	if got := request(t, http.MethodGet, s.dataURL+"/storages"); !strings.Contains(got.body, `["`+storageHost+`:80"]`) {
+		t.Errorf("answer = %d %s", got.status, got.body)
+	}
+}
+
+func TestWhoKnowsTheListOfStorageHostsWaitsForAChange(t *testing.T) {
+	s := startStoring(t, "sales")
+	ask := func(known string) <-chan answer {
+		answers := make(chan answer, 1)
+		go func() { answers <- request(t, http.MethodGet, s.dataURL+"/storages?known="+known) }()
+		return answers
+	}
+	version := func(got answer) string {
+		var list struct{ Version json.Number }
+		if err := json.Unmarshal([]byte(got.body), &list); err != nil || got.status != http.StatusOK {
+			t.Fatalf("answer = %d %s", got.status, got.body)
+		}
+		return list.Version.String()
+	}
+	first := version(<-ask(""))
+	// As after another database took the place of the one that it knows.
+	if got := version(<-ask("1000")); got != first {
+		t.Errorf("version = %s, want %s", got, first)
+	}
+	waiting := ask(first)
+	select {
+	case got := <-waiting:
+		t.Fatalf("answered before a change: %s", got.body)
+	case <-time.After(1500 * time.Millisecond):
+	}
+	s.owner.register("sales", storageOf(s.maker))
+	select {
+	case got := <-waiting:
+		if version(got) == first || !strings.Contains(got.body, storageHost) {
+			t.Errorf("answer = %s", got.body)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("no answer after a change")
+	}
+
+	waiting = ask(version(<-ask("")))
+	time.Sleep(100 * time.Millisecond)
+	started := time.Now()
+	s.stop()
+	if took := time.Since(started); took > 5*time.Second {
+		t.Errorf("who waits held serve up for %s", took)
+	}
+	<-waiting
+}
+
 func TestListOfStorageHostsFollowsRegisteredStorage(t *testing.T) {
 	s := startStoring(t, "sales", "finance")
 	last := int64(-1)
@@ -188,6 +242,8 @@ func TestListOfStorageHostsFollowsRegisteredStorage(t *testing.T) {
 	mustList(true, host)
 	mustPass(t, s.signIn(t, citra).call("DELETE", "/api/platform/projects/finance", nil, nil))
 	mustList(true)
+	s.owner.register("sales", storageOf(s.maker).but("pathStyle", false))
+	mustList(true, "*."+host, host)
 
 	if got := request(t, http.MethodGet, s.url+"/storages"); got.body != consolePage {
 		t.Errorf("the public side of serve answers with the list: %s", got.body)

@@ -26,8 +26,9 @@ launcher has no other secret than its token and opens no port. Each run gets a n
 `CORALSPACE_RUN_SUBNETS`. `docker compose stop` and `down` stop the runs that are going on, which then fail.
 
 `query` runs [SQL](sql.md), in the memory that `CORALSPACE_QUERY_MEMORY` gives it, 4 GiB at first. `query` in `coralspace.yaml`
-divides it among the queries that run at once. It reaches only `serve` and the built-in storage, and if it crashes, the
-rest goes on.
+divides it among the queries that run at once. If it crashes, the rest goes on. It reaches only `serve`, the built-in
+storage and, through the proxy `egress`, [storage outside](integrations/storage/s3.md) that projects registered.
+`egress` lets through the hosts of that storage and no others; its log names what it refused.
 
 Compose does not build the images of the tools. Without them, no run starts:
 

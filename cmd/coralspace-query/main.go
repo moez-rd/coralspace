@@ -24,6 +24,7 @@ const (
 	address = ":8080"
 	// Docker kills a container 10 s after it asks it to stop.
 	stopTimeout = 8 * time.Second
+	caFile      = "/etc/ssl/certs/ca-certificates.crt"
 )
 
 func main() {
@@ -67,9 +68,18 @@ func serve(ctx context.Context, configPath, extensions, temp string) error {
 	if err != nil {
 		return err
 	}
+	direct := cfg.Serve.InternalURL.Hostname() + "," + cfg.Storage.BuiltIn.Endpoint.Hostname()
+	// Both, since DuckDB prefers the second, which Docker may pass on from the proxy of this machine.
+	for _, name := range []string{"NO_PROXY", "no_proxy"} {
+		if err := os.Setenv(name, direct); err != nil {
+			return err
+		}
+	}
 	settings := query.Settings{
 		CatalogURL:       cfg.Serve.InternalURL.JoinPath("iceberg"),
 		KeysURL:          cfg.Query.ServeURL.JoinPath(".well-known/jwks.json"),
+		Egress:           cfg.Query.EgressURL.URL,
+		CAFile:           caFile,
 		ExtensionsFolder: extensions,
 		TempFolder:       temp,
 	}

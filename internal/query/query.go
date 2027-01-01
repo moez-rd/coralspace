@@ -41,7 +41,11 @@ const (
 
 type Settings struct {
 	CatalogURL, KeysURL *url.URL
-	ExtensionsFolder    string
+	// The proxy by which DuckDB reaches all but the hosts in the environment variable NO_PROXY.
+	Egress *url.URL
+	// The CAs that DuckDB trusts.
+	CAFile           string
+	ExtensionsFolder string
 	// Holds the temporary files of queries, and nothing else.
 	TempFolder string
 	// Of all queries together, and of one.

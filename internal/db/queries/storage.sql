@@ -14,7 +14,9 @@ WHERE s.kind = 'built_in' OR s.project_id = @project_id
 ORDER BY s.kind, s.name;
 
 -- name: GetStorageList :one
-SELECT version, ARRAY(SELECT DISTINCT endpoint FROM storages WHERE kind = 's3' ORDER BY endpoint)::text[] AS endpoints
+SELECT version,
+    ARRAY(SELECT DISTINCT endpoint FROM storages WHERE kind = 's3' ORDER BY endpoint)::text[] AS endpoints,
+    ARRAY(SELECT DISTINCT endpoint FROM storages WHERE kind = 's3' AND NOT path_style ORDER BY endpoint)::text[] AS with_bucket_hosts
 FROM storage_list;
 
 -- name: GetStorage :one
