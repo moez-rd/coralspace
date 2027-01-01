@@ -45,8 +45,8 @@ storage:
 query:
   # Where serve reaches query.
   url: http://query:8080
-  # Where query reaches serve.
-  serve_url: http://serve:8082
+  # Where query reaches serve: by the same name as egress.
+  serve_url: http://serve-data:8082
   # Where it reaches egress, its only way to the storage that projects register.
   egress_url: http://egress:3128
   # Of all queries together. A fifth is kept free, and the rest divided by memory_per_query is how many run at once.
@@ -64,8 +64,9 @@ query:
 
 # The proxy between query and the storage that projects register. It lets through the hosts of that storage and no others.
 egress:
-  # Where it reaches serve, which tells it the hosts.
-  serve_url: http://serve:8082
+  # Where it reaches serve, which tells it the hosts: by a name that serve has only in the network data. Both are also in
+  # the network edge, where serve does not listen on this port.
+  serve_url: http://serve-data:8082
 
 runs:
   # The longest time limit that an ingestion or a transformation can have: 12h at most.

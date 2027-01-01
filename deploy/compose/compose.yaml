@@ -21,7 +21,14 @@ services:
       CORALSPACE_SERVE_LAUNCH_SUBNET: ${CORALSPACE_LAUNCH_SUBNET}
       CORALSPACE_SERVE_DATA_SUBNET: ${CORALSPACE_DATA_SUBNET}
     volumes: ["./coralspace.yaml:/etc/coralspace/coralspace.yaml:ro"]
-    networks: [edge, data, db, launch, runs]
+    networks:
+      edge:
+      data:
+        # egress.serve_url and query.serve_url in coralspace.yaml, which says why no other network may have it.
+        aliases: [serve-data]
+      db:
+      launch:
+      runs:
     ports: ["${CORALSPACE_BIND:-127.0.0.1}:8080:8080"]
     cap_drop: [NET_RAW]
     sysctls:

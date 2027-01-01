@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -68,7 +69,7 @@ func serve(ctx context.Context, configPath, extensions, temp string) error {
 	if err != nil {
 		return err
 	}
-	direct := cfg.Serve.InternalURL.Hostname() + "," + cfg.Storage.BuiltIn.Endpoint.Hostname()
+	direct := strings.Join([]string{cfg.Serve.InternalURL.Hostname(), cfg.Query.ServeURL.Hostname(), cfg.Storage.BuiltIn.Endpoint.Hostname()}, ",")
 	// Both, since DuckDB prefers the second, which Docker may pass on from the proxy of this machine.
 	for _, name := range []string{"NO_PROXY", "no_proxy"} {
 		if err := os.Setenv(name, direct); err != nil {

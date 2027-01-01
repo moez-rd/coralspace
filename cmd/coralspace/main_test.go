@@ -92,30 +92,58 @@ func loadShipped(t *testing.T) config.Config {
 	return cfg
 }
 
-func TestServeReachesTheBuiltInStorageByANameThatNoRunsNetworkHas(t *testing.T) {
+// The names of a service in each of its networks.
+func shippedNames(t *testing.T, service string) map[string][]string {
+	t.Helper()
 	file, err := os.ReadFile("../../deploy/compose/compose.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}
 	var compose struct {
-		Services struct {
-			RustFS struct {
-				Networks map[string]struct{ Aliases []string }
-			} `yaml:"rustfs"`
-		}
+		Services map[string]struct{ Networks yaml.Node }
 	}
 	if err := yaml.Unmarshal(file, &compose); err != nil {
 		t.Fatal(err)
 	}
-	networks, builtIn := compose.Services.RustFS.Networks, loadShipped(t).Storage.BuiltIn
-	// The launcher gives a container the names in the network of each run that it has in runs. Each network also has the
-	// service's own name.
-	inRuns := append([]string{"rustfs"}, networks["runs"].Aliases...)
-	if name := builtIn.Endpoint.Hostname(); slices.Contains(inRuns, name) || !slices.Contains(networks["data"].Aliases, name) {
-		t.Errorf("serve reaches the storage as %s, which must be a name in data alone: %+v", name, networks)
+	var networks map[string]struct{ Aliases []string }
+	node := compose.Services[service].Networks
+	if err := node.Decode(&networks); err != nil {
+		t.Fatalf("networks of %s: %v", service, err)
 	}
-	if name := builtIn.RunsEndpoint.Hostname(); !slices.Contains(inRuns, name) {
-		t.Errorf("runs reach the storage as %s, want one of %q", name, inRuns)
+	names := map[string][]string{}
+	for network, its := range networks {
+		names[network] = append(its.Aliases, service)
+	}
+	return names
+}
+
+func networksWith(names map[string][]string, name string) []string {
+	var networks []string
+	for network, its := range names {
+		if slices.Contains(its, name) {
+			networks = append(networks, network)
+		}
+	}
+	return networks
+}
+
+func TestServeReachesTheBuiltInStorageByANameThatNoRunsNetworkHas(t *testing.T) {
+	names, builtIn := shippedNames(t, "rustfs"), loadShipped(t).Storage.BuiltIn
+	if got := networksWith(names, builtIn.Endpoint.Hostname()); !slices.Equal(got, []string{"data"}) {
+		t.Errorf("serve reaches the storage as %s, a name in %q, want data alone", builtIn.Endpoint.Hostname(), got)
+	}
+	// The launcher gives a container the names in the network of each run that it has in runs.
+	if name := builtIn.RunsEndpoint.Hostname(); !slices.Contains(names["runs"], name) {
+		t.Errorf("runs reach the storage as %s, want one of %q", name, names["runs"])
+	}
+}
+
+func TestQueryAndEgressReachServeByANameThatOnlyTheNetworkDataHas(t *testing.T) {
+	names, cfg := shippedNames(t, "serve"), loadShipped(t)
+	for key, url := range map[string]config.URL{"query.serve_url": cfg.Query.ServeURL, "egress.serve_url": cfg.Egress.ServeURL} {
+		if got := networksWith(names, url.Hostname()); !slices.Equal(got, []string{"data"}) {
+			t.Errorf("%s names %s, a name in %q, want data alone", key, url.Hostname(), got)
+		}
 	}
 }
 
