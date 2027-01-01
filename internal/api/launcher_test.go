@@ -42,6 +42,28 @@ func (c claimed) path() string { return projectRun{Number: c.number()}.path() }
 
 func (c claimed) token() string { return c.Spec["catalog"].(map[string]any)["token"].(string) }
 
+type namespaceKey struct {
+	Endpoint, Region, Bucket, Prefix string
+	PathStyle                        bool      `json:"path_style"`
+	AccessKeyID                      string    `json:"access_key_id"`
+	SecretAccessKey                  string    `json:"secret_access_key"`
+	SessionToken                     string    `json:"session_token"`
+	ExpiresAt                        time.Time `json:"expires_at"`
+}
+
+func (c claimed) namespaceKey(t *testing.T) namespaceKey {
+	t.Helper()
+	text, err := json.Marshal(c.Spec["namespace_key"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var key *namespaceKey
+	if err := json.Unmarshal(text, &key); err != nil || key == nil {
+		t.Fatalf("namespace key = %s", text)
+	}
+	return *key
+}
+
 type work struct {
 	Run    *claimed
 	Cancel []runID

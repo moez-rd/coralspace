@@ -281,7 +281,7 @@ func start(t *testing.T, s settings) platform {
 	if err != nil {
 		t.Fatal(err)
 	}
-	runs := run.New(database, projects, connections, targets, tokens, inside, s.clock.now)
+	runs := run.New(database, projects, catalogs, connections, targets, tokens, inside, s.clock.now)
 	server.Config.Handler = checkContract(t, api.Public(database, users, tokens, projects, catalogs, connections, targets, runs, publicURL, s.console))
 	server.Start()
 	launchers := httptest.NewServer(runs.LauncherAPI(launcherToken))

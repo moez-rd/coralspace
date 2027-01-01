@@ -25,7 +25,14 @@ The launcher starts the containers of runs, so it holds Docker's socket. Whoever
 launcher has no other secret than its token and opens no port. Each run gets a network of its own in
 `CORALSPACE_RUN_SUBNETS`. `docker compose stop` and `down` stop the runs that are going on, which then fail.
 
-To try [storage outside the platform](integrations/storage/s3.md#try-it), start it with `--profile demo`.
+Compose does not build the images of the tools. Without them, no run starts:
+
+```sh
+docker build --tag coralspace-dlt:dev ../../runners/dlt
+```
+
+With `--profile demo`, a [database to load](integrations/ingestion/dlt.md#try-it) and
+[storage outside the platform](integrations/storage/s3.md#try-it) start too.
 
 Sign in as `alice`, password `alice`. The account comes from an example identity provider; [Sign-in](sign-in.md) shows
 how to use your own.

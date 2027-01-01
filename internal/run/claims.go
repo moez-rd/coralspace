@@ -10,12 +10,15 @@ import (
 
 	"github.com/moez-rd/coralspace/internal/db"
 	"github.com/moez-rd/coralspace/internal/db/sqlc"
+	"github.com/moez-rd/coralspace/internal/tool"
 )
 
 const (
 	// A launcher that does not renew it for this long is taken for dead, and its runs for lost.
 	lease      = time.Minute
 	leaseCheck = time.Second
+	// Well within what a launcher waits for an answer.
+	keyTimeout = 10 * time.Second
 )
 
 // The launcher does not hold the run: it has ended, was deleted, or is another's. What is left of it must be stopped.
@@ -115,12 +118,40 @@ func (r *Runs) work(ctx context.Context, launcher string, freeMemory int32, know
 
 // The next run, or nil if none may start.
 func (r *Runs) claim(ctx context.Context, launcher string, freeMemory int32) (*Claimed, error) {
+	row, spec, err := r.claimNext(ctx, launcher, freeMemory)
+	if err != nil || spec == nil {
+		return nil, err
+	}
+	id := row.Run.ID
+	// The log names a run by its id from here on. This line tells which one that is in the console.
+	slog.InfoContext(ctx, "run claimed", "run", id, "project", row.Project, "number", row.Run.Number, "launcher", launcher)
+	if spec.Target.Kind == tool.Ingestion {
+		// After the claim: a storage that answers slowly must not hold up the runs of other projects.
+		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), keyTimeout)
+		spec.NamespaceKey, err = r.namespaceKey(ctx, row.Run)
+		cancel()
+	}
+	if err != nil {
+		slog.ErrorContext(ctx, "a run cannot start", "run", id, "project", row.Project, "number", row.Run.Number, "error", err)
+		return nil, r.report(context.WithoutCancel(ctx), launcher, id, func(queries *sqlc.Queries, _ sqlc.Run) error {
+			return r.end(ctx, queries, id, Failed, NotStarted, nil, "")
+		})
+	}
+	text, err := json.Marshal(spec)
+	if err != nil {
+		return nil, fmt.Errorf("write the spec of run %d: %w", id, err)
+	}
+	return &Claimed{id, Container{row.Run.Image, row.Run.MemoryMib, row.Run.TimeLimitSeconds}, text, spec.secrets()}, nil
+}
+
+// The spec is nil if none may start. It is without the namespace key.
+func (r *Runs) claimNext(ctx context.Context, launcher string, freeMemory int32) (sqlc.GetClaimedRunRow, *Spec, error) {
 	// Not the lock of a project: a change holds it while it waits for the project's storage, and would hold up the runs
 	// of all projects. Nor another lock in the database: who waits there keeps a connection, and the one that holds it
 	// needs a second for the run token.
 	r.claiming.Lock()
 	defer r.claiming.Unlock()
-	var claimed *Claimed
+	var claimed *Spec
 	var row sqlc.GetClaimedRunRow
 	failed := false
 	err := r.database.Tx(ctx, func(queries *sqlc.Queries) error {
@@ -142,24 +173,16 @@ func (r *Runs) claim(ctx context.Context, launcher string, freeMemory int32) (*C
 			failed = true
 			return r.end(ctx, queries, id, Failed, NotStarted, nil, "")
 		}
-		text, err := json.Marshal(spec)
-		if err != nil {
-			return fmt.Errorf("write the spec of run %d: %w", id, err)
-		}
-		claimed = &Claimed{id, Container{row.Run.Image, row.Run.MemoryMib, row.Run.TimeLimitSeconds}, text, spec.secrets()}
+		claimed = &spec
 		return nil
 	})
 	if err != nil {
-		return nil, err
-	}
-	if claimed != nil {
-		// The log names a run by its id from here on. This line tells which one that is in the console.
-		slog.InfoContext(ctx, "run claimed", "run", claimed.ID, "project", row.Project, "number", row.Run.Number, "launcher", launcher)
+		return sqlc.GetClaimedRunRow{}, nil, err
 	}
 	if claimed != nil || failed {
 		r.changed.ring()
 	}
-	return claimed, nil
+	return row, claimed, nil
 }
 
 func (r *Runs) renew(ctx context.Context, launcher string, id int64) error {

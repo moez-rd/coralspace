@@ -49,6 +49,14 @@ jobs:
       - run: just console check
       - run: just console test
 
+  runners:
+    name: Runners
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: extractions/setup-just@v4
+      - run: just test-runners
+
   images:
     name: Images
     runs-on: ubuntu-latest

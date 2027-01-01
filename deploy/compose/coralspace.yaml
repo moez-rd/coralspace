@@ -80,7 +80,7 @@ tools:
           type: string
           enum: [append, replace, upsert, insert-only]
           default: append
-          description: With append, a run that is repeated loads its rows again. For upsert, a table needs a primary key.
+          description: With append, a run that is repeated loads its rows again. For upsert and insert-only, a table needs a primary key.
     memory: 2 GiB
     time_limit: 1h
 

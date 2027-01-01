@@ -91,7 +91,7 @@
     <text class="m" x="370" y="256">Catalog: Iceberg REST API, tables and volumes</text>
     <text class="m" x="370" y="278">Orchestrator: schedules, queue, run state</text>
     <text class="m" x="370" y="300">Integration gateway</text>
-    <text class="m" x="370" y="322">Hands out short-lived storage keys per table</text>
+    <text class="m" x="370" y="322">Hands out short-lived storage keys per table or namespace</text>
     <text class="m" x="370" y="344">Serving: REST API on tables and on PostgreSQL copies</text>
 
     <line class="div" x1="370" y1="362" x2="770" y2="362"/>

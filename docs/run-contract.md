@@ -43,6 +43,17 @@ Nothing in the container outlives the run.
     "token": "eyJhbGciOi…"
   },
   "namespace": "raw",
+  "namespace_key": {
+    "endpoint": "http://rustfs:9000",
+    "region": "us-east-1",
+    "path_style": true,
+    "bucket": "cs-0c4e9a52-7d1f-4f43-8f3c-5a7a4f1f0b6e",
+    "prefix": "raw/",
+    "access_key_id": "…",
+    "secret_access_key": "…",
+    "session_token": "…",
+    "expires_at": "2027-01-01T09:00:00Z"
+  },
   "connection": {
     "kind": "postgres",
     "fields": { "host": "db.example.com", "port": 5432, "database": "shop", "user": "reader", "sslmode": "require" },
@@ -60,6 +71,7 @@ Nothing in the container outlives the run.
 | `parameters` | What the user filled in, checked against the tool's [declaration](tools.md#parameters), with its defaults |
 | `catalog` | An Iceberg REST catalog, for any Iceberg client. Send `token` as a bearer token |
 | `namespace` | Where the tables go. It may not exist yet |
+| `namespace_key` | Of an ingestion, for files that its tool keeps beside the tables: an S3 key for the files under `prefix`, and nothing else in the bucket. Left out if the service account has no `write` on the namespace |
 | `connection` | What to read. Each kind has its own fields, below |
 | `limits` | The container is stopped when it goes over one |
 
@@ -72,9 +84,11 @@ With `git`, `connection` also has `ref`, a branch or tag, and `path`, the folder
 
 - The token acts as the [service account](service-accounts.md) of the run, with its [grants](grants.md). It cannot be
   renewed, lasts ten minutes longer than the run may, and is refused once the run has ended.
-- The catalog hands out the [keys to the files](catalogs.md#storage-keys). They last as long as the run may.
-- The run spec holds secrets. Do not write it to the log or to an event. The platform replaces the token and the secret by
-  `***` in both, also where they are escaped for a URL or JSON, but not where they are encoded in another way.
+- The catalog hands out the [keys to the files](catalogs.md#storage-keys) of each table. They and the namespace key last as
+  long as the run may, and 15 minutes at least.
+- To a key that may not list the whole bucket, S3 answers 403, not 404, for a file that is not there.
+- The run spec holds secrets. Do not write it to the log or to an event. The platform replaces the secrets by `***`
+  in both, also where they are escaped for a URL or JSON, but not where they are encoded in another way.
 
 ## Events
 
@@ -82,7 +96,7 @@ An event is a JSON object on one line, with a string `event` that names it. The 
 console shows them in their order.
 
 ```json
-{"event": "load", "table": "raw.orders", "rows": 1200}
+{"event": "loaded", "table": "raw.orders", "rows": 1200}
 ```
 
 The last event is the result:

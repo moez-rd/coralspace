@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"reflect"
@@ -177,6 +178,7 @@ func TestLauncherGetsTheRunSpecOfAnIngestion(t *testing.T) {
 	if container := got.Container; container.Image != "example.test/copier:1.2" || container.MemoryMiB != 2048 || container.TimeLimitSeconds != 3600 {
 		t.Errorf("claimed = %+v", got)
 	}
+	delete(got.Spec, "namespace_key")
 	project, _ := got.Spec["project"].(map[string]any)
 	if project["id"] == "" {
 		t.Error("the project has no id")
@@ -218,6 +220,63 @@ func TestLauncherGetsTheRunSpecOfATransformation(t *testing.T) {
 	if !reflect.DeepEqual(spec["connection"], any(want)) {
 		t.Errorf("connection = %v, want %v", spec["connection"], want)
 	}
+}
+
+func TestIngestionGetsAKeyToTheFilesOfItsNamespace(t *testing.T) {
+	c, one, run := startRunning(t)
+	got := run.namespaceKey(t)
+	bucket := "cs-" + c.config(t, run.token(), "sales/lake").Overrides["prefix"]
+	if got.Endpoint != c.storage.Endpoint.String() || got.Region != "us-east-1" || !got.PathStyle || got.Bucket != bucket || got.Prefix != "raw/" {
+		t.Errorf("key = %+v, want one for raw/ in %s", got, bucket)
+	}
+	if lives := time.Until(got.ExpiresAt); (lives - time.Hour).Abs() > time.Minute {
+		t.Errorf("the key of a run that may take 1h lives %s", lives)
+	}
+
+	ctx, key := t.Context(), s3Client(got.Endpoint, got.Region, got.AccessKeyID, got.SecretAccessKey, got.SessionToken)
+	if err := errors.Join(put(ctx, key, bucket, "raw/orders/1"), put(ctx, key, bucket, "raw/init"), read(ctx, key, bucket, "raw/init")); err != nil {
+		t.Errorf("use the files of the namespace: %v", err)
+	}
+	for _, file := range []string{"raw", "raw_2/init", "init"} {
+		if err := put(ctx, c.rust.admin(), bucket, file); err != nil {
+			t.Fatal(err)
+		}
+		if err := put(ctx, key, bucket, file); !isDenied(err) {
+			t.Errorf("write %s: %v, want it denied", file, err)
+		}
+		if err := read(ctx, key, bucket, file); !isDenied(err) {
+			t.Errorf("read %s: %v, want it denied", file, err)
+		}
+	}
+	if err := list(ctx, key, bucket); !isDenied(err) {
+		t.Errorf("list the bucket: %v, want it denied", err)
+	}
+
+	c.owner.saveTarget("POST", transformations, aTransformation(nil))
+	c.owner.getRun("POST", transformations+"/marts/runs")
+	if spec := one.claim().Spec; spec["namespace_key"] != nil {
+		t.Error("a transformation has a key to the files of its namespace")
+	}
+	c.owner.giveAccount("sales", c.loader.ID, "read", "lake.raw")
+	c.runNow(c.owner, "customers")
+	if spec := one.claim().Spec; spec["namespace_key"] != nil {
+		t.Error("the account may only read, and its run has a key to the files of the namespace")
+	}
+}
+
+func TestRunWithoutTheStorageDoesNotHoldUpTheQueue(t *testing.T) {
+	c := startTargeting(t)
+	first, second := c.runNow(c.owner, "orders"), c.runNow(c.owner, "customers")
+	refused := false
+	c.rust.proxy.refuses = func(r *http.Request) bool {
+		asksForKey := r.Method == http.MethodPost && r.URL.Path == "/" && !refused
+		refused = refused || asksForKey
+		return asksForKey
+	}
+	if got := c.launcher(t, "one").claim(); got.number() != second.Number {
+		t.Errorf("claimed run %d, want %d", got.number(), second.Number)
+	}
+	c.owner.mustBecome(first.Number, "failed not_started")
 }
 
 func TestEachRunGoesToOneLauncherTheOldestFirst(t *testing.T) {

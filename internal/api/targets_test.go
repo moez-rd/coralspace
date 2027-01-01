@@ -61,6 +61,7 @@ type targeting struct {
 	connecting
 	loader  account
 	storage storage.BuiltIn
+	rust    rustFS
 }
 
 // As startConnecting, with the connections shop and models, the catalog lake and the service account loader, which has
@@ -72,7 +73,12 @@ func startTargeting(t *testing.T) targeting {
 
 func startTargetingWith(t *testing.T, tools []tool.Declaration) targeting {
 	t.Helper()
-	builtIn := startRustFS(t).forServe(t)
+	rust := startRustFS(t)
+	return startTargetingOn(t, tools, rust, rust.forServe(t))
+}
+
+func startTargetingOn(t *testing.T, tools []tool.Declaration, rust rustFS, builtIn storage.BuiltIn) targeting {
+	t.Helper()
 	postgres, outside := testPostgres(t), &outside{}
 	outside.name(databaseHost, databaseAddress)
 	outside.serve(databaseAddress+":5432", withTLS(t, postgres.server, companyCA.serverOf(t, databaseHost)))
@@ -89,7 +95,7 @@ func startTargetingWith(t *testing.T, tools []tool.Declaration) targeting {
 	owner.createCatalog("sales", "lake")
 	loader := owner.createAccount("sales", "loader").Account
 	owner.giveAccount("sales", loader.ID, "write", "lake.raw")
-	return targeting{c, loader, builtIn}
+	return targeting{c, loader, builtIn, rust}
 }
 
 func anIngestion(changes input) input {

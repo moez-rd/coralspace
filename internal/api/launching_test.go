@@ -292,16 +292,20 @@ func TestSecretsOfTheRunSpecAreMasked(t *testing.T) {
 	var spec struct {
 		Catalog    struct{ Token string }
 		Connection struct{ Secret string }
+		Key        struct {
+			Secret  string `json:"secret_access_key"`
+			Session string `json:"session_token"`
+		} `json:"namespace_key"`
 	}
 	if err := json.Unmarshal([]byte(one.input), &spec); err != nil {
 		t.Fatal(err)
 	}
 	secret, token := spec.Connection.Secret, spec.Catalog.Token
-	if secret != password || token == "" {
+	if secret != password || token == "" || spec.Key.Secret == "" || spec.Key.Session == "" {
 		t.Fatalf("spec = %s", one.input)
 	}
 	almost := strings.TrimSuffix(secret, "é")
-	one.logs("with " + secret + " and " + token + ", ")
+	one.logs("with " + secret + " and " + token + ", " + spec.Key.Secret + ", " + spec.Key.Session + ", ")
 	// A write can end anywhere.
 	for _, part := range []string{"in parts ", secret[:3], secret[3:], " " + token[:20], token[20:] + "\n"} {
 		one.logs(part)
@@ -323,14 +327,14 @@ func TestSecretsOfTheRunSpecAreMasked(t *testing.T) {
 		t.Errorf("error = %q", got.Error)
 	}
 	page := l.member.call("GET", run.path()+"/follow", nil, nil).body
-	for _, kept := range []string{secret + `"`, url.QueryEscape(secret) + "@", token} {
+	for _, kept := range []string{secret + `"`, url.QueryEscape(secret) + "@", token, spec.Key.Secret, spec.Key.Session} {
 		if strings.Contains(page, kept) {
 			t.Errorf("%q is in %s", kept, page)
 		}
 	}
 	live := l.member.follow(run.Number, "")
 	live.until(nil)
-	want := "with *** and ***, in parts *** ***\npostgres://reader:***@db, almost " + almost + "\nstdout: words with ***\n"
+	want := "with *** and ***, ***, ***, in parts *** ***\npostgres://reader:***@db, almost " + almost + "\nstdout: words with ***\n"
 	if live.Log != want {
 		t.Errorf("log = %q, want %q", live.Log, want)
 	}

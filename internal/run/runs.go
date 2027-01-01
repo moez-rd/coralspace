@@ -11,6 +11,7 @@ import (
 	"uuid"
 
 	"github.com/moez-rd/coralspace/internal/access"
+	"github.com/moez-rd/coralspace/internal/catalog"
 	"github.com/moez-rd/coralspace/internal/connection"
 	"github.com/moez-rd/coralspace/internal/db"
 	"github.com/moez-rd/coralspace/internal/db/sqlc"
@@ -56,13 +57,14 @@ const (
 type Runs struct {
 	database    *db.DB
 	projects    *project.Projects
+	catalogs    *catalog.Catalogs
 	connections *connection.Connections
 	targets     *Targets
 	tokens      *access.Tokens
 	// Where runs reach the catalog.
-	catalog string
-	now     func() time.Time
-	changed *bell
+	catalogURL string
+	now        func() time.Time
+	changed    *bell
 	// Held by a claim: two at once could each see room for one.
 	claiming sync.Mutex
 	// Closed when serve stops.
@@ -105,12 +107,12 @@ type Run struct {
 }
 
 // The URL is serve's, as runs reach it.
-func New(database *db.DB, projects *project.Projects, connections *connection.Connections, targets *Targets, tokens *access.Tokens,
-	internalURL *url.URL, now func() time.Time,
+func New(database *db.DB, projects *project.Projects, catalogs *catalog.Catalogs, connections *connection.Connections,
+	targets *Targets, tokens *access.Tokens, internalURL *url.URL, now func() time.Time,
 ) *Runs {
 	return &Runs{
-		database: database, projects: projects, connections: connections, targets: targets, tokens: tokens,
-		catalog: internalURL.JoinPath("iceberg").String(), now: now, changed: newBell(), stopping: make(chan struct{}),
+		database: database, projects: projects, catalogs: catalogs, connections: connections, targets: targets, tokens: tokens,
+		catalogURL: internalURL.JoinPath("iceberg").String(), now: now, changed: newBell(), stopping: make(chan struct{}),
 	}
 }
 

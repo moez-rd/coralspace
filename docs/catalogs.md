@@ -54,7 +54,8 @@ A client first writes new files into the storage, then sends a commit, which mak
 
 A client reads and writes files in the storage itself, never through Coralspace. With each table it loads, it gets keys
 that open only that table's files: to read them, or with `write` on the table, to change them too. Clients that know the
-Iceberg REST catalog use and renew them on their own.
+Iceberg REST catalog use and renew them on their own. The run of an ingestion also gets one key for all files of its
+namespace, if its service account has `write` there.
 
 Keys live for one hour, those of a [run](ingestions-and-transformations.md#runs) for its time limit but at least 15
 minutes, and nothing ends them sooner: after a grant is taken away, an account is disabled or a table is dropped, the

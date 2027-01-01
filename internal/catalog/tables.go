@@ -327,6 +327,37 @@ func (in opened) create(ctx context.Context, queries *sqlc.Queries, holder uuid.
 	return nil
 }
 
+// Opens the place of a namespace and of all its tables.
+type NamespaceKey struct {
+	storage.Key
+	Folder storage.Folder
+}
+
+// Nil if the bearer has no write on the namespace, which need not exist yet.
+func (c *Catalogs) NamespaceKey(ctx context.Context, bearer access.Bearer, catalog, namespace string) (*NamespaceKey, error) {
+	reach, err := access.ReachOf(ctx, c.database.Queries, bearer.Project, bearer.Principal, access.Member)
+	if err != nil {
+		return nil, err
+	}
+	if reach.Check(access.Write, access.Object{Catalog: catalog, Namespace: namespace}) != access.Allowed {
+		return nil, nil
+	}
+	row, err := c.database.GetCatalog(ctx, sqlc.GetCatalogParams{ProjectID: bearer.Project, Name: catalog})
+	if err != nil {
+		return nil, fmt.Errorf("read catalog %q: %w", catalog, err)
+	}
+	files, err := c.storages.FilesOf(ctx, c.database.Queries, bearer.Project, row.StorageID)
+	if err != nil {
+		return nil, err
+	}
+	folder := storage.Folder{Bucket: row.Bucket, Path: namespace}
+	key, err := files.Key(ctx, folder, access.Write, bearer)
+	if err != nil {
+		return nil, err
+	}
+	return &NamespaceKey{key, folder}, nil
+}
+
 type storageCredential struct {
 	Prefix string            `json:"prefix"`
 	Config map[string]string `json:"config"`

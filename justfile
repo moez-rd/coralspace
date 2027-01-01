@@ -6,13 +6,19 @@ mod console
 # `just website <recipe>`
 mod website
 
-# Build the platform's image, coralspace:dev
+# Build the platform's image, coralspace:dev, and those of its tools, such as coralspace-dlt:dev
 images:
     docker build --platform linux/amd64 --tag coralspace:dev .
+    docker build --platform linux/amd64 --tag coralspace-dlt:dev runners/dlt
 
 # Go tests with a throwaway PostgreSQL and RustFS; takes arguments of `go test`
 test *args:
     bun scripts/test.ts {{ args }}
+
+# Lint and tests of the tools' runners, in their images
+test-runners:
+    docker build --platform linux/amd64 --target test --tag coralspace-dlt:tests runners/dlt
+    docker run --rm coralspace-dlt:tests
 
 # gofmt, go vet and golangci-lint
 check:

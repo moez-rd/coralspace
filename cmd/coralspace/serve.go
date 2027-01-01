@@ -131,7 +131,7 @@ func runServe(ctx context.Context, configPath string) error {
 	catalogs := catalog.New(database, projects, storages)
 	connections := connection.New(database, projects, sealer, guard)
 	targets := runs.NewTargets(database, projects, connections, tools)
-	allRuns := runs.New(database, projects, connections, targets, tokens, cfg.Serve.InternalURL.URL, time.Now)
+	allRuns := runs.New(database, projects, catalogs, connections, targets, tokens, cfg.Serve.InternalURL.URL, time.Now)
 	go allRuns.Watch(ctx)
 	return answer(ctx, map[net.Listener]http.Handler{
 		listener:  api.Public(database, users, tokens, projects, catalogs, connections, targets, allRuns, cfg.Serve.PublicURL.URL, consoleFiles),
