@@ -1,0 +1,30 @@
+# A PostgreSQL with the data of a small shop, which stands for a database to load, to try Coralspace out:
+# docs/integrations/ingestion/dlt.md.
+#
+# Its passwords are public, so it publishes no port. serve and the containers of runs find it at source-postgres:5432.
+
+services:
+  source-postgres:
+    profiles: [demo]
+    image: postgres:17
+    environment:
+      POSTGRES_DB: shop
+      POSTGRES_PASSWORD: source-admin-secret
+    # Compose reads paths from the folder of its first file, deploy/compose.
+    volumes:
+      - source-postgres:/var/lib/postgresql/data
+      - ../../examples/source-postgres/shop.sql:/docker-entrypoint-initdb.d/shop.sql:ro
+    networks: [edge, runs]
+    cap_drop: [NET_RAW]
+    sysctls:
+      net.ipv4.ip_forward: 0
+    healthcheck:
+      test: [CMD, pg_isready, --host=127.0.0.1, --username=postgres]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      start_interval: 1s
+    restart: unless-stopped
+
+volumes:
+  source-postgres:

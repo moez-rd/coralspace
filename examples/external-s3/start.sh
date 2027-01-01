@@ -1,6 +1,6 @@
 #!/bin/sh
-# Starts the demo's storage outside the platform, and makes the user whose key an owner registers in Coralspace. The user
-# may make buckets and use them, if their names start with cs-, as those of catalogs do.
+# Starts the storage, and makes the user whose key an owner registers in Coralspace. The user may make buckets and use
+# them, if their names start with cs-, as those of catalogs do.
 set -eu
 storage="http://127.0.0.1$RUSTFS_ADDRESS"
 
@@ -25,6 +25,7 @@ make_user() {
     }]
   }'
   admin "set-user-or-group-policy?isGroup=false&policyName=catalogs&userOrGroup=$DEMO_ACCESS_KEY" ""
+  touch /tmp/user-made
 }
 
 make_user &

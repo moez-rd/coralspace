@@ -66,7 +66,8 @@ and load it again, or load it from a view under another name.
 
 ## Try it
 
-The Compose profile `demo` starts a PostgreSQL with the data of a small shop, which stands for a database of yours:
+The example in `examples/source-postgres/` is a PostgreSQL with the data of a small shop, which stands for a database of
+yours. The Compose profile `demo` starts it:
 
 ```sh
 docker compose --profile demo up --build
@@ -74,7 +75,7 @@ docker compose --profile demo up --build
 
 | | |
 |---|---|
-| Host, port | `outside-database`, 5432 |
+| Host, port | `source-postgres`, 5432 |
 | Database | `shop` |
 | User | `shop_reader`, password `shop-reader-secret` |
 | sslmode | `disable` |

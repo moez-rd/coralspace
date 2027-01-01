@@ -1,4 +1,4 @@
--- The demo's database outside the platform: a small shop. An ingestion signs in as shop_reader, who may only read.
+-- A small shop. An ingestion signs in as shop_reader, who may only read.
 CREATE ROLE shop_reader LOGIN PASSWORD 'shop-reader-secret' IN ROLE pg_read_all_data;
 
 CREATE TABLE customers (

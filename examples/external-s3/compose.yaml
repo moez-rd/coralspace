@@ -1,0 +1,41 @@
+# A second RustFS, which stands for storage outside the platform, to try Coralspace out: docs/integrations/storage/s3.md.
+#
+# Its keys are public, so its port stays on 127.0.0.1. Every container finds it at http://external-s3:9001, by the same
+# port as on this machine.
+
+services:
+  external-s3:
+    profiles: [demo]
+    image: rustfs/rustfs:1.1.0
+    entrypoint: [sh, /example/start.sh]
+    command: [rustfs]
+    environment:
+      RUSTFS_ADDRESS: ":9001"
+      RUSTFS_ACCESS_KEY: external-admin
+      RUSTFS_SECRET_KEY: external-admin-secret
+      RUSTFS_CONSOLE_ENABLE: "false"
+      # Empty: it logs to its output, not into files.
+      RUSTFS_OBS_LOG_DIRECTORY: ""
+      DEMO_ACCESS_KEY: external-demo
+      DEMO_SECRET_KEY: external-demo-secret
+    # Compose reads paths from the folder of its first file, deploy/compose.
+    volumes:
+      - external-s3:/data
+      - ../../examples/external-s3/start.sh:/example/start.sh:ro
+    networks: [edge, runs]
+    ports: ["127.0.0.1:9001:9001"]
+    cap_drop: [NET_RAW]
+    sysctls:
+      net.ipv4.ip_forward: 0
+    healthcheck:
+      # Healthy once the demo's user is there. Not by signing in as that user: RustFS refuses a user for most of a minute
+      # after it was asked for one that it did not have yet.
+      test: [CMD, test, -f, /tmp/user-made]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 1s
+    restart: unless-stopped
+
+volumes:
+  external-s3:
