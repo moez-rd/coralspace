@@ -38,7 +38,7 @@ export function CreateServiceAccount({
         >
           <Field
             label="Name"
-            hint="Lowercase letters, digits and _, such as loader or spark. It cannot change later."
+            hint="Lowercase letters, digits and _, such as loader or dbt. It cannot change later."
             error={fieldError(create.error, "name")}
           >
             <Input

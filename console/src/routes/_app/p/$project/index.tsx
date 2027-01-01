@@ -116,7 +116,7 @@ function Setup({ project, hasCatalog }: { project: Project; hasCatalog: boolean 
         },
         {
           title: "Create a service account",
-          hint: "Runs act as one; Spark signs in with one.",
+          hint: "Runs act as one; clients outside sign in with one.",
           done: accounts.length > 0,
           to: "/p/$project/access/service-accounts",
         },

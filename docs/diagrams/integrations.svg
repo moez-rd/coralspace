@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1280" height="1000" viewBox="0 0 1280 1000" role="img" aria-labelledby="title desc">
   <title id="title">Coralspace and the tools around it</title>
-  <desc id="desc">Users, applications and AI agents use the platform; downstream systems get data from it through integrations. Serving is built in. Tools that the platform runs, tools that connect to its catalog, and tools that report lineage all meet at the catalog. Storage is chosen per catalog. dlt, dbt and RustFS are the default integrations. Tools the platform runs are declared by the operator, and the launcher runs only the images it allows. Reported tools are planned.</desc>
+  <desc id="desc">Users work in the console and sign in through an identity provider. Tools that the platform runs, and tools that run elsewhere and connect to its catalog, all meet at the catalog. Storage is chosen per catalog. dlt, dbt and RustFS are the default integrations. SQL is built in. Tools the platform runs are declared by the operator, and the launcher runs only the images it allows.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#4B5563"/>
@@ -13,7 +13,6 @@
       .sub { font-size: 14px; fill: #4B5563; }
       .s { font-size: 12px; font-weight: 400; fill: #4B5563; }
       .lbl { font-size: 12px; font-weight: 400; fill: #374151; }
-      .tagtext { font-size: 11px; font-weight: 600; fill: #9A3412; }
       .box { fill: #FFFFFF; stroke: #9CA3AF; stroke-width: 1.25; }
       .group { fill: #F9FAFB; stroke: #6B7280; stroke-width: 1.25; stroke-dasharray: 6 4; }
       .level { fill: #F9FAFB; stroke: #6B7280; stroke-width: 1.25; }
@@ -21,10 +20,7 @@
       .module { fill: #FFFFFF; stroke: #A5B4FC; stroke-width: 1.25; }
       .catalog { fill: #E5EBFF; stroke: #3B5BDB; stroke-width: 1.75; }
       .store { fill: #F9FAFB; stroke: #374151; stroke-width: 1.5; }
-      .tag { fill: #FFF7ED; stroke: #FB923C; stroke-width: 1; }
-      .tagdash { fill: #FFF7ED; stroke: #FB923C; stroke-width: 1; stroke-dasharray: 4 3; }
       .line { stroke: #4B5563; stroke-width: 1.5; fill: none; }
-      .bg { fill: #FFFFFF; }
     </style>
   </defs>
 
@@ -34,33 +30,18 @@
   <text class="h1" x="40" y="52">Coralspace and the tools around it</text>
   <text class="sub" x="40" y="78">Tools never talk to each other. They meet at the catalog, so each tool needs one integration. State of 2027-01-01.</text>
 
-  <!-- Layer 1: users, agents and downstream systems -->
+  <!-- Layer 1: users and the identity provider -->
   <g>
-    <rect class="box" x="40" y="110" width="224" height="56" rx="8"/>
+    <rect class="box" x="40" y="110" width="580" height="56" rx="8"/>
     <text class="h3" x="56" y="134">Users</text>
     <text class="s" x="56" y="154">the console, in a browser</text>
 
-    <rect class="box" x="284" y="110" width="224" height="56" rx="8"/>
-    <text class="h3" x="300" y="134">Applications</text>
-    <text class="s" x="300" y="154">REST API · served data</text>
+    <rect class="box" x="660" y="110" width="580" height="56" rx="8"/>
+    <text class="h3" x="676" y="134">Identity provider</text>
+    <text class="s" x="676" y="154">OIDC sign-in</text>
 
-    <rect class="box" x="528" y="110" width="224" height="56" rx="8"/>
-    <text class="h3" x="544" y="134">AI agents</text>
-    <text class="s" x="544" y="154">MCP</text>
-
-    <rect class="box" x="772" y="110" width="224" height="56" rx="8"/>
-    <text class="h3" x="788" y="134">Downstream systems</text>
-    <text class="s" x="788" y="154">ClickHouse, through integrations</text>
-
-    <rect class="box" x="1016" y="110" width="224" height="56" rx="8"/>
-    <text class="h3" x="1032" y="134">Identity provider</text>
-    <text class="s" x="1032" y="154">OIDC sign-in</text>
-
-    <line class="line" x1="152" y1="166" x2="152" y2="218" marker-end="url(#a)"/>
-    <line class="line" x1="396" y1="166" x2="396" y2="218" marker-end="url(#a)"/>
-    <line class="line" x1="640" y1="166" x2="640" y2="218" marker-end="url(#a)"/>
-    <line class="line" x1="884" y1="218" x2="884" y2="168" marker-end="url(#a)"/>
-    <line class="line" x1="1128" y1="168" x2="1128" y2="218" marker-start="url(#a)" marker-end="url(#a)"/>
+    <line class="line" x1="330" y1="166" x2="330" y2="218" marker-end="url(#a)"/>
+    <line class="line" x1="950" y1="168" x2="950" y2="218" marker-start="url(#a)" marker-end="url(#a)"/>
   </g>
 
   <!-- Layer 2: the platform -->
@@ -70,137 +51,104 @@
 
     <rect class="catalog" x="64" y="272" width="280" height="64" rx="8"/>
     <text class="h3" x="80" y="298">Catalog</text>
-    <text class="s" x="80" y="318">Iceberg REST API · tables and volumes</text>
+    <text class="s" x="80" y="318">Iceberg REST API · namespaces and tables</text>
 
     <rect class="module" x="364" y="272" width="196" height="64" rx="8"/>
     <text class="h3" x="380" y="298">Grants and sign-in</text>
-    <text class="s" x="380" y="318">tenants · OIDC</text>
+    <text class="s" x="380" y="318">projects · OIDC</text>
 
     <rect class="module" x="580" y="272" width="196" height="64" rx="8"/>
     <text class="h3" x="596" y="298">Orchestrator</text>
-    <text class="s" x="596" y="318">schedules · queue · runs</text>
+    <text class="s" x="596" y="318">queue · runs · memory quotas</text>
 
     <rect class="module" x="796" y="272" width="196" height="64" rx="8"/>
-    <text class="h3" x="812" y="298">Integration gateway</text>
-    <text class="s" x="812" y="318">how tools plug in</text>
+    <text class="h3" x="812" y="298">Connections</text>
+    <text class="s" x="812" y="318">databases · Git repositories</text>
 
     <rect class="module" x="1012" y="272" width="196" height="64" rx="8"/>
-    <text class="h3" x="1028" y="298">Interfaces</text>
-    <text class="s" x="1028" y="318">console · REST API · MCP</text>
+    <text class="h3" x="1028" y="298">Console</text>
+    <text class="s" x="1028" y="318">and the platform API</text>
 
     <rect class="module" x="64" y="352" width="496" height="60" rx="8"/>
-    <text class="h3" x="80" y="376">Serving<tspan class="s" dx="8">built in</tspan></text>
-    <text class="s" x="80" y="396">REST API on the tables · REST API on tables copied into PostgreSQL</text>
+    <text class="h3" x="80" y="376">SQL<tspan class="s" dx="8">built in</tspan></text>
+    <text class="s" x="80" y="396">DuckDB reads the tables, for queries in the console</text>
 
     <text class="s" x="580" y="378">Users pick tools and storage here, in the console. The operator declares which tools there are.</text>
     <text class="s" x="580" y="396">Default tools are integrations like any other, separate from the platform.</text>
   </g>
 
-  <!-- Everything below the platform, moved down to make room for Serving -->
-  <g transform="translate(0,40)">
-
-  <!-- Arrows between the platform and the three kinds of tools -->
+  <!-- Arrows between the platform and the two kinds of tools -->
   <g>
-    <line class="line" x1="230" y1="392" x2="230" y2="458" marker-start="url(#a)" marker-end="url(#a)"/>
-    <rect class="bg" x="238" y="416" width="236" height="18"/>
-    <text class="lbl" x="244" y="429">run spec in · events and results out</text>
+    <line class="line" x1="330" y1="432" x2="330" y2="498" marker-start="url(#a)" marker-end="url(#a)"/>
+    <text class="lbl" x="344" y="462">run spec in · events and results out</text>
+    <text class="lbl" x="344" y="479">Iceberg REST API + token of the run</text>
 
-    <line class="line" x1="640" y1="392" x2="640" y2="458" marker-start="url(#a)" marker-end="url(#a)"/>
-    <rect class="bg" x="648" y="416" width="222" height="18"/>
-    <text class="lbl" x="654" y="429">Iceberg REST API + platform token</text>
-
-    <line class="line" x1="1050" y1="458" x2="1050" y2="392" marker-end="url(#a)"/>
-    <rect class="bg" x="1058" y="416" width="126" height="18"/>
-    <text class="lbl" x="1064" y="429">OpenLineage events</text>
+    <line class="line" x1="950" y1="432" x2="950" y2="498" marker-start="url(#a)" marker-end="url(#a)"/>
+    <text class="lbl" x="964" y="469">Iceberg REST API + token of a service account</text>
   </g>
 
   <!-- Layer 3: Run -->
   <g>
-    <rect class="level" x="40" y="460" width="380" height="250" rx="10"/>
-    <text class="h2" x="60" y="492">Run</text>
-    <text class="s" x="60" y="512">the platform starts them, as containers</text>
+    <rect class="level" x="40" y="500" width="580" height="250" rx="10"/>
+    <text class="h2" x="60" y="532">Run</text>
+    <text class="s" x="60" y="552">the platform starts them, as containers</text>
 
-    <rect class="box" x="60" y="528" width="340" height="36" rx="6"/>
-    <text class="h3" x="76" y="551">dlt</text><text class="s" x="170" y="551">ingestion · default</text>
-    <rect class="box" x="60" y="572" width="340" height="36" rx="6"/>
-    <text class="h3" x="76" y="595">dbt</text><text class="s" x="170" y="595">transformation · default</text>
-    <rect class="box" x="60" y="616" width="340" height="36" rx="6"/>
-    <text class="h3" x="76" y="639">Any tool</text><text class="s" x="170" y="639">Airbyte, SQLMesh, any language</text>
-    <text class="s" x="60" y="682">An image that meets the run contract, declared</text>
-    <text class="s" x="60" y="700">by the operator; the launcher runs only allowed ones.</text>
+    <rect class="box" x="60" y="568" width="540" height="36" rx="6"/>
+    <text class="h3" x="76" y="591">dlt</text><text class="s" x="170" y="591">ingestion · default</text>
+    <rect class="box" x="60" y="612" width="540" height="36" rx="6"/>
+    <text class="h3" x="76" y="635">dbt</text><text class="s" x="170" y="635">transformation · default</text>
+    <rect class="box" x="60" y="656" width="540" height="36" rx="6"/>
+    <text class="h3" x="76" y="679">Any tool</text><text class="s" x="170" y="679">an image that meets the run contract, in any language</text>
+
+    <text class="s" x="60" y="718">Declared by the operator; the launcher runs only allowed images.</text>
+    <text class="s" x="60" y="736">They read from databases and Git repositories through connections.</text>
   </g>
 
   <!-- Layer 3: Connected -->
   <g>
-    <rect class="level" x="450" y="460" width="380" height="250" rx="10"/>
-    <text class="h2" x="470" y="492">Connected</text>
-    <text class="s" x="470" y="512">read and write tables directly</text>
+    <rect class="level" x="660" y="500" width="580" height="250" rx="10"/>
+    <text class="h2" x="680" y="532">Connected</text>
+    <text class="s" x="680" y="552">run elsewhere, and read and write tables directly</text>
 
-    <rect class="box" x="470" y="528" width="340" height="36" rx="6"/>
-    <text class="h3" x="486" y="551">Trino</text><text class="s" x="580" y="551">SQL engine</text>
-    <rect class="box" x="470" y="572" width="340" height="36" rx="6"/>
-    <text class="h3" x="486" y="595">Spark</text><text class="s" x="580" y="595">processing</text>
-    <rect class="box" x="470" y="616" width="340" height="36" rx="6"/>
-    <text class="h3" x="486" y="639">Snowflake</text><text class="s" x="580" y="639">warehouse</text>
-    <rect class="box" x="470" y="660" width="340" height="36" rx="6"/>
-    <text class="h3" x="486" y="683">Others</text><text class="s" x="580" y="683">any Iceberg REST client</text>
-  </g>
+    <rect class="box" x="680" y="568" width="540" height="36" rx="6"/>
+    <text class="h3" x="696" y="591">dbt</text><text class="s" x="790" y="591">on your own computer</text>
+    <rect class="box" x="680" y="612" width="540" height="36" rx="6"/>
+    <text class="h3" x="696" y="635">Others</text><text class="s" x="790" y="635">any Iceberg REST client</text>
 
-  <!-- Layer 3: Reported -->
-  <g>
-    <rect class="level" x="860" y="460" width="380" height="250" rx="10"/>
-    <text class="h2" x="880" y="492">Reported</text>
-    <text class="s" x="880" y="512">connected, and also report runs and lineage</text>
-    <rect class="tag" x="1120" y="476" width="104" height="20" rx="10"/>
-    <text class="tagtext" x="1172" y="490" text-anchor="middle">planned</text>
-
-    <rect class="box" x="880" y="528" width="340" height="36" rx="6"/>
-    <text class="h3" x="896" y="551">dbt</text><text class="s" x="990" y="551">run outside the platform</text>
-    <rect class="box" x="880" y="572" width="340" height="36" rx="6"/>
-    <text class="h3" x="896" y="595">Others</text><text class="s" x="990" y="595">any tool that sends OpenLineage</text>
-
-    <text class="s" x="880" y="642">One tool can sit at several levels: dbt is run by the</text>
-    <text class="s" x="880" y="660">platform, or runs elsewhere and reports here.</text>
-    <text class="s" x="880" y="678">Default tools use the same contract as any other.</text>
+    <text class="s" x="680" y="718">Each reaches the tables that its service account has a grant on.</text>
+    <text class="s" x="680" y="736">One tool can connect in both ways, as dbt does.</text>
   </g>
 
   <!-- Arrows to storage -->
   <g>
-    <line class="line" x1="230" y1="712" x2="230" y2="778" marker-start="url(#a)" marker-end="url(#a)"/>
-    <rect class="bg" x="238" y="736" width="138" height="18"/>
-    <text class="lbl" x="244" y="749">read and write files</text>
+    <line class="line" x1="330" y1="752" x2="330" y2="818" marker-start="url(#a)" marker-end="url(#a)"/>
+    <text class="lbl" x="344" y="789">read and write files</text>
 
-    <line class="line" x1="640" y1="712" x2="640" y2="778" marker-start="url(#a)" marker-end="url(#a)"/>
-    <rect class="bg" x="648" y="736" width="138" height="18"/>
-    <text class="lbl" x="654" y="749">read and write files</text>
+    <line class="line" x1="950" y1="752" x2="950" y2="818" marker-start="url(#a)" marker-end="url(#a)"/>
+    <text class="lbl" x="964" y="789">read and write files</text>
   </g>
 
   <!-- Layer 4: storage -->
   <g>
-    <rect class="store" x="40" y="780" width="1200" height="120" rx="12"/>
-    <text class="h2" x="64" y="810">Storage<tspan class="s" dx="8">chosen per catalog, in the console</tspan></text>
-    <text class="s" x="64" y="836">The catalog writes table metadata here and hands each tool</text>
-    <text class="s" x="64" y="854">short-lived keys for the tables it may use.</text>
+    <rect class="store" x="40" y="820" width="1200" height="92" rx="12"/>
+    <text class="h2" x="64" y="850">Storage<tspan class="s" dx="8">chosen per catalog, in the console</tspan></text>
+    <text class="s" x="64" y="876">The catalog writes table metadata here and hands each tool</text>
+    <text class="s" x="64" y="894">short-lived keys for the tables it may use.</text>
 
-    <rect class="box" x="720" y="796" width="220" height="52" rx="8"/>
-    <text class="h3" x="736" y="818">RustFS</text>
-    <text class="s" x="736" y="836">default, built-in, S3-compatible</text>
+    <rect class="box" x="720" y="836" width="220" height="52" rx="8"/>
+    <text class="h3" x="736" y="858">RustFS</text>
+    <text class="s" x="736" y="876">default, built-in, S3-compatible</text>
 
-    <rect class="box" x="960" y="796" width="256" height="52" rx="8"/>
-    <text class="h3" x="976" y="818">AWS S3 and other S3</text>
-    <text class="s" x="976" y="836">also outside the platform's network</text>
-
-    <rect class="tag" x="960" y="858" width="256" height="22" rx="11"/>
-    <text class="tagtext" x="1088" y="873" text-anchor="middle">v1 takes storage with STS only</text>
+    <rect class="box" x="960" y="836" width="256" height="52" rx="8"/>
+    <text class="h3" x="976" y="858">AWS S3 and other S3</text>
+    <text class="s" x="976" y="876">outside the platform, with STS</text>
   </g>
 
   <!-- Legend -->
   <g>
-    <rect class="box" x="40" y="920" width="28" height="18" rx="4"/>
-    <text class="lbl" x="78" y="934">chosen by the owner</text>
-    <rect class="group" x="230" y="920" width="28" height="18" rx="4"/>
-    <text class="lbl" x="268" y="934">proposed, not decided</text>
-  </g>
-
+    <rect class="box" x="40" y="932" width="28" height="18" rx="4"/>
+    <text class="lbl" x="78" y="946">chosen by the owner</text>
+    <rect class="group" x="230" y="932" width="28" height="18" rx="4"/>
+    <text class="lbl" x="268" y="946">proposed, not decided</text>
   </g>
 </svg>

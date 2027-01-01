@@ -1,6 +1,6 @@
 ---
 title: Catalogs
-sidebar_position: 5
+sidebar_position: 6
 ---
 
 # Catalogs
@@ -22,8 +22,8 @@ A catalog holds the namespaces and tables of a project. A table's full name star
 
 ## Namespaces
 
-A namespace groups the tables of a catalog. Clients, such as [Spark](integrations/compute/spark.md), create and drop
-namespaces through the Iceberg REST catalog; the console shows them, with who may reach them.
+A namespace groups the tables of a catalog. Clients create and drop namespaces through the Iceberg REST catalog; the
+console shows them, with who may reach them.
 
 - A name takes 1 to 128 lowercase letters, digits and `_`, and is unique in the catalog.
 - Namespaces have one level: `raw.shop` is refused.

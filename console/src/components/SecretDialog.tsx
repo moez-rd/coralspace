@@ -16,7 +16,7 @@ export function SecretDialog({ created: { account, secret }, onClose }: { create
       >
         <CopyBlock label="Client id" text={account.id} />
         <CopyBlock label="Client secret" text={secret} />
-        <CopyBlock label="For Spark: credential" text={`${account.id}:${secret}`} />
+        <CopyBlock label="Credential, for Iceberg clients" text={`${account.id}:${secret}`} />
         <Checkbox checked={copied} onCheckedChange={setCopied}>
           I have copied the secret
         </Checkbox>

@@ -1,6 +1,6 @@
 ---
 title: Develop
-sidebar_position: 13
+sidebar_position: 14
 ---
 
 # Develop
@@ -19,6 +19,8 @@ shows every recipe.
 - After a change of `internal/db/schema.sql` or `internal/db/queries/`, run `just sqlc`. `serve` then refuses the
   database it made before; `just db-reset` deletes it, with the files of its catalogs, and starts empty.
 - After a change of the platform API, run `just openapi`. It writes the OpenAPI document and the console's client.
+- `just website dev` serves these docs with live reload. It makes the reference of the platform API from the OpenAPI
+  document, into `website/api/`, which Git ignores.
 - `just console dev` serves the console with live reload at <http://127.0.0.1:5173> and passes `/api` and `/auth` on
   to `serve`. Sign-in needs `CORALSPACE_SERVE_PUBLIC_URL=http://127.0.0.1:5173` in `deploy/compose/.env`, since
   `serve` takes changes only from the console at its public URL.

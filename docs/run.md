@@ -16,10 +16,10 @@ docker compose up --build
 On Linux, first set `CORALSPACE_DOCKER_GID` in `.env` to the group of Docker's socket, which
 `stat -c %g /var/run/docker.sock` prints.
 
-The console is at <http://127.0.0.1:8080>. Settings are in `deploy/compose/coralspace.yaml` and `.env`.
+The console is at <http://127.0.0.1:8080>, which only this machine reaches.
 
-The secrets in `.env.example` are public. Before you start a platform that you keep or open to a network, change them in
-`.env`; the file says how. Keep a copy of `CORALSPACE_SECRETS_KEY`: without it, the secrets in the database are lost.
+The secrets in `.env.example` are public. Before you start a platform that you keep or open to a network, change them:
+[Configuration](configuration.md) shows how, and what else can be set.
 
 The launcher starts the containers of runs, so it holds Docker's socket. Whoever holds that is root on the machine: the
 launcher has no other secret than its token and opens no port. Each run gets a network of its own in

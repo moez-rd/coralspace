@@ -1,13 +1,13 @@
 ---
 title: Service accounts
-sidebar_position: 8
+sidebar_position: 9
 ---
 
 # Service accounts
 
-A service account is a member of a project that is no person. Engines outside the platform, such as
-[Spark](integrations/compute/spark.md), sign in with one. It is never an owner, so it reaches only what
-[grants](grants.md) give it; a new one reaches nothing.
+A service account is a member of a project that is no person. Clients outside the platform, such as
+[dbt on your own computer](integrations/transformation/dbt.md#develop-models-on-your-own-computer), sign in with one. It
+is never an owner, so it reaches only what [grants](grants.md) give it; a new one reaches nothing.
 
 [Owners](projects.md#owners-and-members) manage them in the console under **Access → Service accounts**. A name takes
 1 to 40 lowercase letters, digits and `_`, starts with a letter, is unique in the project and never changes.

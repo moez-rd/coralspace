@@ -169,7 +169,7 @@ function ServiceAccounts() {
       }}
       empty={
         <EmptyState title="No service accounts" action={create}>
-          Runs act as a service account, and engines outside, such as Spark, sign in with one.
+          Runs act as a service account, and clients outside, such as dbt on your own computer, sign in with one.
         </EmptyState>
       }
       below={

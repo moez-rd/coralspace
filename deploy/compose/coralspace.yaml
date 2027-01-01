@@ -37,7 +37,7 @@ storage:
     endpoint: http://rustfs-data:9000
     # Where the containers of runs do.
     runs_endpoint: http://rustfs:9000
-    # Where engines outside do, such as Spark.
+    # Where clients outside do, such as dbt on your own computer.
     published_endpoint: http://127.0.0.1:9000
     region: us-east-1
 

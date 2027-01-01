@@ -36,6 +36,7 @@ Open <http://127.0.0.1:8080> and sign in as `alice`, password `alice`.
 
 - [Introduction](docs/index.md)
 - [Run](docs/run.md)
+- [Configuration](docs/configuration.md)
 - [Sign-in](docs/sign-in.md)
 - [Projects](docs/projects.md)
 - [Catalogs](docs/catalogs.md)
