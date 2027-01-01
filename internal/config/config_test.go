@@ -29,7 +29,7 @@ const (
 )
 
 func TestFileSetsKeys(t *testing.T) {
-	cfg, err := config.Load(write(t, "coralspace.yaml", `
+	cfg, err := config.LoadServe(write(t, "coralspace.yaml", `
 serve:
   public_url: https://lake.example.test
   internal_url: http://serve:8080
@@ -82,7 +82,7 @@ storage:
 }
 
 func TestSessionsLastTwelveHoursUnlessSet(t *testing.T) {
-	cfg, err := config.Load(write(t, "coralspace.yaml", serve+oidc+storage))
+	cfg, err := config.LoadServe(write(t, "coralspace.yaml", serve+oidc+storage))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func TestSessionsLastTwelveHoursUnlessSet(t *testing.T) {
 }
 
 func TestBuiltInStorageIsInUsEast1UnlessSet(t *testing.T) {
-	cfg, err := config.Load(write(t, "coralspace.yaml", serve+oidc+storage))
+	cfg, err := config.LoadServe(write(t, "coralspace.yaml", serve+oidc+storage))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func TestBuiltInStorageIsInUsEast1UnlessSet(t *testing.T) {
 
 func TestEnvironmentVariableSetsAList(t *testing.T) {
 	t.Setenv("CORALSPACE_PLATFORM_ADMINS", "[ana@example.test, budi@example.test]")
-	cfg, err := config.Load(write(t, "coralspace.yaml", serve+oidc+storage))
+	cfg, err := config.LoadServe(write(t, "coralspace.yaml", serve+oidc+storage))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -121,7 +121,7 @@ func TestEnvironmentVariableOverridesKey(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Setenv(test.variable, test.value)
-			cfg, err := config.Load(path)
+			cfg, err := config.LoadServe(path)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -134,7 +134,7 @@ func TestEnvironmentVariableOverridesKey(t *testing.T) {
 
 func TestEnvironmentVariableSetsKeyTheFileLeavesOut(t *testing.T) {
 	t.Setenv("CORALSPACE_SERVE_PUBLIC_URL", "https://env.example.test")
-	if _, err := config.Load(write(t, "coralspace.yaml", "serve: {"+inside+"}\n"+oidc+storage)); err != nil {
+	if _, err := config.LoadServe(write(t, "coralspace.yaml", "serve: {"+inside+"}\n"+oidc+storage)); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -164,7 +164,7 @@ func TestWrongConfigurationIsRefusedNamingItsCause(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Setenv("CORALSPACE_SERVE_PUBLIC_URL", test.variable)
-			_, err := config.Load(write(t, "coralspace.yaml", test.file))
+			_, err := config.LoadServe(write(t, "coralspace.yaml", test.file))
 			if err == nil {
 				t.Fatal("accepted")
 			}
@@ -175,8 +175,40 @@ func TestWrongConfigurationIsRefusedNamingItsCause(t *testing.T) {
 	}
 }
 
+const launcher = "launcher: {name: coralspace, serve_url: http://serve:8081, networks: [coralspace_runs], run_subnets: 10.3.0.0/20}\n"
+
+func TestLauncherNeedsOnlyItsOwnPart(t *testing.T) {
+	cfg, err := config.LoadLauncher(write(t, "coralspace.yaml", launcher))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := cfg.Launcher; got.MaxMemory != "8 GiB" || got.TotalMemory != "8 GiB" || got.MaxCPUs != 2 || got.MaxProcesses != 512 || len(got.Images) != 0 {
+		t.Errorf("unless set, launcher = %+v", got)
+	}
+}
+
+func TestWrongLauncherIsRefusedNamingItsCause(t *testing.T) {
+	for name, test := range map[string]struct{ old, new, want string }{
+		"no name":      {"name: coralspace, ", "", "launcher.name"},
+		"a wrong name": {"name: coralspace", "name: a/b", "launcher.name"},
+		"no serve":     {"serve_url: http://serve:8081, ", "", "launcher.serve_url"},
+		"no networks":  {"networks: [coralspace_runs], ", "", "launcher.networks"},
+		"no subnets":   {", run_subnets: 10.3.0.0/20", "", "launcher.run_subnets"},
+		"no CPU":       {"name:", "max_cpus: 0, name:", "launcher.max_cpus"},
+		"no processes": {"name:", "max_processes: 0, name:", "launcher.max_processes"},
+		"the token":    {"name:", "token: hunter2, name:", "token"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := config.LoadLauncher(write(t, "coralspace.yaml", strings.Replace(launcher, test.old, test.new, 1)))
+			if err == nil || !strings.Contains(err.Error(), test.want) {
+				t.Errorf("error = %v, want one that names %s", err, test.want)
+			}
+		})
+	}
+}
+
 func TestMissingFileIsRefused(t *testing.T) {
-	if _, err := config.Load(filepath.Join(t.TempDir(), "coralspace.yaml")); err == nil {
+	if _, err := config.LoadServe(filepath.Join(t.TempDir(), "coralspace.yaml")); err == nil {
 		t.Fatal("accepted")
 	}
 }

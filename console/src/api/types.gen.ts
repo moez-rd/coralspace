@@ -598,9 +598,9 @@ export type Run = {
     };
     path?: string;
     /**
-     * Why it failed. Interrupted and lost: the platform stopped while it ran. Over quota: the project's memory quota was lowered below what it takes before it started.
+     * Why it failed. Interrupted and lost: the platform stopped while it ran. Not started: the platform could not start the tool. Over quota: the project's memory quota was lowered below what it takes before it started.
      */
-    reason?: 'tool_error' | 'out_of_memory' | 'time_limit' | 'no_result' | 'interrupted' | 'lost' | 'over_quota';
+    reason?: 'tool_error' | 'out_of_memory' | 'time_limit' | 'no_result' | 'interrupted' | 'lost' | 'not_started' | 'over_quota';
     /**
      * Of a transformation only, as the path.
      */
@@ -658,9 +658,9 @@ export type RunSummary = {
      */
     number: number;
     /**
-     * Why it failed. Interrupted and lost: the platform stopped while it ran. Over quota: the project's memory quota was lowered below what it takes before it started.
+     * Why it failed. Interrupted and lost: the platform stopped while it ran. Not started: the platform could not start the tool. Over quota: the project's memory quota was lowered below what it takes before it started.
      */
-    reason?: 'tool_error' | 'out_of_memory' | 'time_limit' | 'no_result' | 'interrupted' | 'lost' | 'over_quota';
+    reason?: 'tool_error' | 'out_of_memory' | 'time_limit' | 'no_result' | 'interrupted' | 'lost' | 'not_started' | 'over_quota';
     /**
      * When the tool started.
      */

@@ -107,6 +107,9 @@ WHERE state = 'running' AND cancel_requested AND launcher = @launcher::text
     AND id <> ALL(coalesce(@known::bigint[], '{}'))
 ORDER BY id;
 
+-- name: CountRunsOf :one
+SELECT count(*) FROM runs WHERE launcher = @launcher::text AND state = 'running';
+
 -- name: RenewLease :execrows
 UPDATE runs SET lease_expires_at = @lease_expires_at::timestamptz
 WHERE id = @id AND launcher = @launcher::text AND state = 'running';

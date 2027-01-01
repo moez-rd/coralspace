@@ -15,6 +15,7 @@ const failed = (reason: RunSummary["reason"], more: Partial<Run> = {}) =>
 test("a failure says what to do about it", () => {
   expect(failed("out_of_memory")).toContain("2 GiB");
   expect(failed("time_limit")).toContain("1h");
+  expect(failed("not_started")).toContain("ask whoever operates the platform");
   expect(failed("tool_error", { exitCode: 3 })).toBe("The tool failed with exit code 3.");
   expect(failed("tool_error", { exitCode: 0 })).toBe("The tool failed.");
 });

@@ -8,8 +8,8 @@ sidebar_position: 12
 Needs Go, Bun, [just](https://just.systems), golangci-lint 2.16 or newer, and Docker. No C compiler. `just --list`
 shows every recipe.
 
-- `go test ./...` works without Docker and skips the tests that need PostgreSQL or RustFS. `just test` runs them too,
-  against throwaway containers.
+- `go test ./...` works without Docker and skips the tests that need PostgreSQL, RustFS or Docker itself. `just test` runs
+  them too, against throwaway containers, and builds `tests/tool`, the tool that the launcher's test runs.
 - After a change of `internal/db/schema.sql` or `internal/db/queries/`, run `just sqlc`. `serve` then refuses the
   database it made before; `just db-reset` deletes it, with the files of its catalogs, and starts empty.
 - After a change of the platform API, run `just openapi`. It writes the OpenAPI document and the console's client.

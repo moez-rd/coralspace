@@ -59,7 +59,7 @@ jobs:
       # The only place where the internal networks run in gateway mode `isolated`.
       - name: Start the platform
         run: |
-          cp .env.example .env
+          sed "s/^CORALSPACE_DOCKER_GID=.*/CORALSPACE_DOCKER_GID=$(stat -c %g /var/run/docker.sock)/" .env.example > .env
           docker compose up --no-build --detach --wait
           curl --fail --silent --show-error http://127.0.0.1:8080/ | grep Coralspace
           curl --fail --silent --show-error --output /dev/null --write-out '%{redirect_url}\n' \

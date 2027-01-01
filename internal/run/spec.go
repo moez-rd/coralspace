@@ -57,6 +57,14 @@ type SpecConnection struct {
 	Path *string `json:"path,omitempty"`
 }
 
+func (s Spec) secrets() []string {
+	secrets := []string{s.Catalog.Token}
+	if s.Connection.Secret != "" {
+		secrets = append(secrets, s.Connection.Secret)
+	}
+	return secrets
+}
+
 func (r *Runs) spec(ctx context.Context, queries *sqlc.Queries, row sqlc.GetClaimedRunRow) (Spec, error) {
 	run := row.Run
 	// Both are there: neither is deleted under a run that has not ended.

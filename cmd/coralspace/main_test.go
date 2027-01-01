@@ -42,7 +42,7 @@ func TestHealthExitsZeroOnlyOn200(t *testing.T) {
 }
 
 func TestWrongUseExitsTwo(t *testing.T) {
-	for _, args := range [][]string{{}, {"unknown"}, {"health"}, {"serve", "extra"}, {"serve", "-unknown"}, {"openapi"}} {
+	for _, args := range [][]string{{}, {"unknown"}, {"health"}, {"serve", "extra"}, {"serve", "-unknown"}, {"launcher", "extra"}, {"openapi"}} {
 		if got := run(args, t.Output()); got != 2 {
 			t.Errorf("coralspace %v = %d, want 2", args, got)
 		}
@@ -79,7 +79,7 @@ func TestDltAndDbtAreOnInTheShippedConfiguration(t *testing.T) {
 	t.Setenv("CORALSPACE_OIDC_CLIENT_ID", "lake")
 	t.Setenv("CORALSPACE_SERVE_INTERNAL_SUBNETS", "[10.1.0.0/24]")
 	t.Setenv("CORALSPACE_SERVE_LAUNCH_SUBNET", "10.1.0.0/24")
-	cfg, err := config.Load("../../deploy/compose/coralspace.yaml")
+	cfg, err := config.LoadServe("../../deploy/compose/coralspace.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

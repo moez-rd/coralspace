@@ -116,6 +116,17 @@ func (q *Queries) ClaimRun(ctx context.Context, arg ClaimRunParams) (int64, erro
 	return id, err
 }
 
+const countRunsOf = `-- name: CountRunsOf :one
+SELECT count(*) FROM runs WHERE launcher = $1::text AND state = 'running'
+`
+
+func (q *Queries) CountRunsOf(ctx context.Context, launcher string) (int64, error) {
+	row := q.db.QueryRow(ctx, countRunsOf, launcher)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createRun = `-- name: CreateRun :exec
 INSERT INTO runs (
     project_id, number, target_id, started_by, tool, tool_version, image, connection_id, connection_name, git_ref, git_path,

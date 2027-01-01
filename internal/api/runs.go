@@ -25,7 +25,7 @@ type RunSummary struct {
 	Number          int64      `json:"number" doc:"Counts the runs of the project, from 1. It is never used again."`
 	Target          RunTarget  `json:"target"`
 	State           run.State  `json:"state" enum:"queued,running,succeeded,failed,cancelled"`
-	Reason          run.Reason `json:"reason,omitempty" enum:"tool_error,out_of_memory,time_limit,no_result,interrupted,lost,over_quota" doc:"Why it failed. Interrupted and lost: the platform stopped while it ran. Over quota: the project's memory quota was lowered below what it takes before it started."`
+	Reason          run.Reason `json:"reason,omitempty" enum:"tool_error,out_of_memory,time_limit,no_result,interrupted,lost,not_started,over_quota" doc:"Why it failed. Interrupted and lost: the platform stopped while it ran. Not started: the platform could not start the tool. Over quota: the project's memory quota was lowered below what it takes before it started."`
 	CancelRequested bool       `json:"cancelRequested" doc:"Whether it was cancelled. A running one still has to stop."`
 	StartedBy       string     `json:"startedBy" doc:"The name of the user who started it."`
 	CreatedAt       time.Time  `json:"createdAt"`

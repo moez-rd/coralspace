@@ -67,13 +67,18 @@ type targeting struct {
 // write on lake.raw.
 func startTargeting(t *testing.T) targeting {
 	t.Helper()
+	return startTargetingWith(t, testTools(t))
+}
+
+func startTargetingWith(t *testing.T, tools []tool.Declaration) targeting {
+	t.Helper()
 	builtIn := startRustFS(t).forServe(t)
 	postgres, outside := testPostgres(t), &outside{}
 	outside.name(databaseHost, databaseAddress)
 	outside.serve(databaseAddress+":5432", withTLS(t, postgres.server, companyCA.serverOf(t, databaseHost)))
 	startGitHost(t, outside, gitHostName, gitAddress)
 	platform := start(t, settings{
-		platformAdmins: []string{"citra@example.test"}, outside: outside, storage: builtIn, tools: testTools(t),
+		platformAdmins: []string{"citra@example.test"}, outside: outside, storage: builtIn, tools: tools,
 	})
 	owner, member := platform.signIn(t, ana), platform.signIn(t, budi)
 	platform.signIn(t, citra).create("sales", "ana@example.test")

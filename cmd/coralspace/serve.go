@@ -60,7 +60,7 @@ func serve(args []string, stderr io.Writer) int {
 }
 
 func runServe(ctx context.Context, configPath string) error {
-	cfg, err := config.Load(configPath)
+	cfg, err := config.LoadServe(configPath)
 	if err != nil {
 		return err
 	}
@@ -155,11 +155,8 @@ func listenIn(ctx context.Context, subnet netip.Prefix, port string) (net.Listen
 }
 
 func readTools(cfg config.Config) (tools *tool.Tools, totalMemory memory.Amount, err error) {
-	bounds, err := tool.ParseBounds(cfg.Launcher.MaxMemory, cfg.Runs.MaxTimeLimit)
+	bounds, totalMemory, err := readBounds(cfg)
 	if err != nil {
-		return nil, 0, err
-	}
-	if totalMemory, err = bounds.ParseTotalMemory(cfg.Launcher.TotalMemory); err != nil {
 		return nil, 0, err
 	}
 	declared := make([]tool.Declaration, len(cfg.Tools))
@@ -168,6 +165,14 @@ func readTools(cfg config.Config) (tools *tool.Tools, totalMemory memory.Amount,
 	}
 	tools, err = tool.New(declared, bounds)
 	return tools, totalMemory, err
+}
+
+func readBounds(cfg config.Config) (bounds tool.Bounds, totalMemory memory.Amount, err error) {
+	if bounds, err = tool.ParseBounds(cfg.Launcher.MaxMemory, cfg.Runs.MaxTimeLimit); err != nil {
+		return tool.Bounds{}, 0, err
+	}
+	totalMemory, err = bounds.ParseTotalMemory(cfg.Launcher.TotalMemory)
+	return bounds, totalMemory, err
 }
 
 func answer(ctx context.Context, handlers map[net.Listener]http.Handler) error {

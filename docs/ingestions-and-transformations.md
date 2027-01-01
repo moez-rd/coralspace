@@ -60,6 +60,7 @@ A queued run waits for one of two things, and the console says which:
 | Out of memory, past its time limit | Let an owner raise the limit |
 | Over the memory quota | The quota was lowered while the run was queued. Lower its memory, or ask a platform admin |
 | No result | Read the log: the tool stopped without saying what it did |
+| Could not start | Run it again. If that fails too, the operator finds the cause in the log of the [launcher](tools.md#images-and-limits) |
 | Stopped by the platform | Run it again |
 
 Tables keep what a run wrote before it failed or was cancelled. Of its log and its events, 5 MB each are kept.

@@ -223,7 +223,7 @@ CREATE TABLE runs (
     time_limit_seconds integer NOT NULL,
 
     state text NOT NULL DEFAULT 'queued' CHECK (state IN ('queued', 'running', 'succeeded', 'failed', 'cancelled')),
-    reason text CHECK (reason IN ('tool_error', 'out_of_memory', 'time_limit', 'no_result', 'interrupted', 'lost', 'over_quota')),
+    reason text CHECK (reason IN ('tool_error', 'out_of_memory', 'time_limit', 'no_result', 'interrupted', 'lost', 'not_started', 'over_quota')),
     cancel_requested boolean NOT NULL DEFAULT false,
     created_at timestamptz NOT NULL,
     claimed_at timestamptz,

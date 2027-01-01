@@ -36,6 +36,46 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Starts the containers of runs, which are not in this file. Whoever holds Docker's socket is root on this machine, so it
+  # has nothing else but its token, and no secret of .env reaches it.
+  launcher:
+    image: coralspace:dev
+    platform: linux/amd64
+    command: [launcher]
+    environment:
+      CORALSPACE_LAUNCHER_TOKEN: ${CORALSPACE_LAUNCHER_TOKEN:?copy .env.example to .env}
+      CORALSPACE_LAUNCHER_NAME: ${COMPOSE_PROJECT_NAME}
+      CORALSPACE_LAUNCHER_NETWORKS: "[${COMPOSE_PROJECT_NAME}_runs]"
+      CORALSPACE_LAUNCHER_RUN_SUBNETS: ${CORALSPACE_RUN_SUBNETS:?copy .env.example to .env}
+      # The keys of coralspace.yaml that can be overridden in .env for it.
+      CORALSPACE_LAUNCHER_IMAGES: ${CORALSPACE_LAUNCHER_IMAGES:-}
+      CORALSPACE_LAUNCHER_MAX_MEMORY: ${CORALSPACE_LAUNCHER_MAX_MEMORY:-}
+      CORALSPACE_LAUNCHER_MAX_CPUS: ${CORALSPACE_LAUNCHER_MAX_CPUS:-}
+      CORALSPACE_LAUNCHER_MAX_PROCESSES: ${CORALSPACE_LAUNCHER_MAX_PROCESSES:-}
+      CORALSPACE_LAUNCHER_TOTAL_MEMORY: ${CORALSPACE_LAUNCHER_TOTAL_MEMORY:-}
+    volumes:
+      - ./coralspace.yaml:/etc/coralspace/coralspace.yaml:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    # It is not root, so it opens the socket as a member of the socket's group.
+    group_add: ["${CORALSPACE_DOCKER_GID:?copy .env.example to .env}"]
+    networks: [launch]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges]
+    healthcheck:
+      test: [CMD, /coralspace, health, "unix:/tmp/launcher.sock"]
+      interval: 10s
+      timeout: 6s
+      start_period: 30s
+      start_interval: 1s
+    depends_on:
+      serve:
+        condition: service_healthy
+    # Its runs have 10 s to end, and serve must hear of it.
+    stop_grace_period: 25s
+    restart: unless-stopped
+
   postgres:
     image: postgres:17
     environment:

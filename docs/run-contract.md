@@ -11,9 +11,20 @@ The standard streams are all that it needs, so it can be written in any language
 | Stream | Carries |
 |---|---|
 | Standard input | The run spec: one JSON document, then the end of the stream |
-| Standard output | Events, one JSON object on each line. The last is the result |
+| Standard output | Events, one JSON object on each line. The last is the result. Any other line goes to the log, after `stdout: ` |
 | Standard error | The log, as free text |
 | Exit code | 0 for success |
+
+## The container
+
+| | |
+|---|---|
+| User | 65532, in the group 65532, whatever the image says. It is not root and cannot become it. Write to `/tmp`, or to folders that the image gives to this user |
+| Network | The catalog, the built-in storage and the internet. No other run |
+| Limits | Memory without swap, CPUs, processes and time |
+| Stop | `SIGTERM`, and `SIGKILL` 10 seconds later. The first process of a container ignores `SIGTERM` unless it handles it |
+
+Nothing in the container outlives the run.
 
 ## The run spec
 
@@ -62,7 +73,8 @@ With `git`, `connection` also has `ref`, a branch or tag, and `path`, the folder
 - The token acts as the [service account](service-accounts.md) of the run, with its [grants](grants.md). It cannot be
   renewed, lasts ten minutes longer than the run may, and is refused once the run has ended.
 - The catalog hands out the [keys to the files](catalogs.md#storage-keys). They last as long as the run may.
-- The run spec holds secrets. Do not write it to the log or to an event.
+- The run spec holds secrets. Do not write it to the log or to an event. The platform replaces the token and the secret by
+  `***` in both, also where they are escaped for a URL or JSON, but not where they are encoded in another way.
 
 ## Events
 
@@ -95,6 +107,7 @@ The first line that fits counts:
 | Exit code 0 and a result with the status `ok` | Succeeded |
 | It was stopped: by a member, over its memory or time limit, or with the platform | Cancelled, or failed with that reason |
 | Exit code 0 without a result | Failed: no result |
+| It never started | Failed: could not start |
 | Anything else | Failed: tool error. It shows the `error` of the result, or else the last line of the log |
 
 ## What is kept
@@ -104,3 +117,4 @@ The first line that fits counts:
 | Log | 5 MB | Cut |
 | Events | 5 MB | Left out, but for the result |
 | `result` | 64 KB | Left out. The status still counts |
+| One line of standard output | 1 MB | Left out, also if it is the result |

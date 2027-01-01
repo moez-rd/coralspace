@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1080" viewBox="0 0 1500 1080" role="img" aria-labelledby="title desc">
   <title id="title">Coralspace architecture</title>
-  <desc id="desc">One image runs as four containers: serve, query, egress and launcher. serve holds every key and talks to PostgreSQL. It listens three times: on every interface for the console, the API, sign-in, the catalog and tokens; on launch only for the launcher; on data only for the storage list and the public signing keys that query and egress read without a token. query runs a new, locked DuckDB for each query, takes only SELECT, holds no standing secret and reaches outside storage only through egress. The launcher holds only the Docker socket and a token, pulls work from serve and starts the run containers, which read their spec on stdin and report on stdout and stderr through the launcher. RustFS is the built-in storage; it publishes its S3 port on the network runs, where the run containers are, so outside engines reach it there.</desc>
+  <desc id="desc">One image runs as four containers: serve, query, egress and launcher. serve holds every key and talks to PostgreSQL. It listens three times: on every interface for the console, the API, sign-in, the catalog and tokens; on launch only for the launcher; on data only for the storage list and the public signing keys that query and egress read without a token. query runs a new, locked DuckDB for each query, takes only SELECT, holds no standing secret and reaches outside storage only through egress. The launcher holds only the Docker socket and a token, pulls work from serve and starts the run containers, which read their spec on stdin and report on stdout and stderr through the launcher. RustFS is the built-in storage; it publishes its S3 port on the network runs, so outside engines reach it there. Each run container is in a network of its own, with the internet, where the launcher also puts the containers of the network runs, serve and RustFS. So no run reaches another.</desc>
   <defs>
     <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#4B5563"/>
@@ -137,7 +137,7 @@
     <text class="s" x="850" y="346">Holds only the Docker socket and a token</text>
     <text class="s" x="850" y="364">Long-polls serve for work; opens no port</text>
     <text class="s" x="850" y="382">Starts and removes run containers, and sets</text>
-    <text class="s" x="850" y="400">their limits and privileges itself</text>
+    <text class="s" x="850" y="400">their limits, privileges and network itself</text>
     <rect class="launch" x="850" y="410" width="62" height="22" rx="11"/>
     <text class="tt launch-t" x="881" y="425" text-anchor="middle">launch</text>
   </g>
@@ -146,8 +146,8 @@
   <g>
     <rect class="box" x="830" y="460" width="340" height="84" rx="10"/>
     <text class="mono" x="850" y="488">run containers</text>
-    <rect class="runs" x="1104" y="471" width="48" height="22" rx="11"/>
-    <text class="tt runs-t" x="1128" y="486" text-anchor="middle">runs</text>
+    <rect class="runs" x="1034" y="471" width="118" height="22" rx="11"/>
+    <text class="tt runs-t" x="1093" y="486" text-anchor="middle">a network for each</text>
     <text class="s" x="850" y="512">dlt · dbt · other tools. Use the catalog like any tool</text>
     <text class="s" x="850" y="531">Spec on stdin; events, result and log to the launcher</text>
   </g>
@@ -271,6 +271,6 @@
     <text class="lbl" x="358" y="1046">proposed, not decided</text>
     <rect class="runs" x="560" y="1028" width="48" height="22" rx="11"/>
     <text class="tt runs-t" x="584" y="1043" text-anchor="middle">runs</text>
-    <text class="lbl" x="618" y="1046">normal, with internet: runs, serve, RustFS</text>
+    <text class="lbl" x="618" y="1046">normal, with internet: serve and RustFS. The launcher also puts them in the network of each run, so that no run reaches another</text>
   </g>
 </svg>

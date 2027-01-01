@@ -13,21 +13,29 @@ The tools for [ingestions and transformations](ingestions-and-transformations.md
 |---|---|
 | `name` | 1 to 40 lowercase letters, digits, `_` and `-`, starting with a letter. Ingestions and transformations refer to it |
 | `version`, `description` | What users see beside the name |
-| `image` | The container image. It keeps the [run contract](run-contract.md) |
+| `image` | The container image, pulled when it is not on the machine. It keeps the [run contract](run-contract.md), and its repository is in `launcher.images` |
 | `kind` | `ingestion` or `transformation` |
 | `connection_kinds` | The connections it reads: `postgres`, `git`. A transformation takes only `git` |
 | `parameters` | What users fill in, as below |
 | `memory`, `time_limit` | What a run gets unless its ingestion or transformation sets another |
 | `enabled` | `false` turns the tool off. Left out, it is on |
 
+`serve` checks every declaration when it starts, also of tools that are off. With a wrong one it does not start, and
+says what is wrong.
+
+## Images and limits
+
+The launcher starts the container of each run. It holds Docker's socket, so it does not rely on `serve`: it starts only
+images whose repository is in `launcher.images`, and keeps every run within these limits. A change counts once the
+launcher has restarted, which stops its runs.
+
 | Limit | Of | Unless set |
 |---|---|---|
 | `launcher.max_memory` | One run | 8 GiB |
+| `launcher.max_cpus` | One run | 2 |
+| `launcher.max_processes` | One run, its threads too | 512 |
 | `launcher.total_memory` | All runs together, `launcher.max_memory` at least. Shared out as [memory quotas](projects.md#memory-quotas) | 8 GiB |
 | `runs.max_time_limit` | One run | 12 hours, which is also the most |
-
-`serve` checks every declaration when it starts, also of tools that are off. With a wrong one it does not start, and
-says what is wrong.
 
 ## Parameters
 

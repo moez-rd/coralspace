@@ -19,6 +19,7 @@ export const REASONS: Record<NonNullable<RunSummary["reason"]>, string> = {
   no_result: "no result",
   interrupted: "stopped by the platform",
   lost: "stopped by the platform",
+  not_started: "could not start",
   over_quota: "over the memory quota",
 };
 
@@ -39,6 +40,8 @@ export function explain({ reason, memory, timeLimit, exitCode }: Run) {
       return "The tool stopped without saying what it wrote. Tables may hold part of it.";
     case "over_quota":
       return `It takes ${memory}. The project’s memory quota was lowered below that while it waited. An owner can lower its memory, or ask a platform admin for more.`;
+    case "not_started":
+      return "The platform could not start the tool. Run it again. If that fails too, ask whoever operates the platform: its log says why.";
     case "interrupted":
     case "lost":
       return "The platform stopped while this ran. Tables may hold part of what it wrote. Run it again.";

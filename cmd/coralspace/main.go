@@ -9,7 +9,9 @@ import (
 const usage = `usage: coralspace <command>
 
   serve [-config <file>]   run the control plane and the console
-  health <url>             exit 0 if the URL answers 200
+  launcher [-config <file>]
+                           start and watch the containers of runs
+  health <url>             exit 0 if the URL answers 200; unix:<path> asks at a socket
   openapi <file>           write the OpenAPI document of the platform API
 `
 
@@ -25,6 +27,8 @@ func run(args []string, stderr io.Writer) int {
 	switch args[0] {
 	case "serve":
 		return serve(args[1:], stderr)
+	case "launcher":
+		return startLauncher(args[1:], stderr)
 	case "health":
 		return health(args[1:], stderr)
 	case "openapi":

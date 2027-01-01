@@ -47,6 +47,8 @@ const (
 	Interrupted Reason = "interrupted"
 	// Its launcher fell silent.
 	Lost Reason = "lost"
+	// The platform could not start its tool.
+	NotStarted Reason = "not_started"
 	// The project's memory quota was lowered below what it takes while it was queued.
 	OverQuota Reason = "over_quota"
 )

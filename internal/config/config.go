@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"reflect"
+	"regexp"
 	"strings"
 	"time"
 
@@ -16,6 +17,8 @@ import (
 )
 
 const prefix = "CORALSPACE"
+
+var validName = regexp.MustCompile(`^[a-z0-9_-]+$`)
 
 type Config struct {
 	Serve          Serve    `yaml:"serve"`
@@ -57,8 +60,15 @@ type Runs struct {
 }
 
 type Launcher struct {
-	MaxMemory   string `yaml:"max_memory"`
-	TotalMemory string `yaml:"total_memory"`
+	Name         string       `yaml:"name"`
+	ServeURL     URL          `yaml:"serve_url"`
+	Images       []string     `yaml:"images"`
+	Networks     []string     `yaml:"networks"`
+	RunSubnets   netip.Prefix `yaml:"run_subnets"`
+	MaxMemory    string       `yaml:"max_memory"`
+	MaxCPUs      float64      `yaml:"max_cpus"`
+	MaxProcesses int64        `yaml:"max_processes"`
+	TotalMemory  string       `yaml:"total_memory"`
 }
 
 type Tool struct {
@@ -91,12 +101,17 @@ func (u *URL) UnmarshalText(text []byte) error {
 	return nil
 }
 
-func Load(path string) (Config, error) {
+func LoadServe(path string) (Config, error) { return load(path, Config.checkServe) }
+
+// The launcher reads the same file, but must not need what only serve has.
+func LoadLauncher(path string) (Config, error) { return load(path, Config.checkLauncher) }
+
+func load(path string, check func(Config) error) (Config, error) {
 	cfg := Config{
 		Serve:    Serve{SessionLifetime: 12 * time.Hour},
 		Storage:  Storage{BuiltIn: BuiltInStorage{Region: "us-east-1"}},
 		Runs:     Runs{MaxTimeLimit: "12h"},
-		Launcher: Launcher{MaxMemory: "8 GiB", TotalMemory: "8 GiB"},
+		Launcher: Launcher{MaxMemory: "8 GiB", MaxCPUs: 2, MaxProcesses: 512, TotalMemory: "8 GiB"},
 	}
 	file, err := os.ReadFile(path)
 	if err != nil {
@@ -108,13 +123,13 @@ func Load(path string) (Config, error) {
 	if err := override(reflect.ValueOf(&cfg).Elem(), prefix); err != nil {
 		return Config{}, err
 	}
-	if err := cfg.check(); err != nil {
+	if err := check(cfg); err != nil {
 		return Config{}, fmt.Errorf("configuration: %w", err)
 	}
 	return cfg, nil
 }
 
-func (c Config) check() error {
+func (c Config) checkServe() error {
 	switch {
 	case c.Serve.PublicURL.URL == nil:
 		return errors.New("serve.public_url is not set")
@@ -136,6 +151,25 @@ func (c Config) check() error {
 		return errors.New("storage.built_in.published_endpoint is not set")
 	case c.Storage.BuiltIn.Region == "":
 		return errors.New("storage.built_in.region is not set")
+	}
+	return nil
+}
+
+func (c Config) checkLauncher() error {
+	l := c.Launcher
+	switch {
+	case !validName.MatchString(l.Name):
+		return fmt.Errorf("launcher.name is %q: it takes lowercase letters, digits, _ and -", l.Name)
+	case l.ServeURL.URL == nil:
+		return errors.New("launcher.serve_url is not set")
+	case len(l.Networks) == 0:
+		return errors.New("launcher.networks is not set")
+	case !l.RunSubnets.IsValid():
+		return errors.New("launcher.run_subnets is not set")
+	case l.MaxCPUs < 0.01:
+		return fmt.Errorf("launcher.max_cpus is %v: it must be at least 0.01", l.MaxCPUs)
+	case l.MaxProcesses < 1:
+		return fmt.Errorf("launcher.max_processes is %d: it must be at least 1", l.MaxProcesses)
 	}
 	return nil
 }

@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -24,6 +26,10 @@ func health(args []string, stderr io.Writer) int {
 func checkHealth(url string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
+	path, isSocket := strings.CutPrefix(url, "unix:")
+	if isSocket {
+		url = "http://socket/"
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return err
@@ -32,13 +38,19 @@ func checkHealth(url string) error {
 		// A redirect to a healthy page says nothing about the health of this URL.
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
+	if isSocket {
+		client.Transport = &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+			return (&net.Dialer{}).DialContext(ctx, "unix", path)
+		}}
+	}
 	res, err := client.Do(req)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK {
-		return fmt.Errorf("%s answered %s", url, res.Status)
+		reason, _ := io.ReadAll(io.LimitReader(res.Body, 1000))
+		return fmt.Errorf("%s answered %s %s", url, res.Status, reason)
 	}
 	return nil
 }

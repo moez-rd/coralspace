@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"github.com/moez-rd/coralspace/internal/db"
@@ -15,51 +14,48 @@ import (
 )
 
 const (
-	mostLog    = 5 << 20
-	mostEvents = 5 << 20
+	MostLog    = 5 << 20
+	MostEvents = 5 << 20
 	mostResult = 64 << 10
 	// Of a line that says why a tool failed.
 	mostError = 2000
 
-	resultEvent = "result"
+	ResultEvent = "result"
 )
 
 // What a run wrote since the batch before.
-type batch struct {
+type Batch struct {
 	// Counts up from 1. A launcher that got no answer sends the same batch again.
 	Number int32   `json:"number"`
-	Events []event `json:"events"`
+	Events []Event `json:"events"`
 	Log    string  `json:"log"`
 }
 
-type event struct {
-	At    time.Time       `json:"at"`
-	Event json.RawMessage `json:"event"`
-}
-
-type ending struct {
+type Ending struct {
 	// Empty if none ever started.
 	ExitCode *int32 `json:"exit_code"`
 	// Why the launcher, or the kernel, stopped it. Empty if it ended by itself.
-	Stopped stopped `json:"stopped"`
+	Stopped Stopped `json:"stopped"`
 }
 
-type stopped string
+// Why a run did not end by itself.
+type Stopped string
 
 const (
-	notStopped          stopped = ""
-	stoppedByCancel     stopped = "cancel"
-	stoppedOverMemory   stopped = "out_of_memory"
-	stoppedOverTime     stopped = "time_limit"
-	stoppedWithLauncher stopped = "interrupted"
+	NotStopped          Stopped = ""
+	StoppedByCancel     Stopped = "cancel"
+	StoppedOverMemory   Stopped = "out_of_memory"
+	StoppedOverTime     Stopped = "time_limit"
+	StoppedWithLauncher Stopped = "interrupted"
+	NeverStarted        Stopped = "not_started"
 )
 
 var (
 	errNoEvent  = errors.New("an event is a JSON object with a string `event`")
-	errNoEnding = errors.New("stopped is cancel, out_of_memory, time_limit or interrupted, or is left out")
+	errNoEnding = errors.New("stopped is cancel, out_of_memory, time_limit, interrupted or not_started, or is left out")
 )
 
-func (r *Runs) write(ctx context.Context, launcher string, id int64, batch batch) error {
+func (r *Runs) write(ctx context.Context, launcher string, id int64, batch Batch) error {
 	return r.report(ctx, launcher, id, func(queries *sqlc.Queries, run sqlc.Run) error {
 		if batch.Number <= run.LastBatch {
 			return nil
@@ -84,7 +80,7 @@ func (r *Runs) write(ctx context.Context, launcher string, id int64, batch batch
 	})
 }
 
-func (r *Runs) finish(ctx context.Context, launcher string, id int64, ending ending) error {
+func (r *Runs) finish(ctx context.Context, launcher string, id int64, ending Ending) error {
 	return r.report(ctx, launcher, id, func(queries *sqlc.Queries, run sqlc.Run) error {
 		state, reason, err := outcome(ending, run.ResultOk)
 		if err != nil {
@@ -118,22 +114,24 @@ func (r *Runs) report(ctx context.Context, launcher string, id int64, do func(*s
 }
 
 // The result is nil if the tool gave none.
-func outcome(ending ending, resultOK *bool) (State, Reason, error) {
+func outcome(ending Ending, resultOK *bool) (State, Reason, error) {
 	exitedWell := ending.ExitCode != nil && *ending.ExitCode == 0
 	// What was to stop it came too late.
 	if exitedWell && resultOK != nil && *resultOK {
 		return Succeeded, "", nil
 	}
 	switch ending.Stopped {
-	case stoppedByCancel:
+	case StoppedByCancel:
 		return Cancelled, "", nil
-	case stoppedOverMemory:
+	case StoppedOverMemory:
 		return Failed, OutOfMemory, nil
-	case stoppedOverTime:
+	case StoppedOverTime:
 		return Failed, TimeLimit, nil
-	case stoppedWithLauncher:
+	case StoppedWithLauncher:
 		return Failed, Interrupted, nil
-	case notStopped:
+	case NeverStarted:
+		return Failed, NotStarted, nil
+	case NotStopped:
 		if exitedWell && resultOK == nil {
 			return Failed, NoResult, nil
 		}
@@ -142,7 +140,7 @@ func outcome(ending ending, resultOK *bool) (State, Reason, error) {
 	return "", "", errNoEnding
 }
 
-func keep(ctx context.Context, queries *sqlc.Queries, run *sqlc.Run, one event) error {
+func keep(ctx context.Context, queries *sqlc.Queries, run *sqlc.Run, one Event) error {
 	// PostgreSQL takes valid UTF-8 only.
 	text := bytes.ToValidUTF8(one.Event, []byte("\uFFFD"))
 	var said struct {
@@ -154,7 +152,7 @@ func keep(ctx context.Context, queries *sqlc.Queries, run *sqlc.Run, one event) 
 	if err := json.Unmarshal(text, &said); err != nil || said.Event == nil {
 		return errNoEvent
 	}
-	if *said.Event == resultEvent {
+	if *said.Event == ResultEvent {
 		run.ResultOk = new(string(said.Status) == `"ok"`)
 		run.ResultError = textOf(said.Error)
 		run.Result, run.ResultCut = said.Result, len(said.Result) > mostResult
@@ -163,7 +161,7 @@ func keep(ctx context.Context, queries *sqlc.Queries, run *sqlc.Run, one event) 
 		}
 		return nil
 	}
-	if run.EventsCut || run.EventBytes+int64(len(text)) > mostEvents {
+	if run.EventsCut || run.EventBytes+int64(len(text)) > MostEvents {
 		run.EventsCut = true
 		return nil
 	}
@@ -180,7 +178,7 @@ func keepLog(ctx context.Context, queries *sqlc.Queries, run *sqlc.Run, text str
 		return nil
 	}
 	text = withoutNUL(text)
-	if room := mostLog - int(run.LogBytes); len(text) > room {
+	if room := MostLog - int(run.LogBytes); len(text) > room {
 		text, run.LogCut = cut(text, room), true
 	}
 	run.LogBytes += int64(len(text))

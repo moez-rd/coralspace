@@ -39,9 +39,23 @@ runs:
   # The longest time limit that an ingestion or a transformation can have: 12h at most.
   max_time_limit: 12h
 
+# What starts the containers of runs. It keeps to these bounds whatever serve asks of it.
 launcher:
-  # The most memory that one can have.
+  # Marks what it makes in Docker, and it removes what it finds with this name when it starts. Another Coralspace on the
+  # same Docker needs another. compose.yaml sets this key, networks and run_subnets.
+  name:
+  # Where it reaches serve.
+  serve_url: http://serve:8081
+  # The repositories of the images that it starts, without a tag. Each image in tools needs its own here.
+  images: [coralspace-dlt, coralspace-dbt]
+  # Each run is in a network of its own, in a subnet of run_subnets. The containers in the networks named here are put in
+  # it too, so they and the internet are all that a run reaches.
+  networks: []
+  run_subnets:
+  # The most that one run can have.
   max_memory: 8 GiB
+  max_cpus: 2
+  max_processes: 512
   # The memory of all runs together, max_memory at least. Platform admins share it out among the projects.
   total_memory: 8 GiB
 

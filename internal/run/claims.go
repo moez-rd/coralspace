@@ -2,6 +2,7 @@ package run
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -31,8 +32,10 @@ type Claimed struct {
 	// Counts the runs of all projects. It must not reach the container: a tool could tell from it how busy others are.
 	ID        int64     `json:"id"`
 	Container Container `json:"container"`
-	// For the container's standard input.
-	Spec Spec `json:"spec"`
+	// For the container's standard input, as it is: docs/run-contract.md.
+	Spec json.RawMessage `json:"spec"`
+	// What the spec holds of them. The launcher keeps them out of the log and the events.
+	Secrets []string `json:"secrets"`
 }
 
 type Container struct {
@@ -74,9 +77,19 @@ func (r *Runs) Watch(ctx context.Context) {
 func (r *Runs) work(ctx context.Context, launcher string, freeMemory int32, knownCancels []int64, wait time.Duration) (Work, error) {
 	over := time.NewTimer(wait)
 	defer over.Stop()
+	held := int64(-1)
 	for {
 		// Before the reading, so that no change falls between the two.
 		changed := r.changed.next()
+		holds, err := r.database.CountRunsOf(ctx, launcher)
+		if err != nil {
+			return Work{}, fmt.Errorf("count the runs of launcher %s: %w", launcher, err)
+		}
+		if holds < held {
+			// One of its runs has ended, so it has more memory free than it said.
+			return Work{}, nil
+		}
+		held = holds
 		cancels, err := r.database.ListCancelsFor(ctx, sqlc.ListCancelsForParams{Launcher: launcher, Known: knownCancels})
 		if err != nil {
 			return Work{}, fmt.Errorf("list the cancels for launcher %s: %w", launcher, err)
@@ -108,6 +121,7 @@ func (r *Runs) claim(ctx context.Context, launcher string, freeMemory int32) (*C
 	r.claiming.Lock()
 	defer r.claiming.Unlock()
 	var claimed *Claimed
+	var row sqlc.GetClaimedRunRow
 	failed := false
 	err := r.database.Tx(ctx, func(queries *sqlc.Queries) error {
 		id, err := queries.ClaimRun(ctx, sqlc.ClaimRunParams{Launcher: launcher, Now: r.now(), LeaseExpiresAt: r.now().Add(lease), FreeMemoryMib: freeMemory})
@@ -117,8 +131,7 @@ func (r *Runs) claim(ctx context.Context, launcher string, freeMemory int32) (*C
 		if err != nil {
 			return fmt.Errorf("claim a run: %w", err)
 		}
-		row, err := queries.GetClaimedRun(ctx, id)
-		if err != nil {
+		if row, err = queries.GetClaimedRun(ctx, id); err != nil {
 			return fmt.Errorf("read run %d: %w", id, err)
 		}
 		spec, err := r.spec(ctx, queries, row)
@@ -127,9 +140,13 @@ func (r *Runs) claim(ctx context.Context, launcher string, freeMemory int32) (*C
 			// run stays in the queue.
 			slog.ErrorContext(ctx, "a run cannot start", "run", id, "project", row.Project, "number", row.Run.Number, "error", err)
 			failed = true
-			return r.end(ctx, queries, id, Failed, Interrupted, nil, "")
+			return r.end(ctx, queries, id, Failed, NotStarted, nil, "")
 		}
-		claimed = &Claimed{id, Container{row.Run.Image, row.Run.MemoryMib, row.Run.TimeLimitSeconds}, spec}
+		text, err := json.Marshal(spec)
+		if err != nil {
+			return fmt.Errorf("write the spec of run %d: %w", id, err)
+		}
+		claimed = &Claimed{id, Container{row.Run.Image, row.Run.MemoryMib, row.Run.TimeLimitSeconds}, text, spec.secrets()}
 		return nil
 	})
 	if err != nil {
@@ -137,7 +154,7 @@ func (r *Runs) claim(ctx context.Context, launcher string, freeMemory int32) (*C
 	}
 	if claimed != nil {
 		// The log names a run by its id from here on. This line tells which one that is in the console.
-		slog.InfoContext(ctx, "run claimed", "run", claimed.ID, "project", claimed.Spec.Project.Name, "number", claimed.Spec.Run.Number, "launcher", launcher)
+		slog.InfoContext(ctx, "run claimed", "run", claimed.ID, "project", row.Project, "number", row.Run.Number, "launcher", launcher)
 	}
 	if claimed != nil || failed {
 		r.changed.ring()

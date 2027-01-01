@@ -17,6 +17,19 @@ const (
 	mostReport  = 8 << 20
 )
 
+// What a launcher asks for work with.
+type Wanted struct {
+	// What the runs that it has leave of its memory. It gets only a run that fits.
+	FreeMemoryMiB int32 `json:"free_memory_mib"`
+	// The runs that it is stopping already.
+	Cancelling []int64 `json:"cancelling"`
+}
+
+type Started struct {
+	ContainerID string `json:"container_id"`
+	ImageID     string `json:"image_id"`
+}
+
 // For launchers only: it hands out the secrets of runs. Each launcher names itself in the path, and holds the runs that
 // it claimed.
 func (r *Runs) LauncherAPI(token string) http.Handler {
@@ -25,10 +38,7 @@ func (r *Runs) LauncherAPI(token string) http.Handler {
 	onRun(mux, "lease", func(ctx context.Context, launcher string, id int64, _ struct{}) error {
 		return r.renew(ctx, launcher, id)
 	})
-	onRun(mux, "started", func(ctx context.Context, launcher string, id int64, report struct {
-		ContainerID string `json:"container_id"`
-		ImageID     string `json:"image_id"`
-	}) error {
+	onRun(mux, "started", func(ctx context.Context, launcher string, id int64, report Started) error {
 		slog.InfoContext(ctx, "run started", "run", id, "launcher", launcher, "container", report.ContainerID, "image", report.ImageID)
 		return r.started(ctx, launcher, id, report.ImageID)
 	})
@@ -48,14 +58,9 @@ func (r *Runs) LauncherAPI(token string) http.Handler {
 	})
 }
 
-// Answers with a run or with cancels, and with 204 once it has waited as long as it does.
+// Answers with a run or with cancels, and with 204 once it has waited as long as it does or the launcher must ask again.
 func (r *Runs) giveWork(w http.ResponseWriter, req *http.Request) {
-	var wanted struct {
-		// What the runs that it has leave of its memory. It gets only a run that fits.
-		FreeMemoryMiB int32 `json:"free_memory_mib"`
-		// The runs that it is stopping already.
-		Cancelling []int64 `json:"cancelling"`
-	}
+	var wanted Wanted
 	if !readReport(w, req, &wanted) {
 		return
 	}

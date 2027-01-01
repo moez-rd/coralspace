@@ -21,8 +21,8 @@ const (
 )
 
 type Event struct {
-	At    time.Time
-	Event json.RawMessage
+	At    time.Time       `json:"at"`
+	Event json.RawMessage `json:"event"`
 }
 
 // How far a follower has read.

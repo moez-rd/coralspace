@@ -28,6 +28,8 @@ cp .env.example .env
 docker compose up --build
 ```
 
+On Linux, first set `CORALSPACE_DOCKER_GID` in `.env`, as [Run](docs/run.md) says.
+
 Open <http://127.0.0.1:8080> and sign in as `alice`, password `alice`.
 
 ## Docs

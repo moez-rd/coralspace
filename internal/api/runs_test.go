@@ -324,6 +324,7 @@ func TestRunSaysHowItEnded(t *testing.T) {
 		"out of memory":                       {"loading\n", nil, 137, "out_of_memory", "failed out_of_memory", ""},
 		"over its time limit":                 {"loading\n", nil, 143, "time_limit", "failed time_limit", ""},
 		"the launcher stopped":                {"loading\n", nil, 143, "interrupted", "failed interrupted", ""},
+		"the platform could not start it":     {"", nil, nil, "not_started", "failed not_started", ""},
 		"cancelled":                           {"loading\n", nil, 143, "cancel", "cancelled", ""},
 		"cancelled before its container was":  {"", nil, nil, "cancel", "cancelled", ""},
 		"a failed result after it was to end": {"", failed, 1, "time_limit", "failed time_limit", ""},
@@ -408,7 +409,7 @@ func TestRunThatCannotStartDoesNotHoldUpTheQueue(t *testing.T) {
 	other := start(t, settings{databaseURL: c.databaseURL, tools: testTools(t), secretsKey: base64.StdEncoding.EncodeToString([]byte(strings.Repeat("k", 32)))})
 	other.launcher(t, "one").mustWait(plenty)
 	for _, run := range []projectRun{first, second} {
-		if got := c.owner.run(run.Number); got.State != "failed" || got.Reason != "interrupted" {
+		if got := c.owner.run(run.Number); got.State != "failed" || got.Reason != "not_started" {
 			t.Errorf("run = %+v", got)
 		}
 	}
@@ -717,6 +718,7 @@ type follower struct {
 	lines *bufio.Scanner
 	runUpdate
 	events []string
+	all    []map[string]any
 }
 
 func (b *browser) follow(number int64, after string) *follower {
@@ -766,6 +768,7 @@ func (f *follower) until(there func() bool) {
 			f.Run = update.Run
 		}
 		for _, one := range update.Events {
+			f.all = append(f.all, one.Event)
 			f.events = append(f.events, fmt.Sprint(one.Event["event"], one.Event["n"]))
 		}
 		f.Log += update.Log
