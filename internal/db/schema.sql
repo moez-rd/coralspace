@@ -35,6 +35,8 @@ CREATE TABLE projects (
     -- The project's user on the built-in storage. Both are empty until its first catalog there.
     built_in_access_key text,
     built_in_secret_key_sealed bytea,
+    -- The number of its newest run. Kept here, so that no number comes again once its run is deleted.
+    last_run bigint NOT NULL DEFAULT 0,
     CHECK ((built_in_access_key IS NULL) = (built_in_secret_key_sealed IS NULL))
 );
 CREATE UNIQUE INDEX projects_name ON projects (name);
@@ -193,3 +195,82 @@ CREATE TABLE targets (
     CHECK ((kind = 'transformation') = (git_ref IS NOT NULL) AND (git_ref IS NULL) = (git_path IS NULL))
 );
 CREATE UNIQUE INDEX targets_name ON targets (project_id, name);
+
+-- A run keeps the settings that its target had when it was made.
+CREATE TABLE runs (
+    -- Counts the runs of all projects, so only launchers get it: it would tell a member or a tool how busy others are.
+    id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    project_id uuid NOT NULL REFERENCES projects ON DELETE CASCADE,
+    -- Counts the runs of the project. Everyone but launchers knows the run by it.
+    number bigint NOT NULL,
+    target_id uuid NOT NULL REFERENCES targets ON DELETE CASCADE,
+    started_by uuid NOT NULL REFERENCES users,
+    tool text NOT NULL,
+    tool_version text NOT NULL,
+    image text NOT NULL,
+    -- Empty once the connection is deleted, as the account. The names are for a run that outlives them.
+    connection_id uuid REFERENCES connections ON DELETE SET NULL,
+    connection_name text NOT NULL,
+    git_ref text,
+    git_path text,
+    catalog_name text NOT NULL,
+    namespace_name text NOT NULL,
+    parameters jsonb NOT NULL,
+    run_as_id uuid REFERENCES service_accounts ON DELETE SET NULL,
+    run_as_name text NOT NULL,
+    memory_mib integer NOT NULL,
+    time_limit_seconds integer NOT NULL,
+
+    state text NOT NULL DEFAULT 'queued' CHECK (state IN ('queued', 'running', 'succeeded', 'failed', 'cancelled')),
+    reason text CHECK (reason IN ('tool_error', 'out_of_memory', 'time_limit', 'no_result', 'interrupted', 'lost')),
+    cancel_requested boolean NOT NULL DEFAULT false,
+    created_at timestamptz NOT NULL,
+    claimed_at timestamptz,
+    -- When its container did.
+    started_at timestamptz,
+    ended_at timestamptz,
+    -- The one that claimed the run. Nothing else may report on it.
+    launcher text,
+    lease_expires_at timestamptz,
+
+    image_id text,
+    exit_code integer,
+    -- What the tool said last about why it failed.
+    error text,
+    -- Empty while the tool has given no result.
+    result_ok boolean,
+    result_error text,
+    -- Not jsonb, for the reason of namespaces.properties, as the events.
+    result json,
+    result_cut boolean NOT NULL DEFAULT false,
+    -- The number of the last batch of events and log. One that comes again is skipped.
+    last_batch integer NOT NULL DEFAULT 0,
+    event_count integer NOT NULL DEFAULT 0,
+    event_bytes bigint NOT NULL DEFAULT 0,
+    events_cut boolean NOT NULL DEFAULT false,
+    log_bytes bigint NOT NULL DEFAULT 0,
+    log_cut boolean NOT NULL DEFAULT false,
+    CHECK ((state = 'running') = (lease_expires_at IS NOT NULL)),
+    CHECK ((state IN ('queued', 'running')) = (ended_at IS NULL)),
+    CHECK ((state = 'failed') = (reason IS NOT NULL))
+);
+CREATE UNIQUE INDEX runs_number ON runs (project_id, number);
+CREATE INDEX runs_target ON runs (target_id, number);
+CREATE INDEX runs_queued ON runs (id) WHERE state = 'queued';
+CREATE INDEX runs_running ON runs (lease_expires_at) WHERE state = 'running';
+
+CREATE TABLE run_events (
+    run_id bigint NOT NULL REFERENCES runs ON DELETE CASCADE,
+    sequence integer NOT NULL,
+    at timestamptz NOT NULL,
+    event json NOT NULL,
+    PRIMARY KEY (run_id, sequence)
+);
+
+CREATE TABLE run_log (
+    run_id bigint NOT NULL REFERENCES runs ON DELETE CASCADE,
+    -- The number of the batch that brought the text.
+    sequence integer NOT NULL,
+    text text NOT NULL,
+    PRIMARY KEY (run_id, sequence)
+);

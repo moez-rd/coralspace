@@ -4,11 +4,15 @@
 serve:
   # Where browsers and outside clients reach Coralspace.
   public_url: http://127.0.0.1:8080
+  # Where the containers of runs reach it.
+  internal_url: http://serve:8080
   # How long a user stays signed in.
   session_lifetime: 12h
   # The subnets of the platform's own networks. What users name, such as the host of a connection, may not be in them.
-  # compose.yaml sets this key, from the subnets in .env.
+  # compose.yaml sets this key and the next, from the subnets in .env.
   internal_subnets: []
+  # The one of them that launchers are in. Only there does serve listen for them, on port 8081.
+  launch_subnet:
 
 # The OpenID Connect provider that signs users in: docs/sign-in.md. While the example with Keycloak is on, it sets
 # these keys and platform_admins instead.

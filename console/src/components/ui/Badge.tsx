@@ -12,7 +12,7 @@ const TONES: Record<BadgeTone, string> = {
   neutral: "bg-neutral-bg text-neutral",
 };
 
-/** A tinted 20px tag for a state, in its own lowercase word. For a run or resource status, use `StatusBadge`. */
+/** A tinted 20px tag for a state, in its own lowercase word. For a run's state, use `RunState`. */
 export function Badge({
   tone = "neutral",
   className,

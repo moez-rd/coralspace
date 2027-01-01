@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ago, bytes, plural, when } from "#/lib/format.ts";
+import { ago, bytes, duration, plural, when } from "#/lib/format.ts";
 
 test("a time shows only what sets it apart from now", () => {
   const now = new Date(2026, 0, 2, 9, 30);
@@ -30,4 +30,12 @@ test("a size shows two digits or more, in the unit that keeps it short", () => {
 
 test("one is not many", () => {
   expect([0, 1, 12_486].map((n) => plural(n, "row"))).toEqual(["0 rows", "1 row", "12,486 rows"]);
+});
+
+test("a duration shows its two largest units", () => {
+  expect(duration(-5)).toBe("0 s");
+  expect(duration(59_400)).toBe("59 s");
+  expect(duration(59_600)).toBe("1 min 0 s");
+  expect(duration(125_000)).toBe("2 min 5 s");
+  expect(duration(3_780_000)).toBe("1 h 3 min");
 });

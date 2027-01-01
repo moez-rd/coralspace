@@ -36,6 +36,6 @@ in a project, an admin must be its member.
 - A change counts at the user's next request.
 - A project that holds a [catalog](catalogs.md) cannot be deleted. Its owners delete its catalogs first.
 - Deleting a project deletes its [connections](connections.md), [service accounts](service-accounts.md),
-  [ingestions and transformations](ingestions-and-transformations.md) and
+  [ingestions and transformations](ingestions-and-transformations.md) with their runs, and
   [registered storage](integrations/storage/s3.md). The files in that storage stay.
 - The name of a deleted project can be used again.

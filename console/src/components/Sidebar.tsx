@@ -20,6 +20,7 @@ const PAGES: { group?: string; pages: Page[] }[] = [
       { label: "Catalogs", icon: "catalog", to: "/p/$project/catalogs" },
       { label: "Ingestions", icon: "ingestions", to: "/p/$project/ingestions" },
       { label: "Transformations", icon: "transformations", to: "/p/$project/transformations" },
+      { label: "Runs", icon: "runs", to: "/p/$project/runs" },
     ],
   },
   {

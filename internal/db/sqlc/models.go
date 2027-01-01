@@ -70,6 +70,64 @@ type Project struct {
 	CreatedBy              uuid.UUID
 	BuiltInAccessKey       *string
 	BuiltInSecretKeySealed []byte
+	LastRun                int64
+}
+
+type Run struct {
+	ID               int64
+	ProjectID        uuid.UUID
+	Number           int64
+	TargetID         uuid.UUID
+	StartedBy        uuid.UUID
+	Tool             string
+	ToolVersion      string
+	Image            string
+	ConnectionID     *uuid.UUID
+	ConnectionName   string
+	GitRef           *string
+	GitPath          *string
+	CatalogName      string
+	NamespaceName    string
+	Parameters       []byte
+	RunAsID          *uuid.UUID
+	RunAsName        string
+	MemoryMib        int32
+	TimeLimitSeconds int32
+	State            string
+	Reason           *string
+	CancelRequested  bool
+	CreatedAt        time.Time
+	ClaimedAt        *time.Time
+	StartedAt        *time.Time
+	EndedAt          *time.Time
+	Launcher         *string
+	LeaseExpiresAt   *time.Time
+	ImageID          *string
+	ExitCode         *int32
+	Error            *string
+	ResultOk         *bool
+	ResultError      *string
+	Result           []byte
+	ResultCut        bool
+	LastBatch        int32
+	EventCount       int32
+	EventBytes       int64
+	EventsCut        bool
+	LogBytes         int64
+	LogCut           bool
+}
+
+type RunEvent struct {
+	RunID    int64
+	Sequence int32
+	At       time.Time
+	Event    []byte
+}
+
+type RunLog struct {
+	RunID    int64
+	Sequence int32
+	Text     string
 }
 
 type ServiceAccount struct {

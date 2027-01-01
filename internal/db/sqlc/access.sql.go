@@ -216,6 +216,31 @@ func (q *Queries) EnableServiceAccount(ctx context.Context, arg EnableServiceAcc
 	return err
 }
 
+const getBearerOfRun = `-- name: GetBearerOfRun :one
+SELECT a.id AS account_id, r.time_limit_seconds
+FROM runs r
+JOIN service_accounts a ON a.id = r.run_as_id
+WHERE r.project_id = $1 AND r.number = $2 AND r.state = 'running' AND a.enabled
+`
+
+type GetBearerOfRunParams struct {
+	ProjectID uuid.UUID
+	Number    int64
+}
+
+type GetBearerOfRunRow struct {
+	AccountID        uuid.UUID
+	TimeLimitSeconds int32
+}
+
+// Nothing once the run is not running, or its service account is disabled.
+func (q *Queries) GetBearerOfRun(ctx context.Context, arg GetBearerOfRunParams) (GetBearerOfRunRow, error) {
+	row := q.db.QueryRow(ctx, getBearerOfRun, arg.ProjectID, arg.Number)
+	var i GetBearerOfRunRow
+	err := row.Scan(&i.AccountID, &i.TimeLimitSeconds)
+	return i, err
+}
+
 const getProjectOfServiceAccount = `-- name: GetProjectOfServiceAccount :one
 SELECT project_id FROM service_accounts WHERE id = $1 AND enabled
 `

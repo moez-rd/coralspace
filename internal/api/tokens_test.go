@@ -511,11 +511,16 @@ func TestSigningKeyIsReplacedEverySevenDays(t *testing.T) {
 	if got := platform.keyIDs(t); !slices.Equal(got, published) || !platform.takes(t, last) {
 		t.Errorf("while a token of the old key lives, keys = %q", got)
 	}
+	// The token of a run lives up to 12 h and 10 min.
+	platform.clock.advance(11*time.Hour + 9*time.Minute)
+	if got := platform.keyIDs(t); !slices.Equal(got, published) {
+		t.Errorf("while the token of a run may live, keys = %q", got)
+	}
 	platform.clock.advance(4 * time.Minute)
 	if got := platform.keyIDs(t); !slices.Equal(got, []string{next}) {
 		t.Errorf("once the tokens of the old key have expired, keys = %q, want %s", got, next)
 	}
-	platform.clock.advance(7*day - 2*time.Hour)
+	platform.clock.advance(7*day - 13*time.Hour)
 	if got := platform.keyIDs(t); len(got) != 2 || !slices.Contains(got, next) || slices.Contains(got, old) {
 		t.Errorf("a week later, keys = %q", got)
 	}

@@ -296,6 +296,9 @@
             "format": "date-time",
             "type": "string"
           },
+          "lastRun": {
+            "$ref": "#/components/schemas/RunSummary"
+          },
           "memory": {
             "description": "Such as 512 MiB or 2 GiB. Left out, it is the tool's.",
             "type": "string"
@@ -1005,6 +1008,271 @@
         ],
         "type": "object"
       },
+      "Run": {
+        "additionalProperties": false,
+        "properties": {
+          "cancelRequested": {
+            "description": "Whether it was cancelled. A running one still has to stop.",
+            "type": "boolean"
+          },
+          "catalog": {
+            "type": "string"
+          },
+          "connection": {
+            "type": "string"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "error": {
+            "description": "What the tool said last about why it failed.",
+            "type": "string"
+          },
+          "eventsCut": {
+            "description": "Whether there were more events than the 5 MB that are kept.",
+            "type": "boolean"
+          },
+          "exitCode": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "imageId": {
+            "description": "Of the image that ran.",
+            "type": "string"
+          },
+          "logCut": {
+            "description": "Whether the log was longer than the 5 MB that are kept.",
+            "type": "boolean"
+          },
+          "memory": {
+            "type": "string"
+          },
+          "namespace": {
+            "type": "string"
+          },
+          "number": {
+            "description": "Counts the runs of the project, from 1. It is never used again.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "parameters": {
+            "additionalProperties": {},
+            "type": "object"
+          },
+          "path": {
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why it failed. Interrupted and lost: the platform stopped while it ran.",
+            "enum": [
+              "tool_error",
+              "out_of_memory",
+              "time_limit",
+              "no_result",
+              "interrupted",
+              "lost"
+            ],
+            "type": "string"
+          },
+          "ref": {
+            "description": "Of a transformation only, as the path.",
+            "type": "string"
+          },
+          "result": {
+            "description": "As the tool gave it."
+          },
+          "resultCut": {
+            "description": "Whether the tool gave a result of more than 64 KB, which is not kept.",
+            "type": "boolean"
+          },
+          "runAs": {
+            "description": "The name of the service account that it acts as.",
+            "type": "string"
+          },
+          "startedAt": {
+            "description": "When the tool started.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "startedBy": {
+            "description": "The name of the user who started it.",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed",
+              "cancelled"
+            ],
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/RunTarget"
+          },
+          "timeLimit": {
+            "type": "string"
+          },
+          "tool": {
+            "type": "string"
+          },
+          "toolVersion": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool",
+          "toolVersion",
+          "connection",
+          "catalog",
+          "namespace",
+          "parameters",
+          "runAs",
+          "memory",
+          "timeLimit",
+          "resultCut",
+          "eventsCut",
+          "logCut",
+          "number",
+          "target",
+          "state",
+          "cancelRequested",
+          "startedBy",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "RunEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "event": {
+            "additionalProperties": true,
+            "description": "As the tool wrote it. Its field event names it.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "at",
+          "event"
+        ],
+        "type": "object"
+      },
+      "RunSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "cancelRequested": {
+            "description": "Whether it was cancelled. A running one still has to stop.",
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "endedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "number": {
+            "description": "Counts the runs of the project, from 1. It is never used again.",
+            "format": "int64",
+            "type": "integer"
+          },
+          "reason": {
+            "description": "Why it failed. Interrupted and lost: the platform stopped while it ran.",
+            "enum": [
+              "tool_error",
+              "out_of_memory",
+              "time_limit",
+              "no_result",
+              "interrupted",
+              "lost"
+            ],
+            "type": "string"
+          },
+          "startedAt": {
+            "description": "When the tool started.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "startedBy": {
+            "description": "The name of the user who started it.",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed",
+              "cancelled"
+            ],
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/RunTarget"
+          }
+        },
+        "required": [
+          "number",
+          "target",
+          "state",
+          "cancelRequested",
+          "startedBy",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "RunTarget": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "enum": [
+              "ingestion",
+              "transformation"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name"
+        ],
+        "type": "object"
+      },
+      "RunUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "description": "New ones, in order.",
+            "items": {
+              "$ref": "#/components/schemas/RunEvent"
+            },
+            "type": "array"
+          },
+          "log": {
+            "description": "What follows the log so far.",
+            "type": "string"
+          },
+          "run": {
+            "$ref": "#/components/schemas/Run",
+            "description": "Left out if it is as before."
+          }
+        },
+        "type": "object"
+      },
       "ServiceAccount": {
         "additionalProperties": false,
         "properties": {
@@ -1432,6 +1700,9 @@
           "createdAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "lastRun": {
+            "$ref": "#/components/schemas/RunSummary"
           },
           "memory": {
             "description": "Such as 512 MiB or 2 GiB. Left out, it is the tool's.",
@@ -3976,7 +4247,7 @@
     },
     "/projects/{project}/ingestions/{name}": {
       "delete": {
-        "description": "For the project's owners. The tables that it wrote stay. The name can be used again.",
+        "description": "For the project's owners, while none of its runs is queued or running. Its runs go with it. The tables that it wrote stay, and the name can be used again.",
         "operationId": "delete-ingestion",
         "parameters": [
           {
@@ -4031,6 +4302,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "422": {
             "content": {
@@ -4244,6 +4525,195 @@
           }
         },
         "summary": "Change an ingestion",
+        "tags": [
+          "Ingestions"
+        ]
+      }
+    },
+    "/projects/{project}/ingestions/{name}/runs": {
+      "get": {
+        "description": "For the project's members. The newest first.",
+        "operationId": "list-ingestion-runs",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The number of the last run of the page before.",
+            "explode": false,
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "description": "The number of the last run of the page before.",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 200,
+              "format": "int64",
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RunSummary"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List the runs of an ingestion",
+        "tags": [
+          "Ingestions"
+        ]
+      },
+      "post": {
+        "description": "For the project's members. The run acts as the service account of runAs, whoever starts it.",
+        "operationId": "run-ingestion",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Run an ingestion now",
         "tags": [
           "Ingestions"
         ]
@@ -4636,6 +5106,467 @@
         "summary": "Change a member's role",
         "tags": [
           "Members"
+        ]
+      }
+    },
+    "/projects/{project}/runs": {
+      "get": {
+        "description": "For its members. The newest first.",
+        "operationId": "list-runs",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The number of the last run of the page before.",
+            "explode": false,
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "description": "The number of the last run of the page before.",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 200,
+              "format": "int64",
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RunSummary"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List a project's runs",
+        "tags": [
+          "Runs"
+        ]
+      }
+    },
+    "/projects/{project}/runs/{run}": {
+      "get": {
+        "description": "For the project's members.",
+        "operationId": "get-run",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The run's number.",
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "description": "The run's number.",
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Read a run",
+        "tags": [
+          "Runs"
+        ]
+      }
+    },
+    "/projects/{project}/runs/{run}/again": {
+      "post": {
+        "description": "For the project's members. Starts a new run of the same ingestion or transformation, with the settings that it has now.",
+        "operationId": "run-again",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The run's number.",
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "description": "The run's number.",
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Run again",
+        "tags": [
+          "Runs"
+        ]
+      }
+    },
+    "/projects/{project}/runs/{run}/cancel": {
+      "post": {
+        "description": "For the project's members. A queued run is cancelled at once. A running one is stopped first.",
+        "operationId": "cancel-run",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The run's number.",
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "description": "The run's number.",
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Cancel a run",
+        "tags": [
+          "Runs"
+        ]
+      }
+    },
+    "/projects/{project}/runs/{run}/follow": {
+      "get": {
+        "description": "For the project's members. A stream of server-sent events, each with a RunUpdate: first the run with its events and log so far, then what is new. It ends once the run has ended.",
+        "operationId": "follow-run",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The run's number.",
+            "in": "path",
+            "name": "run",
+            "required": true,
+            "schema": {
+              "description": "The run's number.",
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "The id of the last update that arrived, to go on from there.",
+            "in": "header",
+            "name": "Last-Event-ID",
+            "schema": {
+              "description": "The id of the last update that arrived, to go on from there.",
+              "pattern": "^[0-9]{1,9}[.][0-9]{1,9}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunUpdate"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Follow a run",
+        "tags": [
+          "Runs"
         ]
       }
     },
@@ -5874,7 +6805,7 @@
     },
     "/projects/{project}/transformations/{name}": {
       "delete": {
-        "description": "For the project's owners. The tables that it wrote stay. The name can be used again.",
+        "description": "For the project's owners, while none of its runs is queued or running. Its runs go with it. The tables that it wrote stay, and the name can be used again.",
         "operationId": "delete-transformation",
         "parameters": [
           {
@@ -5929,6 +6860,16 @@
               }
             },
             "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
           },
           "422": {
             "content": {
@@ -6142,6 +7083,195 @@
           }
         },
         "summary": "Change a transformation",
+        "tags": [
+          "Transformations"
+        ]
+      }
+    },
+    "/projects/{project}/transformations/{name}/runs": {
+      "get": {
+        "description": "For the project's members. The newest first.",
+        "operationId": "list-transformation-runs",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "The number of the last run of the page before.",
+            "explode": false,
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "description": "The number of the last run of the page before.",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 200,
+              "format": "int64",
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RunSummary"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List the runs of a transformation",
+        "tags": [
+          "Transformations"
+        ]
+      },
+      "post": {
+        "description": "For the project's members. The run acts as the service account of runAs, whoever starts it.",
+        "operationId": "run-transformation",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Run"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Run a transformation now",
         "tags": [
           "Transformations"
         ]

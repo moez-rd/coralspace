@@ -27,7 +27,7 @@ func init() {
 }
 
 func platformAPI(mux *http.ServeMux, users *access.Access, projects *project.Projects, catalogs *catalog.Catalogs,
-	connections *connection.Connections, targets *run.Targets,
+	connections *connection.Connections, targets *run.Targets, runs *run.Runs,
 ) huma.API {
 	config := huma.DefaultConfig("Coralspace API", "0.0.0")
 	config.Info.Description = "The platform API, which the console uses. It takes the session of a user who signed in."
@@ -62,13 +62,14 @@ func platformAPI(mux *http.ServeMux, users *access.Access, projects *project.Pro
 	connectionRoutes(api, connections)
 	storageRoutes(api, projects)
 	toolRoutes(api, targets)
-	ingestionRoutes(api, targets)
-	transformationRoutes(api, targets)
+	ingestionRoutes(api, targets, runs)
+	transformationRoutes(api, targets, runs)
+	runRoutes(api, runs, users)
 	return api
 }
 
 func OpenAPI() ([]byte, error) {
-	document, err := json.Marshal(platformAPI(http.NewServeMux(), nil, nil, nil, nil, nil).OpenAPI())
+	document, err := json.Marshal(platformAPI(http.NewServeMux(), nil, nil, nil, nil, nil, nil).OpenAPI())
 	if err != nil {
 		return nil, err
 	}
@@ -80,7 +81,10 @@ func OpenAPI() ([]byte, error) {
 	return indented.Bytes(), nil
 }
 
-type userKey struct{}
+type (
+	userKey    struct{}
+	sessionKey struct{}
+)
 
 func requireSession(api huma.API, users *access.Access) func(huma.Context, func(huma.Context)) {
 	return func(ctx huma.Context, next func(huma.Context)) {
@@ -101,12 +105,16 @@ func requireSession(api huma.API, users *access.Access) func(huma.Context, func(
 			_ = huma.WriteErr(api, ctx, http.StatusInternalServerError, failedRequest)
 			return
 		}
-		next(huma.WithValue(ctx, userKey{}, user))
+		next(huma.WithValue(huma.WithValue(ctx, userKey{}, user), sessionKey{}, cookie.Value))
 	}
 }
 
 func userOf(ctx context.Context) access.User {
 	return ctx.Value(userKey{}).(access.User)
+}
+
+func sessionOf(ctx context.Context) string {
+	return ctx.Value(sessionKey{}).(string)
 }
 
 type Me struct {

@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/netip"
 	"os/signal"
 	"syscall"
 	"time"
@@ -30,6 +31,7 @@ import (
 
 const (
 	publicAddress = ":8080"
+	launcherPort  = "8081"
 	// Docker kills a container 10 s after it asks it to stop.
 	stopTimeout = 8 * time.Second
 )
@@ -65,7 +67,7 @@ func runServe(ctx context.Context, configPath string) error {
 	if err != nil {
 		return fmt.Errorf("configuration: %w", err)
 	}
-	var databaseURL, oidcClientSecret, secretsKey, rustfsAccessKey, rustfsSecretKey string
+	var databaseURL, oidcClientSecret, secretsKey, rustfsAccessKey, rustfsSecretKey, launcherToken string
 	for _, secret := range []struct {
 		name string
 		into *string
@@ -75,6 +77,7 @@ func runServe(ctx context.Context, configPath string) error {
 		{"CORALSPACE_SECRETS_KEY", &secretsKey},
 		{"CORALSPACE_RUSTFS_ADMIN_ACCESS_KEY", &rustfsAccessKey},
 		{"CORALSPACE_RUSTFS_ADMIN_SECRET_KEY", &rustfsSecretKey},
+		{"CORALSPACE_LAUNCHER_TOKEN", &launcherToken},
 	} {
 		if *secret.into, err = config.Secret(secret.name); err != nil {
 			return err
@@ -110,7 +113,12 @@ func runServe(ctx context.Context, configPath string) error {
 	if err != nil {
 		return fmt.Errorf("open the public listener: %w", err)
 	}
-	slog.Info("serve is ready", "address", listener.Addr().String(), "public_url", cfg.Serve.PublicURL.String())
+	launchers, err := listenIn(ctx, cfg.Serve.LaunchSubnet, launcherPort)
+	if err != nil {
+		return fmt.Errorf("open the listener for launchers: %w", err)
+	}
+	slog.Info("serve is ready", "address", listener.Addr().String(), "public_url", cfg.Serve.PublicURL.String(),
+		"launchers", launchers.Addr().String())
 	users := access.New(database, access.Provider{
 		Issuer:       cfg.OIDC.Issuer,
 		InternalURL:  cfg.OIDC.InternalURL,
@@ -122,7 +130,27 @@ func runServe(ctx context.Context, configPath string) error {
 	catalogs := catalog.New(database, projects, storages)
 	connections := connection.New(database, projects, sealer, guard)
 	targets := runs.NewTargets(database, projects, connections, tools)
-	return answer(ctx, listener, api.Public(database, users, tokens, projects, catalogs, connections, targets, cfg.Serve.PublicURL.URL, consoleFiles))
+	allRuns := runs.New(database, projects, connections, targets, tokens, cfg.Serve.InternalURL.URL, time.Now)
+	go allRuns.Watch(ctx)
+	return answer(ctx, map[net.Listener]http.Handler{
+		listener:  api.Public(database, users, tokens, projects, catalogs, connections, targets, allRuns, cfg.Serve.PublicURL.URL, consoleFiles),
+		launchers: allRuns.LauncherAPI(launcherToken),
+	})
+}
+
+// Listens at this machine's own address in the subnet, so that no other network reaches the port.
+func listenIn(ctx context.Context, subnet netip.Prefix, port string) (net.Listener, error) {
+	addresses, err := net.InterfaceAddrs()
+	if err != nil {
+		return nil, err
+	}
+	for _, one := range addresses {
+		address, err := netip.ParsePrefix(one.String())
+		if err == nil && subnet.Contains(address.Addr()) {
+			return (&net.ListenConfig{}).Listen(ctx, "tcp", net.JoinHostPort(address.Addr().String(), port))
+		}
+	}
+	return nil, fmt.Errorf("serve has no address in %s, which is serve.launch_subnet", subnet)
 }
 
 func readTools(cfg config.Config) (*tool.Tools, error) {
@@ -137,10 +165,14 @@ func readTools(cfg config.Config) (*tool.Tools, error) {
 	return tool.New(declared, bounds)
 }
 
-func answer(ctx context.Context, listener net.Listener, handler http.Handler) error {
-	server := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
-	failed := make(chan error, 1)
-	go func() { failed <- server.Serve(listener) }()
+func answer(ctx context.Context, handlers map[net.Listener]http.Handler) error {
+	var servers []*http.Server
+	failed := make(chan error, len(handlers))
+	for listener, handler := range handlers {
+		server := &http.Server{Handler: handler, ReadHeaderTimeout: 10 * time.Second, IdleTimeout: 2 * time.Minute}
+		servers = append(servers, server)
+		go func() { failed <- server.Serve(listener) }()
+	}
 
 	select {
 	case err := <-failed:
@@ -150,8 +182,14 @@ func answer(ctx context.Context, listener net.Listener, handler http.Handler) er
 	slog.Info("serve is stopping")
 	stopping, cancel := context.WithTimeout(context.WithoutCancel(ctx), stopTimeout)
 	defer cancel()
-	if err := server.Shutdown(stopping); err != nil && !errors.Is(err, context.DeadlineExceeded) {
-		return fmt.Errorf("stop: %w", err)
+	stopped := make(chan error, len(servers))
+	for _, server := range servers {
+		go func() { stopped <- server.Shutdown(stopping) }()
+	}
+	for range servers {
+		if err := <-stopped; err != nil && !errors.Is(err, context.DeadlineExceeded) {
+			return fmt.Errorf("stop: %w", err)
+		}
 	}
 	return nil
 }

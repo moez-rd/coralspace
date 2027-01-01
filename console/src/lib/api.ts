@@ -1,27 +1,33 @@
-import { queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import {
   type ErrorModel,
   getConnection,
   getIngestion,
   getMe,
+  getRun,
   getTable,
   getTransformation,
   listCatalogs,
   listConnectionRefs,
   listConnections,
   listGrants,
+  listIngestionRuns,
   listIngestions,
   listMembers,
   listNamespaces,
   listPlatformProjects,
+  listRuns,
   listServiceAccounts,
   listStorages,
   listTables,
   listTools,
+  listTransformationRuns,
   listTransformations,
+  type RunSummary,
 } from "#/api";
 import { client } from "#/api/client.gen.ts";
-import type { Target, TargetKind } from "#/lib/targets.ts";
+import { isActive } from "#/lib/runs.ts";
+import type { Target, TargetKind, Use } from "#/lib/targets.ts";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -134,6 +140,7 @@ export const targetsQuery = (project: string, kind: TargetKind) =>
     queryKey: ["projects", project, `${kind}s`],
     queryFn: async (): Promise<Target[]> =>
       (await (kind === "ingestion" ? listIngestions : listTransformations)({ path: { project } })).data,
+    refetchInterval: ({ state }) => whileActive(state.data?.flatMap(({ lastRun }) => lastRun ?? [])),
   });
 
 export const targetQuery = (project: string, kind: TargetKind, name: string) =>
@@ -141,6 +148,42 @@ export const targetQuery = (project: string, kind: TargetKind, name: string) =>
     queryKey: ["projects", project, `${kind}s`, name],
     queryFn: () =>
       orNull<Target>((kind === "ingestion" ? getIngestion : getTransformation)({ path: { project, name } })),
+  });
+
+/** A list of runs is read again until all of them have ended. */
+function whileActive(runs: RunSummary[] = []) {
+  return runs.some(isActive) && 5_000;
+}
+
+const RUNS_PAGE = 200;
+
+/** A project's runs, or those `of` one ingestion or transformation, the newest first. */
+export const runsQuery = (project: string, of?: Use) =>
+  infiniteQueryOptions({
+    queryKey: ["projects", project, "runs", "all", of],
+    queryFn: async ({ pageParam: after }) => {
+      const query = { after, limit: RUNS_PAGE };
+      if (!of) return (await listRuns({ path: { project }, query })).data;
+      const list = of.kind === "ingestion" ? listIngestionRuns : listTransformationRuns;
+      // Without the target, its page says so.
+      return (await orNull(list({ path: { project, name: of.name }, query }))) ?? [];
+    },
+    initialPageParam: 0,
+    getNextPageParam: (page) => (page.length === RUNS_PAGE ? page.at(-1)?.number : undefined),
+    refetchInterval: ({ state }) => whileActive(state.data?.pages.flat()),
+  });
+
+export const recentRunsQuery = (project: string) =>
+  queryOptions({
+    queryKey: ["projects", project, "runs", "recent"],
+    queryFn: async () => (await listRuns({ path: { project }, query: { limit: 8 } })).data,
+    refetchInterval: ({ state }) => whileActive(state.data),
+  });
+
+export const runQuery = (project: string, run: number) =>
+  queryOptions({
+    queryKey: ["projects", project, "runs", run],
+    queryFn: () => orNull(getRun({ path: { project, run } })),
   });
 
 /** For owners only. */

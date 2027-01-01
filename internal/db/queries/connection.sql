@@ -16,3 +16,6 @@ RETURNING *;
 
 -- name: DeleteConnection :exec
 DELETE FROM connections WHERE id = $1;
+
+-- name: GetConnectionByID :one
+SELECT * FROM connections WHERE id = $1;

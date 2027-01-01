@@ -61,6 +61,8 @@ var refusals = []struct {
 	{errNotOneKind, http.StatusUnprocessableEntity, ""},
 	{run.ErrNoTarget, http.StatusNotFound, ""},
 	{run.ErrNameTaken, http.StatusConflict, "name"},
+	{run.ErrNoRun, http.StatusNotFound, ""},
+	{run.ErrEnded, http.StatusConflict, ""},
 	{storage.ErrNotFound, http.StatusNotFound, ""},
 	{storage.ErrNameTaken, http.StatusConflict, "name"},
 	{storage.ErrInUse, http.StatusConflict, ""},

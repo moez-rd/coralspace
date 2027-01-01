@@ -13,7 +13,8 @@ A service account is a member of a project that is no person. Engines outside th
 1 to 40 lowercase letters, digits and `_`, starts with a letter, is unique in the project and never changes.
 
 [Ingestions and transformations](ingestions-and-transformations.md) run as one too. An account that one of them runs as
-cannot be deleted.
+cannot be deleted. Their runs need no secret of it: each gets a token of its own, which is refused once the run has
+ended.
 
 ## Secrets
 
@@ -41,7 +42,7 @@ The credentials may also come as HTTP Basic authentication. The token opens the 
 | It is enabled again | Its tokens work again until they expire |
 | A secret is revoked | It gets no new token. Those it got work until they expire, for an hour at most |
 
-[Storage keys](catalogs.md#storage-keys) that a client already has outlive all of these, for an hour at most.
+[Storage keys](catalogs.md#storage-keys) that a client already has outlive all of these until they expire.
 
 ## Signing keys
 

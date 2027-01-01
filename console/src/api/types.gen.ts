@@ -151,6 +151,7 @@ export type Ingestion = {
      */
     connection: string;
     createdAt: string;
+    lastRun?: RunSummary;
     /**
      * Such as 512 MiB or 2 GiB. Left out, it is the tool's.
      */
@@ -515,6 +516,134 @@ export type Ref = {
     name: string;
 };
 
+export type Run = {
+    /**
+     * Whether it was cancelled. A running one still has to stop.
+     */
+    cancelRequested: boolean;
+    catalog: string;
+    connection: string;
+    createdAt: string;
+    endedAt?: string;
+    /**
+     * What the tool said last about why it failed.
+     */
+    error?: string;
+    /**
+     * Whether there were more events than the 5 MB that are kept.
+     */
+    eventsCut: boolean;
+    exitCode?: number;
+    /**
+     * Of the image that ran.
+     */
+    imageId?: string;
+    /**
+     * Whether the log was longer than the 5 MB that are kept.
+     */
+    logCut: boolean;
+    memory: string;
+    namespace: string;
+    /**
+     * Counts the runs of the project, from 1. It is never used again.
+     */
+    number: number;
+    parameters: {
+        [key: string]: unknown;
+    };
+    path?: string;
+    /**
+     * Why it failed. Interrupted and lost: the platform stopped while it ran.
+     */
+    reason?: 'tool_error' | 'out_of_memory' | 'time_limit' | 'no_result' | 'interrupted' | 'lost';
+    /**
+     * Of a transformation only, as the path.
+     */
+    ref?: string;
+    /**
+     * As the tool gave it.
+     */
+    result?: unknown;
+    /**
+     * Whether the tool gave a result of more than 64 KB, which is not kept.
+     */
+    resultCut: boolean;
+    /**
+     * The name of the service account that it acts as.
+     */
+    runAs: string;
+    /**
+     * When the tool started.
+     */
+    startedAt?: string;
+    /**
+     * The name of the user who started it.
+     */
+    startedBy: string;
+    state: 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
+    target: RunTarget;
+    timeLimit: string;
+    tool: string;
+    toolVersion: string;
+};
+
+export type RunEvent = {
+    at: string;
+    /**
+     * As the tool wrote it. Its field event names it.
+     */
+    event: {
+        [key: string]: unknown;
+    };
+};
+
+export type RunSummary = {
+    /**
+     * Whether it was cancelled. A running one still has to stop.
+     */
+    cancelRequested: boolean;
+    createdAt: string;
+    endedAt?: string;
+    /**
+     * Counts the runs of the project, from 1. It is never used again.
+     */
+    number: number;
+    /**
+     * Why it failed. Interrupted and lost: the platform stopped while it ran.
+     */
+    reason?: 'tool_error' | 'out_of_memory' | 'time_limit' | 'no_result' | 'interrupted' | 'lost';
+    /**
+     * When the tool started.
+     */
+    startedAt?: string;
+    /**
+     * The name of the user who started it.
+     */
+    startedBy: string;
+    state: 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
+    target: RunTarget;
+};
+
+export type RunTarget = {
+    kind: 'ingestion' | 'transformation';
+    name: string;
+};
+
+export type RunUpdate = {
+    /**
+     * New ones, in order.
+     */
+    events?: Array<RunEvent>;
+    /**
+     * What follows the log so far.
+     */
+    log?: string;
+    /**
+     * Left out if it is as before.
+     */
+    run?: Run;
+};
+
 export type ServiceAccount = {
     createdAt: string;
     enabled: boolean;
@@ -722,6 +851,7 @@ export type Transformation = {
      */
     connection: string;
     createdAt: string;
+    lastRun?: RunSummary;
     /**
      * Such as 512 MiB or 2 GiB. Left out, it is the tool's.
      */
@@ -2111,6 +2241,10 @@ export type DeleteIngestionErrors = {
      */
     404: ErrorModel;
     /**
+     * Conflict
+     */
+    409: ErrorModel;
+    /**
      * Unprocessable Entity
      */
     422: ErrorModel;
@@ -2224,6 +2358,98 @@ export type ChangeIngestionResponses = {
 };
 
 export type ChangeIngestionResponse = ChangeIngestionResponses[keyof ChangeIngestionResponses];
+
+export type ListIngestionRunsData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        name: string;
+    };
+    query?: {
+        /**
+         * The number of the last run of the page before.
+         */
+        after?: number;
+        limit?: number;
+    };
+    url: '/projects/{project}/ingestions/{name}/runs';
+};
+
+export type ListIngestionRunsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type ListIngestionRunsError = ListIngestionRunsErrors[keyof ListIngestionRunsErrors];
+
+export type ListIngestionRunsResponses = {
+    /**
+     * OK
+     */
+    200: Array<RunSummary>;
+};
+
+export type ListIngestionRunsResponse = ListIngestionRunsResponses[keyof ListIngestionRunsResponses];
+
+export type RunIngestionData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        name: string;
+    };
+    query?: never;
+    url: '/projects/{project}/ingestions/{name}/runs';
+};
+
+export type RunIngestionErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type RunIngestionError = RunIngestionErrors[keyof RunIngestionErrors];
+
+export type RunIngestionResponses = {
+    /**
+     * Created
+     */
+    201: Run;
+};
+
+export type RunIngestionResponse = RunIngestionResponses[keyof RunIngestionResponses];
 
 export type ListMembersData = {
     body?: never;
@@ -2424,6 +2650,248 @@ export type ChangeMemberResponses = {
 };
 
 export type ChangeMemberResponse = ChangeMemberResponses[keyof ChangeMemberResponses];
+
+export type ListRunsData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: {
+        /**
+         * The number of the last run of the page before.
+         */
+        after?: number;
+        limit?: number;
+    };
+    url: '/projects/{project}/runs';
+};
+
+export type ListRunsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type ListRunsError = ListRunsErrors[keyof ListRunsErrors];
+
+export type ListRunsResponses = {
+    /**
+     * OK
+     */
+    200: Array<RunSummary>;
+};
+
+export type ListRunsResponse = ListRunsResponses[keyof ListRunsResponses];
+
+export type GetRunData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        /**
+         * The run's number.
+         */
+        run: number;
+    };
+    query?: never;
+    url: '/projects/{project}/runs/{run}';
+};
+
+export type GetRunErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type GetRunError = GetRunErrors[keyof GetRunErrors];
+
+export type GetRunResponses = {
+    /**
+     * OK
+     */
+    200: Run;
+};
+
+export type GetRunResponse = GetRunResponses[keyof GetRunResponses];
+
+export type RunAgainData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        /**
+         * The run's number.
+         */
+        run: number;
+    };
+    query?: never;
+    url: '/projects/{project}/runs/{run}/again';
+};
+
+export type RunAgainErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type RunAgainError = RunAgainErrors[keyof RunAgainErrors];
+
+export type RunAgainResponses = {
+    /**
+     * Created
+     */
+    201: Run;
+};
+
+export type RunAgainResponse = RunAgainResponses[keyof RunAgainResponses];
+
+export type CancelRunData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        /**
+         * The run's number.
+         */
+        run: number;
+    };
+    query?: never;
+    url: '/projects/{project}/runs/{run}/cancel';
+};
+
+export type CancelRunErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Conflict
+     */
+    409: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type CancelRunError = CancelRunErrors[keyof CancelRunErrors];
+
+export type CancelRunResponses = {
+    /**
+     * OK
+     */
+    200: Run;
+};
+
+export type CancelRunResponse = CancelRunResponses[keyof CancelRunResponses];
+
+export type FollowRunData = {
+    body?: never;
+    headers?: {
+        /**
+         * The id of the last update that arrived, to go on from there.
+         */
+        'Last-Event-ID'?: string;
+    };
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        /**
+         * The run's number.
+         */
+        run: number;
+    };
+    query?: never;
+    url: '/projects/{project}/runs/{run}/follow';
+};
+
+export type FollowRunErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type FollowRunError = FollowRunErrors[keyof FollowRunErrors];
+
+export type FollowRunResponses = {
+    /**
+     * OK
+     */
+    200: RunUpdate;
+};
+
+export type FollowRunResponse = FollowRunResponses[keyof FollowRunResponses];
 
 export type ListServiceAccountsData = {
     body?: never;
@@ -3094,6 +3562,10 @@ export type DeleteTransformationErrors = {
      */
     404: ErrorModel;
     /**
+     * Conflict
+     */
+    409: ErrorModel;
+    /**
      * Unprocessable Entity
      */
     422: ErrorModel;
@@ -3207,3 +3679,95 @@ export type ChangeTransformationResponses = {
 };
 
 export type ChangeTransformationResponse = ChangeTransformationResponses[keyof ChangeTransformationResponses];
+
+export type ListTransformationRunsData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        name: string;
+    };
+    query?: {
+        /**
+         * The number of the last run of the page before.
+         */
+        after?: number;
+        limit?: number;
+    };
+    url: '/projects/{project}/transformations/{name}/runs';
+};
+
+export type ListTransformationRunsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type ListTransformationRunsError = ListTransformationRunsErrors[keyof ListTransformationRunsErrors];
+
+export type ListTransformationRunsResponses = {
+    /**
+     * OK
+     */
+    200: Array<RunSummary>;
+};
+
+export type ListTransformationRunsResponse = ListTransformationRunsResponses[keyof ListTransformationRunsResponses];
+
+export type RunTransformationData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        name: string;
+    };
+    query?: never;
+    url: '/projects/{project}/transformations/{name}/runs';
+};
+
+export type RunTransformationErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type RunTransformationError = RunTransformationErrors[keyof RunTransformationErrors];
+
+export type RunTransformationResponses = {
+    /**
+     * Created
+     */
+    201: Run;
+};
+
+export type RunTransformationResponse = RunTransformationResponses[keyof RunTransformationResponses];

@@ -18,6 +18,12 @@ export function parameterFields({ properties, required }: Tool["parameters"]): P
   }));
 }
 
+/** Those with a value, in the order of the tool's form, then those that the tool does not take any more. */
+export function shownParameters(values: Values, parameters?: Tool["parameters"]) {
+  const names = new Set([...Object.keys(parameters?.properties ?? {}), ...Object.keys(values)]);
+  return [...names].filter((name) => !isEmpty(values[name])).map((name) => ({ name, label: labelOf(name) }));
+}
+
 /** `write_mode` reads "Write mode". */
 function labelOf(name: string) {
   const words = name.replaceAll("_", " ").trim();

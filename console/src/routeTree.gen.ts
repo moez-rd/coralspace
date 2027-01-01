@@ -29,6 +29,8 @@ import { Route as AppPProjectConnectionsIndexRouteImport } from './routes/_app/p
 import { Route as AppPProjectConnectionsConnectionRouteImport } from './routes/_app/p/$project/connections/$connection'
 import { Route as AppPProjectIngestionsIndexRouteImport } from './routes/_app/p/$project/ingestions/index'
 import { Route as AppPProjectIngestionsNameRouteImport } from './routes/_app/p/$project/ingestions/$name'
+import { Route as AppPProjectRunsIndexRouteImport } from './routes/_app/p/$project/runs/index'
+import { Route as AppPProjectRunsRunRouteImport } from './routes/_app/p/$project/runs/$run'
 import { Route as AppPProjectStorageIndexRouteImport } from './routes/_app/p/$project/storage/index'
 import { Route as AppPProjectStorageAddStorageRouteImport } from './routes/_app/p/$project/storage/add-storage'
 import { Route as AppPProjectTransformationsIndexRouteImport } from './routes/_app/p/$project/transformations/index'
@@ -161,6 +163,16 @@ const AppPProjectIngestionsNameRoute =
     path: '/ingestions/$name',
     getParentRoute: () => AppPProjectRoute,
   } as any)
+const AppPProjectRunsIndexRoute = AppPProjectRunsIndexRouteImport.update({
+  id: '/runs/',
+  path: '/runs/',
+  getParentRoute: () => AppPProjectRoute,
+} as any)
+const AppPProjectRunsRunRoute = AppPProjectRunsRunRouteImport.update({
+  id: '/runs/$run',
+  path: '/runs/$run',
+  getParentRoute: () => AppPProjectRoute,
+} as any)
 const AppPProjectStorageIndexRoute = AppPProjectStorageIndexRouteImport.update({
   id: '/storage/',
   path: '/storage/',
@@ -315,12 +327,14 @@ export interface FileRoutesByFullPath {
   '/p/$project/catalogs/new-catalog': typeof AppPProjectCatalogsNewCatalogRoute
   '/p/$project/connections/$connection': typeof AppPProjectConnectionsConnectionRouteWithChildren
   '/p/$project/ingestions/$name': typeof AppPProjectIngestionsNameRouteWithChildren
+  '/p/$project/runs/$run': typeof AppPProjectRunsRunRoute
   '/p/$project/storage/add-storage': typeof AppPProjectStorageAddStorageRoute
   '/p/$project/transformations/$name': typeof AppPProjectTransformationsNameRouteWithChildren
   '/p/$project/access/': typeof AppPProjectAccessIndexRoute
   '/p/$project/catalogs/': typeof AppPProjectCatalogsIndexRoute
   '/p/$project/connections/': typeof AppPProjectConnectionsIndexRoute
   '/p/$project/ingestions/': typeof AppPProjectIngestionsIndexRoute
+  '/p/$project/runs/': typeof AppPProjectRunsIndexRoute
   '/p/$project/storage/': typeof AppPProjectStorageIndexRoute
   '/p/$project/transformations/': typeof AppPProjectTransformationsIndexRoute
   '/p/$project/catalogs/$catalog/$namespace': typeof AppPProjectCatalogsCatalogNamespaceRouteWithChildren
@@ -354,11 +368,13 @@ export interface FileRoutesByTo {
   '/p/$project/access/members': typeof AppPProjectAccessMembersRoute
   '/p/$project/access/service-accounts': typeof AppPProjectAccessServiceAccountsRoute
   '/p/$project/catalogs/new-catalog': typeof AppPProjectCatalogsNewCatalogRoute
+  '/p/$project/runs/$run': typeof AppPProjectRunsRunRoute
   '/p/$project/storage/add-storage': typeof AppPProjectStorageAddStorageRoute
   '/p/$project/access': typeof AppPProjectAccessIndexRoute
   '/p/$project/catalogs': typeof AppPProjectCatalogsIndexRoute
   '/p/$project/connections': typeof AppPProjectConnectionsIndexRoute
   '/p/$project/ingestions': typeof AppPProjectIngestionsIndexRoute
+  '/p/$project/runs': typeof AppPProjectRunsIndexRoute
   '/p/$project/storage': typeof AppPProjectStorageIndexRoute
   '/p/$project/transformations': typeof AppPProjectTransformationsIndexRoute
   '/p/$project/connections/$connection/edit': typeof AppPProjectConnectionsConnectionEditRoute
@@ -397,12 +413,14 @@ export interface FileRoutesById {
   '/_app/p/$project/catalogs/new-catalog': typeof AppPProjectCatalogsNewCatalogRoute
   '/_app/p/$project/connections/$connection': typeof AppPProjectConnectionsConnectionRouteWithChildren
   '/_app/p/$project/ingestions/$name': typeof AppPProjectIngestionsNameRouteWithChildren
+  '/_app/p/$project/runs/$run': typeof AppPProjectRunsRunRoute
   '/_app/p/$project/storage/add-storage': typeof AppPProjectStorageAddStorageRoute
   '/_app/p/$project/transformations/$name': typeof AppPProjectTransformationsNameRouteWithChildren
   '/_app/p/$project/access/': typeof AppPProjectAccessIndexRoute
   '/_app/p/$project/catalogs/': typeof AppPProjectCatalogsIndexRoute
   '/_app/p/$project/connections/': typeof AppPProjectConnectionsIndexRoute
   '/_app/p/$project/ingestions/': typeof AppPProjectIngestionsIndexRoute
+  '/_app/p/$project/runs/': typeof AppPProjectRunsIndexRoute
   '/_app/p/$project/storage/': typeof AppPProjectStorageIndexRoute
   '/_app/p/$project/transformations/': typeof AppPProjectTransformationsIndexRoute
   '/_app/p/$project/catalogs/$catalog/$namespace': typeof AppPProjectCatalogsCatalogNamespaceRouteWithChildren
@@ -443,12 +461,14 @@ export interface FileRouteTypes {
     | '/p/$project/catalogs/new-catalog'
     | '/p/$project/connections/$connection'
     | '/p/$project/ingestions/$name'
+    | '/p/$project/runs/$run'
     | '/p/$project/storage/add-storage'
     | '/p/$project/transformations/$name'
     | '/p/$project/access/'
     | '/p/$project/catalogs/'
     | '/p/$project/connections/'
     | '/p/$project/ingestions/'
+    | '/p/$project/runs/'
     | '/p/$project/storage/'
     | '/p/$project/transformations/'
     | '/p/$project/catalogs/$catalog/$namespace'
@@ -482,11 +502,13 @@ export interface FileRouteTypes {
     | '/p/$project/access/members'
     | '/p/$project/access/service-accounts'
     | '/p/$project/catalogs/new-catalog'
+    | '/p/$project/runs/$run'
     | '/p/$project/storage/add-storage'
     | '/p/$project/access'
     | '/p/$project/catalogs'
     | '/p/$project/connections'
     | '/p/$project/ingestions'
+    | '/p/$project/runs'
     | '/p/$project/storage'
     | '/p/$project/transformations'
     | '/p/$project/connections/$connection/edit'
@@ -524,12 +546,14 @@ export interface FileRouteTypes {
     | '/_app/p/$project/catalogs/new-catalog'
     | '/_app/p/$project/connections/$connection'
     | '/_app/p/$project/ingestions/$name'
+    | '/_app/p/$project/runs/$run'
     | '/_app/p/$project/storage/add-storage'
     | '/_app/p/$project/transformations/$name'
     | '/_app/p/$project/access/'
     | '/_app/p/$project/catalogs/'
     | '/_app/p/$project/connections/'
     | '/_app/p/$project/ingestions/'
+    | '/_app/p/$project/runs/'
     | '/_app/p/$project/storage/'
     | '/_app/p/$project/transformations/'
     | '/_app/p/$project/catalogs/$catalog/$namespace'
@@ -698,6 +722,20 @@ declare module '@tanstack/react-router' {
       path: '/ingestions/$name'
       fullPath: '/p/$project/ingestions/$name'
       preLoaderRoute: typeof AppPProjectIngestionsNameRouteImport
+      parentRoute: typeof AppPProjectRoute
+    }
+    '/_app/p/$project/runs/': {
+      id: '/_app/p/$project/runs/'
+      path: '/runs'
+      fullPath: '/p/$project/runs/'
+      preLoaderRoute: typeof AppPProjectRunsIndexRouteImport
+      parentRoute: typeof AppPProjectRoute
+    }
+    '/_app/p/$project/runs/$run': {
+      id: '/_app/p/$project/runs/$run'
+      path: '/runs/$run'
+      fullPath: '/p/$project/runs/$run'
+      preLoaderRoute: typeof AppPProjectRunsRunRouteImport
       parentRoute: typeof AppPProjectRoute
     }
     '/_app/p/$project/storage/': {
@@ -996,11 +1034,13 @@ interface AppPProjectRouteChildren {
   AppPProjectAccessServiceAccountsRoute: typeof AppPProjectAccessServiceAccountsRoute
   AppPProjectConnectionsConnectionRoute: typeof AppPProjectConnectionsConnectionRouteWithChildren
   AppPProjectIngestionsNameRoute: typeof AppPProjectIngestionsNameRouteWithChildren
+  AppPProjectRunsRunRoute: typeof AppPProjectRunsRunRoute
   AppPProjectStorageAddStorageRoute: typeof AppPProjectStorageAddStorageRoute
   AppPProjectTransformationsNameRoute: typeof AppPProjectTransformationsNameRouteWithChildren
   AppPProjectAccessIndexRoute: typeof AppPProjectAccessIndexRoute
   AppPProjectConnectionsIndexRoute: typeof AppPProjectConnectionsIndexRoute
   AppPProjectIngestionsIndexRoute: typeof AppPProjectIngestionsIndexRoute
+  AppPProjectRunsIndexRoute: typeof AppPProjectRunsIndexRoute
   AppPProjectStorageIndexRoute: typeof AppPProjectStorageIndexRoute
   AppPProjectTransformationsIndexRoute: typeof AppPProjectTransformationsIndexRoute
   AppPProjectConnectionsNewConnectionKindRoute: typeof AppPProjectConnectionsNewConnectionKindRoute
@@ -1021,12 +1061,14 @@ const AppPProjectRouteChildren: AppPProjectRouteChildren = {
   AppPProjectConnectionsConnectionRoute:
     AppPProjectConnectionsConnectionRouteWithChildren,
   AppPProjectIngestionsNameRoute: AppPProjectIngestionsNameRouteWithChildren,
+  AppPProjectRunsRunRoute: AppPProjectRunsRunRoute,
   AppPProjectStorageAddStorageRoute: AppPProjectStorageAddStorageRoute,
   AppPProjectTransformationsNameRoute:
     AppPProjectTransformationsNameRouteWithChildren,
   AppPProjectAccessIndexRoute: AppPProjectAccessIndexRoute,
   AppPProjectConnectionsIndexRoute: AppPProjectConnectionsIndexRoute,
   AppPProjectIngestionsIndexRoute: AppPProjectIngestionsIndexRoute,
+  AppPProjectRunsIndexRoute: AppPProjectRunsIndexRoute,
   AppPProjectStorageIndexRoute: AppPProjectStorageIndexRoute,
   AppPProjectTransformationsIndexRoute: AppPProjectTransformationsIndexRoute,
   AppPProjectConnectionsNewConnectionKindRoute:

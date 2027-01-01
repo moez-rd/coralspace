@@ -1,8 +1,10 @@
 package main
 
 import (
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -58,10 +60,25 @@ func TestServeSaysWhyItDoesNotStart(t *testing.T) {
 	}
 }
 
+func TestServeListensForLaunchersOnlyInTheirSubnet(t *testing.T) {
+	listener, err := listenIn(t.Context(), netip.MustParsePrefix("127.0.0.0/8"), "0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = listener.Close() })
+	if got := listener.Addr().(*net.TCPAddr).IP; !got.IsLoopback() {
+		t.Errorf("serve listens at %s", got)
+	}
+	if _, err := listenIn(t.Context(), netip.MustParsePrefix("192.0.2.0/24"), "0"); err == nil || !strings.Contains(err.Error(), "serve.launch_subnet") {
+		t.Errorf("in a subnet without serve, error = %v", err)
+	}
+}
+
 func TestDltAndDbtAreOnInTheShippedConfiguration(t *testing.T) {
 	t.Setenv("CORALSPACE_OIDC_ISSUER", "https://id.example.test")
 	t.Setenv("CORALSPACE_OIDC_CLIENT_ID", "lake")
 	t.Setenv("CORALSPACE_SERVE_INTERNAL_SUBNETS", "[10.1.0.0/24]")
+	t.Setenv("CORALSPACE_SERVE_LAUNCH_SUBNET", "10.1.0.0/24")
 	cfg, err := config.Load("../../deploy/compose/coralspace.yaml")
 	if err != nil {
 		t.Fatal(err)

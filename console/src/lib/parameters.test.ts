@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Tool } from "#/api";
-import { linesOf, parameterFields, startValues, valuesToSend } from "#/lib/parameters.ts";
+import { linesOf, parameterFields, shownParameters, startValues, valuesToSend } from "#/lib/parameters.ts";
 
 const parameters: Tool["parameters"] = {
   type: "object",
@@ -78,4 +78,10 @@ test("an integer is sent as a number", () => {
 
 test("a list is a line for each value, without blank ones", () => {
   expect(linesOf(" public.orders \n\n  public.items\r\n")).toEqual(["public.orders", "public.items"]);
+});
+
+test("what was given shows in the order of the form, also what the tool does not take any more", () => {
+  const given = { old_name: "x", batch: 10, tables: ["public.orders"], select: "" };
+  expect(shownParameters(given, parameters).map(({ label }) => label)).toEqual(["Tables", "Batch", "Old name"]);
+  expect(shownParameters(given).map(({ name }) => name)).toEqual(["old_name", "batch", "tables"]);
 });

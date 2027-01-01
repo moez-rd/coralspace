@@ -3,10 +3,18 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import type { Catalog, Project } from "#/api";
 import { Icon } from "#/components/Icon";
 import { PageHeader } from "#/components/PageHeader";
+import { NoRuns, RunTable, useRunColumns } from "#/components/RunTable";
 import { SetupChecklist } from "#/components/SetupChecklist";
 import { EmptyState } from "#/components/ui/EmptyState";
-import { catalogsQuery, connectionsQuery, membersQuery, serviceAccountsQuery, targetsQuery } from "#/lib/api.ts";
-import { when } from "#/lib/format.ts";
+import {
+  catalogsQuery,
+  connectionsQuery,
+  membersQuery,
+  recentRunsQuery,
+  serviceAccountsQuery,
+  targetsQuery,
+} from "#/lib/api.ts";
+import { ago, when } from "#/lib/format.ts";
 import { loadServiceAccounts, useMe, useProject } from "#/lib/project.ts";
 
 export const Route = createFileRoute("/_app/p/$project/")({
@@ -17,6 +25,7 @@ export const Route = createFileRoute("/_app/p/$project/")({
       queryClient.fetchQuery(targetsQuery(project, "ingestion")),
       queryClient.fetchQuery(targetsQuery(project, "transformation")),
       queryClient.fetchQuery(membersQuery(project)),
+      queryClient.fetchQuery(recentRunsQuery(project)),
       loadServiceAccounts(queryClient, project),
     ]),
   component: Overview,
@@ -26,6 +35,8 @@ function Overview() {
   const me = useMe();
   const project = useProject();
   const { data: catalogs } = useSuspenseQuery(catalogsQuery(project.name));
+  const { data: runs } = useSuspenseQuery(recentRunsQuery(project.name));
+  const columns = useRunColumns();
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-8 pt-18 pb-12">
       <PageHeader
@@ -37,14 +48,32 @@ function Overview() {
             : `The state of ${project.displayName} at a glance.`
         }
       />
-      {project.role === "owner" && <Setup project={project} hasCatalog={catalogs.length > 0} />}
+      {project.role === "owner" && runs.length === 0 && <Setup project={project} hasCatalog={catalogs.length > 0} />}
       {project.role !== "owner" && catalogs.length === 0 && <BeingSetUp project={project.name} />}
       <Catalogs project={project} catalogs={catalogs} />
       <section className="flex min-w-0 flex-col gap-3">
-        <h2 className="m-0">Recent runs</h2>
-        <EmptyState title="No runs yet" className="mb-0">
-          A run starts with Run now on an ingestion or a transformation.
-        </EmptyState>
+        <div className="flex items-center justify-between">
+          <h2 className="m-0">Recent runs</h2>
+          {runs.length > 0 && (
+            <Link to="/p/$project/runs" params={{ project: project.name }}>
+              All runs
+            </Link>
+          )}
+        </div>
+        {runs.length === 0 ? (
+          <NoRuns />
+        ) : (
+          <RunTable
+            runs={runs}
+            columns={[
+              columns.run,
+              columns.of,
+              columns.state,
+              { header: "Started", cell: ({ createdAt }) => <time dateTime={createdAt}>{ago(createdAt)}</time> },
+              columns.took,
+            ]}
+          />
+        )}
       </section>
     </div>
   );

@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/moez-rd/coralspace/internal/access"
 )
 
 // In MiB.
@@ -24,8 +26,7 @@ type Bounds struct {
 	TimeLimit TimeLimit
 }
 
-// The longest that a storage hands out a key for.
-const longestTimeLimit = TimeLimit(12 * time.Hour)
+const longestTimeLimit = TimeLimit(access.LongestRun)
 
 var validMemory = regexp.MustCompile(`^([1-9][0-9]{0,5}) ?(MiB|GiB)$`)
 

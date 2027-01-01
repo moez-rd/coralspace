@@ -1,0 +1,58 @@
+import type { Run, RunEvent, RunSummary } from "#/api";
+import { duration } from "#/lib/format.ts";
+
+/** A run's state for the user: a running one that was cancelled still has to stop. */
+export type ShownState = RunSummary["state"] | "cancelling";
+
+export function isActive({ state }: Pick<RunSummary, "state">) {
+  return state === "queued" || state === "running";
+}
+
+export function shownState(run: Pick<RunSummary, "state" | "cancelRequested">): ShownState {
+  return run.cancelRequested && isActive(run) ? "cancelling" : run.state;
+}
+
+export const REASONS: Record<NonNullable<RunSummary["reason"]>, string> = {
+  tool_error: "tool error",
+  out_of_memory: "out of memory",
+  time_limit: "past its time limit",
+  no_result: "no result",
+  interrupted: "stopped by the platform",
+  lost: "stopped by the platform",
+};
+
+/** What a failed run's reason means, and what to do about it. */
+export function explain({ reason, memory, timeLimit, exitCode }: Run) {
+  switch (reason) {
+    case "out_of_memory":
+      return `It ran out of its ${memory} of memory. An owner can raise it.`;
+    case "time_limit":
+      return `It ran past its time limit of ${timeLimit} and was stopped.`;
+    case "no_result":
+      return "The tool stopped without saying what it wrote. Tables may hold part of it.";
+    case "interrupted":
+    case "lost":
+      return "The platform stopped while this ran. Tables may hold part of what it wrote. Run it again.";
+    default:
+      return exitCode ? `The tool failed with exit code ${exitCode}.` : "The tool failed.";
+  }
+}
+
+/** "2 min 5 s", up to now for a run that goes on. */
+export function took({ startedAt, endedAt }: Pick<RunSummary, "startedAt" | "endedAt">, now = new Date()) {
+  if (!startedAt) return "—";
+  return duration((endedAt ? Date.parse(endedAt) : now.getTime()) - Date.parse(startedAt));
+}
+
+/** An event's fields but its name: `table=orders  rows=21`. */
+export function fieldsOf({ event: { event: _, ...fields } }: RunEvent) {
+  return Object.entries(fields)
+    .map(([name, value]) => `${name}=${typeof value === "string" ? value : JSON.stringify(value)}`)
+    .join("  ");
+}
+
+/** How far the rest of a long log line hangs, in characters: past its time and level, or else past its own indent. */
+export function hangOf(line: string) {
+  const stamp = /^\d{4}-\d\d-\d\dT\S+\s+[A-Z]+\s+/.exec(line);
+  return stamp ? stamp[0].length : line.search(/\S|$/) + 2;
+}

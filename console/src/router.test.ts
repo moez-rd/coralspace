@@ -69,6 +69,8 @@ test("every page of a project is inside the part that only its members see", () 
     "/transformations/new-transformation/dbt",
     "/transformations/marts",
     "/transformations/marts/edit",
+    "/runs",
+    "/runs/12",
     "/settings",
   ];
   for (const page of pages) {

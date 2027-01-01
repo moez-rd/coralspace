@@ -164,3 +164,10 @@ INSERT INTO signing_keys (private_key_sealed, public_key, signs_from) VALUES ($1
 
 -- name: DeleteSigningKeysBefore :exec
 DELETE FROM signing_keys WHERE signs_from < $1;
+
+-- name: GetBearerOfRun :one
+-- Nothing once the run is not running, or its service account is disabled.
+SELECT a.id AS account_id, r.time_limit_seconds
+FROM runs r
+JOIN service_accounts a ON a.id = r.run_as_id
+WHERE r.project_id = $1 AND r.number = $2 AND r.state = 'running' AND a.enabled;

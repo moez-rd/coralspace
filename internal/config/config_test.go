@@ -22,7 +22,8 @@ func write(t *testing.T, name, text string) string {
 }
 
 const (
-	serve   = "serve: {public_url: https://lake.example.test, internal_subnets: [10.1.0.0/24]}\n"
+	serve   = "serve: {public_url: https://lake.example.test, " + inside + "}\n"
+	inside  = "internal_url: http://serve:8080, internal_subnets: [10.1.0.0/24], launch_subnet: 10.1.0.0/24"
 	oidc    = "oidc: {issuer: https://id.example.test, client_id: lake}\n"
 	storage = "storage: {built_in: {endpoint: http://rustfs:9000, published_endpoint: https://s3.example.test}}\n"
 )
@@ -31,8 +32,10 @@ func TestFileSetsKeys(t *testing.T) {
 	cfg, err := config.Load(write(t, "coralspace.yaml", `
 serve:
   public_url: https://lake.example.test
+  internal_url: http://serve:8080
   session_lifetime: 30m
   internal_subnets: [10.1.0.0/24, 10.2.0.0/24]
+  launch_subnet: 10.2.0.0/24
 oidc:
   issuer: https://id.example.test/realms/lake
   internal_url: http://keycloak:8080/realms/lake
@@ -50,11 +53,17 @@ storage:
 	if got := cfg.Serve.PublicURL.String(); got != "https://lake.example.test" {
 		t.Errorf("public URL = %q", got)
 	}
+	if got := cfg.Serve.InternalURL.String(); got != "http://serve:8080" {
+		t.Errorf("internal URL = %q", got)
+	}
 	if got := cfg.Serve.SessionLifetime; got != 30*time.Minute {
 		t.Errorf("session lifetime = %s", got)
 	}
 	if want := []netip.Prefix{netip.MustParsePrefix("10.1.0.0/24"), netip.MustParsePrefix("10.2.0.0/24")}; !slices.Equal(cfg.Serve.InternalSubnets, want) {
 		t.Errorf("internal subnets = %s, want %s", cfg.Serve.InternalSubnets, want)
+	}
+	if got := cfg.Serve.LaunchSubnet; got != netip.MustParsePrefix("10.2.0.0/24") {
+		t.Errorf("launch subnet = %s", got)
 	}
 	if want := (config.OIDC{
 		Issuer:      "https://id.example.test/realms/lake",
@@ -104,10 +113,10 @@ func TestEnvironmentVariableSetsAList(t *testing.T) {
 }
 
 func TestEnvironmentVariableOverridesKey(t *testing.T) {
-	path := write(t, "coralspace.yaml", "serve:\n  public_url: https://file.example.test\n  internal_subnets: [10.1.0.0/24]\n"+oidc+storage)
+	path := write(t, "coralspace.yaml", "serve: {public_url: https://file.example.test, "+inside+"}\n"+oidc+storage)
 	for name, test := range map[string]struct{ variable, value, want string }{
 		"one key":      {"CORALSPACE_SERVE_PUBLIC_URL", "https://env.example.test", "https://env.example.test"},
-		"a whole part": {"CORALSPACE_SERVE", "{public_url: https://env.example.test, internal_subnets: [10.1.0.0/24]}", "https://env.example.test"},
+		"a whole part": {"CORALSPACE_SERVE", "{public_url: https://env.example.test, " + inside + "}", "https://env.example.test"},
 		"empty":        {"CORALSPACE_SERVE_PUBLIC_URL", "", "https://file.example.test"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -125,7 +134,7 @@ func TestEnvironmentVariableOverridesKey(t *testing.T) {
 
 func TestEnvironmentVariableSetsKeyTheFileLeavesOut(t *testing.T) {
 	t.Setenv("CORALSPACE_SERVE_PUBLIC_URL", "https://env.example.test")
-	if _, err := config.Load(write(t, "coralspace.yaml", "serve: {internal_subnets: [10.1.0.0/24]}\n"+oidc+storage)); err != nil {
+	if _, err := config.Load(write(t, "coralspace.yaml", "serve: {"+inside+"}\n"+oidc+storage)); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -139,9 +148,11 @@ func TestWrongConfigurationIsRefusedNamingItsCause(t *testing.T) {
 		"no public URL":    {file: "serve: {}\n" + oidc, want: "serve.public_url"},
 		"no issuer":        {file: serve + "oidc: {client_id: lake}\n", want: "oidc.issuer"},
 		"no client id":     {file: serve + "oidc: {issuer: https://id.example.test}\n", want: "oidc.client_id"},
-		"no subnets":       {file: "serve: {public_url: https://lake.example.test}\n" + oidc + storage, want: "serve.internal_subnets"},
+		"no internal URL":  {file: "serve: {public_url: https://lake.example.test}\n" + oidc + storage, want: "serve.internal_url"},
+		"no subnets":       {file: strings.Replace(valid, "internal_subnets: [10.1.0.0/24], ", "", 1), want: "serve.internal_subnets"},
+		"no launch subnet": {file: strings.Replace(valid, ", launch_subnet: 10.1.0.0/24", "", 1), want: "serve.launch_subnet"},
 		"no subnet":        {file: "serve: {public_url: https://lake.example.test, internal_subnets: [10.1.0.0]}\n", want: "10.1.0.0"},
-		"no lifetime":      {file: "serve: {public_url: https://lake.example.test, session_lifetime: 0s}\n" + oidc, want: "serve.session_lifetime"},
+		"no lifetime":      {file: strings.Replace(valid, "serve: {", "serve: {session_lifetime: 0s, ", 1), want: "serve.session_lifetime"},
 		"no storage":       {file: serve + oidc, want: "storage.built_in.endpoint"},
 		"no published URL": {file: serve + oidc + "storage: {built_in: {endpoint: http://rustfs:9000}}\n", want: "storage.built_in.published_endpoint"},
 		"no region":        {file: strings.Replace(valid, "built_in: {", "built_in: {region: '', ", 1), want: "storage.built_in.region"},

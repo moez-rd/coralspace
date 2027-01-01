@@ -19,6 +19,8 @@ const (
 	// Whoever checks tokens has the new key before the first token that it signed.
 	keyPublishedAhead = time.Hour
 	keyBits           = 2048
+
+	longestTokenLifetime = LongestRun + runTokenGrace
 )
 
 type signingKey struct {
@@ -98,7 +100,7 @@ func (t *Tokens) readKeys(ctx context.Context, queries *sqlc.Queries) ([]signing
 func (t *Tokens) published(keys []signingKey) []signingKey {
 	for i := 1; i < len(keys); i++ {
 		signedUntil := keys[i-1].signsFrom
-		if !t.now().Before(signedUntil.Add(ServiceAccountTokenLifetime)) {
+		if !t.now().Before(signedUntil.Add(longestTokenLifetime)) {
 			return keys[:i]
 		}
 	}

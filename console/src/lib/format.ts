@@ -1,4 +1,5 @@
 const clock = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
+const clockWithSeconds = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
 const dayOfYear = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
@@ -10,6 +11,20 @@ export function when(iso: string, now = new Date()) {
   if (time.toDateString() === now.toDateString()) return clock.format(time);
   const date = time.getFullYear() === now.getFullYear() ? day : dayOfYear;
   return `${date.format(time)}, ${clock.format(time)}`;
+}
+
+/** "14:02:31". */
+export function timeOfDay(iso: string) {
+  return clockWithSeconds.format(new Date(iso));
+}
+
+/** "42 s", "2 min 5 s", "1 h 3 min". */
+export function duration(ms: number) {
+  const seconds = Math.max(0, Math.round(ms / 1000));
+  if (seconds < 60) return `${seconds} s`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes} min ${seconds % 60} s`;
+  return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
 
 /** "5 h ago". */

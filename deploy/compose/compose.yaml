@@ -18,6 +18,7 @@ services:
     environment:
       CORALSPACE_DATABASE_URL: postgres://coralspace:${POSTGRES_PASSWORD:?copy .env.example to .env}@postgres:5432/coralspace
       CORALSPACE_SERVE_INTERNAL_SUBNETS: "[${CORALSPACE_DATA_SUBNET}, ${CORALSPACE_DB_SUBNET}, ${CORALSPACE_LAUNCH_SUBNET}]"
+      CORALSPACE_SERVE_LAUNCH_SUBNET: ${CORALSPACE_LAUNCH_SUBNET}
     volumes: ["./coralspace.yaml:/etc/coralspace/coralspace.yaml:ro"]
     networks: [edge, data, db, launch, runs]
     ports: ["${CORALSPACE_BIND:-127.0.0.1}:8080:8080"]

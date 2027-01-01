@@ -29,8 +29,10 @@ type Config struct {
 
 type Serve struct {
 	PublicURL       URL            `yaml:"public_url"`
+	InternalURL     URL            `yaml:"internal_url"`
 	SessionLifetime time.Duration  `yaml:"session_lifetime"`
 	InternalSubnets []netip.Prefix `yaml:"internal_subnets"`
+	LaunchSubnet    netip.Prefix   `yaml:"launch_subnet"`
 }
 
 type OIDC struct {
@@ -115,10 +117,14 @@ func (c Config) check() error {
 	switch {
 	case c.Serve.PublicURL.URL == nil:
 		return errors.New("serve.public_url is not set")
+	case c.Serve.InternalURL.URL == nil:
+		return errors.New("serve.internal_url is not set")
 	case c.Serve.SessionLifetime < time.Second:
 		return fmt.Errorf("serve.session_lifetime is %s: it must be at least 1s", c.Serve.SessionLifetime)
 	case len(c.Serve.InternalSubnets) == 0:
 		return errors.New("serve.internal_subnets is not set")
+	case !c.Serve.LaunchSubnet.IsValid():
+		return errors.New("serve.launch_subnet is not set")
 	case c.OIDC.Issuer == "":
 		return errors.New("oidc.issuer is not set")
 	case c.OIDC.ClientID == "":

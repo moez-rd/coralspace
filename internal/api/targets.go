@@ -24,9 +24,10 @@ type TargetSettings struct {
 }
 
 type TargetState struct {
-	CanWrite  bool      `json:"canWrite" doc:"Whether the service account has write on the namespace now. Without it, runs fail."`
-	CreatedAt time.Time `json:"createdAt"`
-	ChangedAt time.Time `json:"changedAt"`
+	CanWrite  bool        `json:"canWrite" doc:"Whether the service account has write on the namespace now. Without it, runs fail."`
+	LastRun   *RunSummary `json:"lastRun,omitempty"`
+	CreatedAt time.Time   `json:"createdAt"`
+	ChangedAt time.Time   `json:"changedAt"`
 }
 
 type NewIngestion struct {
@@ -62,14 +63,14 @@ type toTarget[T any] struct {
 	Body    T
 }
 
-func ingestionRoutes(api huma.API, targets *run.Targets) {
-	targetRoutes(api, targets, tool.Ingestion, "Ingestions", "an ingestion",
+func ingestionRoutes(api huma.API, targets *run.Targets, runs *run.Runs) {
+	targetRoutes(api, targets, runs, tool.Ingestion, "Ingestions", "an ingestion",
 		func(wanted NewIngestion) run.Settings { return settingsOf(wanted.TargetSettings) },
 		func(saved run.Target) Ingestion { return Ingestion{targetSettings(saved), targetState(saved)} })
 }
 
-func transformationRoutes(api huma.API, targets *run.Targets) {
-	targetRoutes(api, targets, tool.Transformation, "Transformations", "a transformation",
+func transformationRoutes(api huma.API, targets *run.Targets, runs *run.Runs) {
+	targetRoutes(api, targets, runs, tool.Transformation, "Transformations", "a transformation",
 		func(wanted NewTransformation) run.Settings {
 			settings := settingsOf(wanted.TargetSettings)
 			settings.Ref, settings.Path = wanted.Ref, wanted.Path
@@ -80,7 +81,7 @@ func transformationRoutes(api huma.API, targets *run.Targets) {
 		})
 }
 
-func targetRoutes[In, Out any](api huma.API, targets *run.Targets, kind tool.Kind, tag, one string,
+func targetRoutes[In, Out any](api huma.API, targets *run.Targets, runs *run.Runs, kind tool.Kind, tag, one string,
 	settings func(In) run.Settings, answer func(run.Target) Out,
 ) {
 	all := "/projects/{project}/" + string(kind) + "s"
@@ -160,11 +161,41 @@ func targetRoutes[In, Out any](api huma.API, targets *run.Targets, kind tool.Kin
 		Method:      http.MethodDelete,
 		Path:        all + "/{name}",
 		Summary:     "Delete " + one,
-		Description: "For the project's owners. The tables that it wrote stay. The name can be used again.",
+		Description: "For the project's owners, while none of its runs is queued or running. Its runs go with it. The tables that it wrote stay, and the name can be used again.",
 		Tags:        tags,
-		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound},
+		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusConflict},
 	}, func(ctx context.Context, input *ofTarget) (*struct{}, error) {
 		return nil, targets.Delete(ctx, userOf(ctx), input.Project, kind, input.Name)
+	})
+
+	register(api, huma.Operation{
+		OperationID:   "run-" + string(kind),
+		Method:        http.MethodPost,
+		Path:          all + "/{name}/runs",
+		DefaultStatus: http.StatusCreated,
+		Summary:       "Run " + one + " now",
+		Description:   "For the project's members. The run acts as the service account of runAs, whoever starts it.",
+		Tags:          tags,
+		Errors:        []int{http.StatusUnauthorized, http.StatusNotFound},
+	}, func(ctx context.Context, input *ofTarget) (*body[Run], error) {
+		return runAnswer(runs.Start(ctx, userOf(ctx), input.Project, kind, input.Name))
+	})
+
+	register(api, huma.Operation{
+		OperationID: "list-" + string(kind) + "-runs",
+		Method:      http.MethodGet,
+		Path:        all + "/{name}/runs",
+		Summary:     "List the runs of " + one,
+		Description: "For the project's members. The newest first.",
+		Tags:        tags,
+		Errors:      []int{http.StatusUnauthorized, http.StatusNotFound},
+	}, func(ctx context.Context, input *struct {
+		Project string `path:"project" doc:"The project's name."`
+		Name    string `path:"name"`
+		RunPage
+	}) (*body[[]RunSummary], error) {
+		listed, err := runs.ListOf(ctx, userOf(ctx), input.Project, kind, input.Name, input.page())
+		return summaries(listed), err
 	})
 }
 
@@ -183,5 +214,9 @@ func targetSettings(saved run.Target) TargetSettings {
 }
 
 func targetState(saved run.Target) TargetState {
-	return TargetState{saved.CanWrite, saved.CreatedAt, saved.ChangedAt}
+	state := TargetState{CanWrite: saved.CanWrite, CreatedAt: saved.CreatedAt, ChangedAt: saved.ChangedAt}
+	if saved.LastRun != nil {
+		state.LastRun = new(summaryOf(*saved.LastRun))
+	}
+	return state
 }

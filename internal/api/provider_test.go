@@ -18,6 +18,7 @@ import (
 	"net/netip"
 	"net/url"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -170,9 +171,13 @@ type settings struct {
 	// Empty for one without a server.
 	outside *outside
 	tools   []tool.Declaration
+	// Nil for the time as it is.
+	clock *clock
+	// Empty for a free port.
+	address string
 }
 
-// The time as serve's tokens see it.
+// The time of tokens and runs.
 type clock struct{ ahead atomic.Int64 }
 
 func (c *clock) now() time.Time          { return time.Now().Add(time.Duration(c.ahead.Load())) }
@@ -184,7 +189,15 @@ type platform struct {
 	database    *db.DB
 	databaseURL string
 	provider    *provider
+	// Where launchers reach it.
+	launcherURL string
+	stop        func()
 }
+
+const (
+	internalURL   = "http://serve:8080"
+	launcherToken = "launcher-token"
+)
 
 func start(t *testing.T, s settings) platform {
 	t.Helper()
@@ -198,6 +211,14 @@ func start(t *testing.T, s settings) platform {
 	t.Cleanup(database.Close)
 
 	server := httptest.NewUnstartedServer(nil)
+	if s.address != "" {
+		listener, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", s.address)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = server.Listener.Close()
+		server.Listener = listener
+	}
 	address := "http://" + server.Listener.Addr().String()
 	if s.publicURL == "" {
 		s.publicURL = address
@@ -238,8 +259,10 @@ func start(t *testing.T, s settings) platform {
 		ClientID:     clientID,
 		ClientSecret: clientSecret,
 	}, s.sessionLifetime)
-	clock := &clock{}
-	tokens := access.NewTokens(database, sealer, s.publicURL, clock.now)
+	if s.clock == nil {
+		s.clock = &clock{}
+	}
+	tokens := access.NewTokens(database, sealer, s.publicURL, s.clock.now)
 	projects := project.New(database, storages, s.platformAdmins)
 	catalogs := catalog.New(database, projects, storages)
 	connections := connection.New(database, projects, sealer, guard)
@@ -248,10 +271,25 @@ func start(t *testing.T, s settings) platform {
 		t.Fatal(err)
 	}
 	targets := run.NewTargets(database, projects, connections, tools)
-	server.Config.Handler = checkContract(t, api.Public(database, users, tokens, projects, catalogs, connections, targets, publicURL, s.console))
+	inside, err := url.Parse(internalURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	runs := run.New(database, projects, connections, targets, tokens, inside, s.clock.now)
+	server.Config.Handler = checkContract(t, api.Public(database, users, tokens, projects, catalogs, connections, targets, runs, publicURL, s.console))
 	server.Start()
-	t.Cleanup(server.Close)
-	return platform{clock, address, database, s.databaseURL, idp}
+	launchers := httptest.NewServer(runs.LauncherAPI(launcherToken))
+	watching, stopWatching := context.WithCancel(context.Background())
+	var watch sync.WaitGroup
+	watch.Go(func() { runs.Watch(watching) })
+	stop := sync.OnceFunc(func() {
+		stopWatching()
+		watch.Wait()
+		server.Close()
+		launchers.Close()
+	})
+	t.Cleanup(stop)
+	return platform{s.clock, address, database, s.databaseURL, idp, launchers.URL, stop}
 }
 
 type browser struct {

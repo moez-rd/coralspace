@@ -97,22 +97,13 @@ func (q *Queries) CreateTarget(ctx context.Context, arg CreateTargetParams) erro
 	return err
 }
 
-const deleteTarget = `-- name: DeleteTarget :execrows
-DELETE FROM targets WHERE project_id = $1 AND kind = $2 AND name = $3
+const deleteTarget = `-- name: DeleteTarget :exec
+DELETE FROM targets WHERE id = $1
 `
 
-type DeleteTargetParams struct {
-	ProjectID uuid.UUID
-	Kind      string
-	Name      string
-}
-
-func (q *Queries) DeleteTarget(ctx context.Context, arg DeleteTargetParams) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteTarget, arg.ProjectID, arg.Kind, arg.Name)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+func (q *Queries) DeleteTarget(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteTarget, id)
+	return err
 }
 
 const getTarget = `-- name: GetTarget :one

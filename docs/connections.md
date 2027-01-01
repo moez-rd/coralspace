@@ -13,7 +13,8 @@ holds the address, the account and its secret.
 - A name takes 1 to 40 lowercase letters, digits and `_`, starts with a letter and is unique in the project. It can
   change.
 - A connection is saved only if its check passes. A new name alone is not checked.
-- One that an [ingestion or a transformation](ingestions-and-transformations.md) uses cannot be deleted.
+- One that an [ingestion, a transformation](ingestions-and-transformations.md) or an unfinished run uses cannot be
+  deleted.
 
 ## Kinds
 

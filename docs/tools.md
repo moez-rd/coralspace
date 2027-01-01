@@ -13,7 +13,7 @@ The tools for [ingestions and transformations](ingestions-and-transformations.md
 |---|---|
 | `name` | 1 to 40 lowercase letters, digits, `_` and `-`, starting with a letter. Ingestions and transformations refer to it |
 | `version`, `description` | What users see beside the name |
-| `image` | The container image |
+| `image` | The container image. It keeps the [run contract](run-contract.md) |
 | `kind` | `ingestion` or `transformation` |
 | `connection_kinds` | The connections it reads: `postgres`, `git`. A transformation takes only `git` |
 | `parameters` | What users fill in, as below |

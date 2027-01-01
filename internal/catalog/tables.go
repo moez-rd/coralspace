@@ -357,7 +357,7 @@ func credentialFor(ctx context.Context, files storage.Files, bearer access.Beare
 	if in.reach.Check(access.Write, in.table(saved.namespace, saved.name)) == access.Allowed {
 		level = access.Write
 	}
-	key, err := files.Key(ctx, folderAt(saved.location), level, bearer.Principal.Kind)
+	key, err := files.Key(ctx, folderAt(saved.location), level, bearer)
 	if err != nil {
 		return storageCredential{}, err
 	}

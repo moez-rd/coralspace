@@ -11,6 +11,16 @@ export interface TabLink {
   count?: number;
 }
 
+export const TAB_STYLES = cn(
+  "flex shrink-0 items-center gap-1.5 border-b-3 border-transparent pt-2 pb-2.5 font-medium whitespace-nowrap text-muted no-underline outline-none hover:text-text hover:no-underline",
+  "focus-visible:rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
+  "data-[active]:border-accent data-[active]:font-semibold data-[active]:text-text",
+);
+
+export function TabCount({ count }: { count: number }) {
+  return <span className="rounded-sm bg-neutral-bg px-1.5 text-xs font-medium text-neutral">{count}</span>;
+}
+
 /**
  * A detail page's tabs, a Base UI tab list whose tabs are links: each tab is a route, so it
  * survives a reload and can be linked. The current route's tab is selected; `children` is
@@ -51,16 +61,10 @@ export function Tabs({
             value={index}
             nativeButton={false}
             render={<Link to={tab.to} params={tab.params as never} />}
-            className={cn(
-              "flex shrink-0 items-center gap-1.5 border-b-3 border-transparent pt-2 pb-2.5 font-medium whitespace-nowrap text-muted no-underline outline-none hover:text-text hover:no-underline",
-              "focus-visible:rounded-sm focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent",
-              "data-[active]:border-accent data-[active]:font-semibold data-[active]:text-text",
-            )}
+            className={TAB_STYLES}
           >
             {tab.label}
-            {tab.count !== undefined && (
-              <span className="rounded-sm bg-neutral-bg px-1.5 text-xs font-medium text-neutral">{tab.count}</span>
-            )}
+            {tab.count !== undefined && <TabCount count={tab.count} />}
           </BaseTabs.Tab>
         ))}
       </BaseTabs.List>

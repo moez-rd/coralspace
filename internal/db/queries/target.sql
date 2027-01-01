@@ -26,8 +26,8 @@ SET name = $2, tool = $3, connection_id = $4, git_ref = $5, git_path = $6, catal
     parameters = $9, run_as_id = $10, memory_mib = $11, time_limit_seconds = $12, changed_at = now()
 WHERE id = $1;
 
--- name: DeleteTarget :execrows
-DELETE FROM targets WHERE project_id = $1 AND kind = $2 AND name = $3;
+-- name: DeleteTarget :exec
+DELETE FROM targets WHERE id = $1;
 
 -- name: ListTargetsUsing :many
 SELECT kind, name

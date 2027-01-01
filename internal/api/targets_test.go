@@ -11,6 +11,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
+	"github.com/moez-rd/coralspace/internal/storage"
 	"github.com/moez-rd/coralspace/internal/tool"
 )
 
@@ -58,7 +59,8 @@ properties:
 
 type targeting struct {
 	connecting
-	loader account
+	loader  account
+	storage storage.BuiltIn
 }
 
 // As startConnecting, with the connections shop and models, the catalog lake and the service account loader, which has
@@ -82,7 +84,7 @@ func startTargeting(t *testing.T) targeting {
 	owner.createCatalog("sales", "lake")
 	loader := owner.createAccount("sales", "loader").Account
 	owner.giveAccount("sales", loader.ID, "write", "lake.raw")
-	return targeting{c, loader}
+	return targeting{c, loader, builtIn}
 }
 
 func anIngestion(changes input) input {

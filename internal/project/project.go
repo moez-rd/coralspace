@@ -113,6 +113,15 @@ func (p *Projects) SetDisplayName(ctx context.Context, user access.User, name, d
 // Runs an owner's change of the project, or of what it holds, in one transaction. Changes of one project wait for each
 // other.
 func (p *Projects) Change(ctx context.Context, user access.User, name string, change func(*sqlc.Queries, Project) error) error {
+	return p.ChangeAsMember(ctx, user, name, func(queries *sqlc.Queries, project Project) error {
+		if project.Role != access.Owner {
+			return ErrOwnersOnly
+		}
+		return change(queries, project)
+	})
+}
+
+func (p *Projects) ChangeAsMember(ctx context.Context, user access.User, name string, change func(*sqlc.Queries, Project) error) error {
 	return p.database.Tx(ctx, func(queries *sqlc.Queries) error {
 		// Before the role is read: of two owners who remove each other at once, the second is no longer one.
 		if err := queries.LockProject(ctx, name); err != nil {
@@ -121,9 +130,6 @@ func (p *Projects) Change(ctx context.Context, user access.User, name string, ch
 		project, err := get(ctx, queries, user, name)
 		if err != nil {
 			return err
-		}
-		if project.Role != access.Owner {
-			return ErrOwnersOnly
 		}
 		return change(queries, project)
 	})

@@ -2,8 +2,10 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Icon } from "#/components/Icon";
 import { ListPage } from "#/components/ListPage";
+import { StateBadge } from "#/components/RunState";
 import { EmptyState } from "#/components/ui/EmptyState";
 import { targetsQuery } from "#/lib/api.ts";
+import { ago } from "#/lib/format.ts";
 import { useProject } from "#/lib/project.ts";
 import { buttonStyles } from "#/lib/styles";
 import { TARGETS, type Target, type TargetKind } from "#/lib/targets.ts";
@@ -53,6 +55,25 @@ export function TargetList({ kind }: { kind: TargetKind }) {
         },
         { header: "Into", sortValue: into, cell: into },
         { header: "Runs as", sortValue: ({ runAs }) => runAs, cell: ({ runAs }) => runAs },
+        {
+          header: "Last run",
+          sortValue: ({ lastRun }) => lastRun && Date.parse(lastRun.createdAt),
+          cell: ({ lastRun }) =>
+            lastRun ? (
+              <Link
+                to="/p/$project/runs/$run"
+                params={{ ...params, run: String(lastRun.number) }}
+                className="flex items-center gap-2 hover:no-underline"
+              >
+                <StateBadge run={lastRun} />
+                <time className="text-muted text-sm" dateTime={lastRun.createdAt}>
+                  {ago(lastRun.createdAt)}
+                </time>
+              </Link>
+            ) : (
+              <span className="text-muted">never</span>
+            ),
+        },
       ]}
       empty={
         <EmptyState title={`No ${kind}s`} action={create}>

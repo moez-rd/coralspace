@@ -11,6 +11,9 @@ import (
 	"github.com/moez-rd/coralspace/internal/access"
 )
 
+// No storage hands out a key for less.
+const shortestKey = 15 * time.Minute
+
 // Opens one folder for a while.
 type Key struct {
 	aws.Credentials
@@ -20,14 +23,17 @@ type Key struct {
 	PathStyle bool
 }
 
-func (f Files) Key(ctx context.Context, folder Folder, level access.Level, holder access.PrincipalKind) (Key, error) {
+func (f Files) Key(ctx context.Context, folder Folder, level access.Level, holder access.Bearer) (Key, error) {
 	var endpoint *url.URL
 	var lifetime time.Duration
-	switch holder {
-	case access.ServiceAccountPrincipal:
+	switch holder.Kind {
+	case access.ServiceAccountToken:
 		endpoint, lifetime = f.storage.published, time.Hour
+	case access.RunToken:
+		// dlt never asks for another key.
+		endpoint, lifetime = f.storage.endpoint, max(holder.TimeLimit, shortestKey)
 	default:
-		return Key{}, fmt.Errorf("a %s gets no storage key", holder)
+		return Key{}, fmt.Errorf("a token of the kind %s gets no storage key", holder.Kind)
 	}
 	limits := keyPolicy(folder, level)
 	opened, err := f.storage.assume(ctx, f.user, &limits, lifetime)

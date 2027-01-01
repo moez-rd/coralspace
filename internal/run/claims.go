@@ -1,0 +1,178 @@
+package run
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"time"
+
+	"github.com/moez-rd/coralspace/internal/db"
+	"github.com/moez-rd/coralspace/internal/db/sqlc"
+)
+
+const (
+	// A launcher that does not renew it for this long is taken for dead, and its runs for lost.
+	lease      = time.Minute
+	leaseCheck = time.Second
+)
+
+// The launcher does not hold the run: it has ended, was deleted, or is another's. What is left of it must be stopped.
+var errNotHeld = errors.New("this launcher does not hold the run")
+
+type Work struct {
+	// Nil if none was free.
+	Run *Claimed `json:"run,omitempty"`
+	// The runs it holds and must stop.
+	Cancel []int64 `json:"cancel,omitempty"`
+}
+
+type Claimed struct {
+	// Counts the runs of all projects. It must not reach the container: a tool could tell from it how busy others are.
+	ID        int64     `json:"id"`
+	Container Container `json:"container"`
+	// For the container's standard input.
+	Spec Spec `json:"spec"`
+}
+
+type Container struct {
+	Image            string `json:"image"`
+	MemoryMiB        int32  `json:"memory_mib"`
+	TimeLimitSeconds int32  `json:"time_limit_seconds"`
+}
+
+// Fails the runs whose launchers fell silent, until the context ends. Then it lets go of those who wait for a change.
+func (r *Runs) Watch(ctx context.Context) {
+	defer close(r.stopping)
+	tick := time.NewTicker(leaseCheck)
+	defer tick.Stop()
+	// While serve or the database was away, no launcher could renew its lease. Each gets the time of one to do so.
+	patient := r.now().Add(lease)
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		}
+		if r.now().Before(patient) {
+			continue
+		}
+		lost, err := r.database.FailLostRuns(ctx, r.now())
+		if err != nil {
+			slog.ErrorContext(ctx, "look for lost runs", "error", err)
+			patient = r.now().Add(lease)
+			continue
+		}
+		for _, one := range lost {
+			slog.WarnContext(ctx, "run lost: its launcher did not renew the lease", "run", one.ID, "launcher", *one.Launcher)
+			r.changed.ring()
+		}
+	}
+}
+
+// Waits up to the given time for work. The launcher names the cancels that it knows of, and whether it has room for a run.
+func (r *Runs) work(ctx context.Context, launcher string, hasRoom bool, knownCancels []int64, wait time.Duration) (Work, error) {
+	over := time.NewTimer(wait)
+	defer over.Stop()
+	for {
+		// Before the reading, so that no change falls between the two.
+		changed := r.changed.next()
+		cancels, err := r.database.ListCancelsFor(ctx, sqlc.ListCancelsForParams{Launcher: launcher, Known: knownCancels})
+		if err != nil {
+			return Work{}, fmt.Errorf("list the cancels for launcher %s: %w", launcher, err)
+		}
+		if len(cancels) > 0 {
+			return Work{Cancel: cancels}, nil
+		}
+		if hasRoom {
+			claimed, err := r.claim(ctx, launcher)
+			if err != nil || claimed != nil {
+				return Work{Run: claimed}, err
+			}
+		}
+		select {
+		case <-changed:
+		case <-over.C:
+			return Work{}, nil
+		case <-r.stopping:
+			return Work{}, nil
+		case <-ctx.Done():
+			return Work{}, ctx.Err()
+		}
+	}
+}
+
+// The oldest queued run, or nil.
+func (r *Runs) claim(ctx context.Context, launcher string) (*Claimed, error) {
+	var claimed *Claimed
+	failed := false
+	err := r.database.Tx(ctx, func(queries *sqlc.Queries) error {
+		id, err := queries.ClaimRun(ctx, sqlc.ClaimRunParams{Launcher: launcher, Now: r.now(), LeaseExpiresAt: r.now().Add(lease)})
+		if errors.Is(err, db.ErrNotFound) {
+			return nil
+		}
+		if err != nil {
+			return fmt.Errorf("claim a run: %w", err)
+		}
+		row, err := queries.GetClaimedRun(ctx, id)
+		if err != nil {
+			return fmt.Errorf("read run %d: %w", id, err)
+		}
+		spec, err := r.spec(ctx, queries, row)
+		if err != nil {
+			// A run that cannot start must not hold up those behind it. If the database is why, this fails too, and the
+			// run stays in the queue.
+			slog.ErrorContext(ctx, "a run cannot start", "run", id, "project", row.Project, "number", row.Run.Number, "error", err)
+			failed = true
+			return r.end(ctx, queries, id, Failed, Interrupted, nil, "")
+		}
+		claimed = &Claimed{id, Container{row.Run.Image, row.Run.MemoryMib, row.Run.TimeLimitSeconds}, spec}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if claimed != nil {
+		// The log names a run by its id from here on. This line tells which one that is in the console.
+		slog.InfoContext(ctx, "run claimed", "run", claimed.ID, "project", claimed.Spec.Project.Name, "number", claimed.Spec.Run.Number, "launcher", launcher)
+	}
+	if claimed != nil || failed {
+		r.changed.ring()
+	}
+	return claimed, nil
+}
+
+func (r *Runs) renew(ctx context.Context, launcher string, id int64) error {
+	renewed, err := r.database.RenewLease(ctx, sqlc.RenewLeaseParams{ID: id, Launcher: launcher, LeaseExpiresAt: r.now().Add(lease)})
+	return held(renewed, err)
+}
+
+func (r *Runs) started(ctx context.Context, launcher string, id int64, imageID string) error {
+	started, err := r.database.StartRun(ctx, sqlc.StartRunParams{ID: id, Launcher: launcher, Now: r.now(), ImageID: imageID})
+	if err := held(started, err); err != nil {
+		return err
+	}
+	r.changed.ring()
+	return nil
+}
+
+func held(changed int64, err error) error {
+	if err == nil && changed == 0 {
+		return errNotHeld
+	}
+	return err
+}
+
+func (r *Runs) end(ctx context.Context, queries *sqlc.Queries, id int64, state State, reason Reason, exitCode *int32, toolError string) error {
+	ended := sqlc.EndRunParams{ID: id, State: string(state), ExitCode: exitCode, EndedAt: new(r.now())}
+	if reason != "" {
+		ended.Reason = new(string(reason))
+	}
+	if toolError != "" {
+		ended.Error = &toolError
+	}
+	if err := queries.EndRun(ctx, ended); err != nil {
+		return fmt.Errorf("end run %d: %w", id, err)
+	}
+	return nil
+}

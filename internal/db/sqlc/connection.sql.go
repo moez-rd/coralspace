@@ -115,6 +115,26 @@ func (q *Queries) GetConnection(ctx context.Context, arg GetConnectionParams) (C
 	return i, err
 }
 
+const getConnectionByID = `-- name: GetConnectionByID :one
+SELECT id, project_id, name, kind, fields, secret_sealed, created_at, changed_at FROM connections WHERE id = $1
+`
+
+func (q *Queries) GetConnectionByID(ctx context.Context, id uuid.UUID) (Connection, error) {
+	row := q.db.QueryRow(ctx, getConnectionByID, id)
+	var i Connection
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectID,
+		&i.Name,
+		&i.Kind,
+		&i.Fields,
+		&i.SecretSealed,
+		&i.CreatedAt,
+		&i.ChangedAt,
+	)
+	return i, err
+}
+
 const listConnections = `-- name: ListConnections :many
 SELECT id, project_id, name, kind, fields, secret_sealed, created_at, changed_at FROM connections WHERE project_id = $1 ORDER BY name
 `

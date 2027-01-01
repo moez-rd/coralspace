@@ -19,11 +19,11 @@ import (
 const healthTimeout = 2 * time.Second
 
 func Public(database *db.DB, users *access.Access, tokens *access.Tokens, projects *project.Projects, catalogs *catalog.Catalogs,
-	connections *connection.Connections, targets *run.Targets, publicURL *url.URL, console fs.FS,
+	connections *connection.Connections, targets *run.Targets, runs *run.Runs, publicURL *url.URL, console fs.FS,
 ) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", health(database))
-	platformAPI(mux, users, projects, catalogs, connections, targets)
+	platformAPI(mux, users, projects, catalogs, connections, targets, runs)
 	signInRoutes(mux, users, publicURL)
 	tokenRoutes(mux, tokens)
 	mux.Handle("/iceberg/", http.StripPrefix("/iceberg", catalogs.IcebergREST(tokens)))

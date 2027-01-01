@@ -58,7 +58,9 @@ type Settings struct {
 type Target struct {
 	Settings
 	// Whether the run-as account has write on the namespace now.
-	CanWrite  bool
+	CanWrite bool
+	// Nil before the first.
+	LastRun   *Summary
 	CreatedAt time.Time
 	ChangedAt time.Time
 }
@@ -158,12 +160,15 @@ func (t *Targets) Change(ctx context.Context, owner access.User, projectName str
 
 func (t *Targets) Delete(ctx context.Context, owner access.User, projectName string, kind tool.Kind, name string) error {
 	return t.projects.Change(ctx, owner, projectName, func(queries *sqlc.Queries, in project.Project) error {
-		deleted, err := queries.DeleteTarget(ctx, sqlc.DeleteTargetParams{ProjectID: in.ID, Kind: string(kind), Name: name})
+		saved, err := get(ctx, queries, in.ID, kind, name)
+		if err != nil {
+			return err
+		}
+		if err = project.MustBeUnused(ctx, queries, in.ID, saved.Target.ID); err == nil {
+			err = queries.DeleteTarget(ctx, saved.Target.ID)
+		}
 		if err != nil {
 			return fmt.Errorf("delete %s %q: %w", kind, name, err)
-		}
-		if deleted == 0 {
-			return ErrNoTarget
 		}
 		return nil
 	})
@@ -330,26 +335,40 @@ func get(ctx context.Context, queries *sqlc.Queries, in uuid.UUID, kind tool.Kin
 	return row, nil
 }
 
-func view(ctx context.Context, queries *sqlc.Queries, row sqlc.GetTargetRow) (Target, error) {
+func settingsOf(row sqlc.GetTargetRow) (Settings, error) {
 	saved := row.Target
-	target := Target{
-		Settings: Settings{
-			Name: saved.Name, Tool: saved.Tool, Connection: row.Connection, Catalog: saved.CatalogName,
-			Namespace: saved.NamespaceName, RunAs: row.RunAs,
-		},
-		CreatedAt: saved.CreatedAt, ChangedAt: saved.ChangedAt,
+	settings := Settings{
+		Name: saved.Name, Tool: saved.Tool, Connection: row.Connection, Catalog: saved.CatalogName,
+		Namespace: saved.NamespaceName, RunAs: row.RunAs,
 	}
 	if saved.GitRef != nil {
-		target.Ref, target.Path = *saved.GitRef, *saved.GitPath
+		settings.Ref, settings.Path = *saved.GitRef, *saved.GitPath
 	}
 	if saved.MemoryMib != nil {
-		target.Memory = tool.Memory(*saved.MemoryMib).String()
+		settings.Memory = tool.Memory(*saved.MemoryMib).String()
 	}
 	if saved.TimeLimitSeconds != nil {
-		target.TimeLimit = tool.TimeLimit(time.Duration(*saved.TimeLimitSeconds) * time.Second).String()
+		settings.TimeLimit = tool.TimeLimit(time.Duration(*saved.TimeLimitSeconds) * time.Second).String()
 	}
-	if err := json.Unmarshal(saved.Parameters, &target.Parameters); err != nil {
-		return Target{}, fmt.Errorf("read the parameters of %s %q: %w", saved.Kind, saved.Name, err)
+	if err := json.Unmarshal(saved.Parameters, &settings.Parameters); err != nil {
+		return Settings{}, fmt.Errorf("read the parameters of %s %q: %w", saved.Kind, saved.Name, err)
+	}
+	return settings, nil
+}
+
+func view(ctx context.Context, queries *sqlc.Queries, row sqlc.GetTargetRow) (Target, error) {
+	saved := row.Target
+	settings, err := settingsOf(row)
+	if err != nil {
+		return Target{}, err
+	}
+	target := Target{Settings: settings, CreatedAt: saved.CreatedAt, ChangedAt: saved.ChangedAt}
+	last, err := list(ctx, queries, saved.ProjectID, &saved.ID, Page{Size: 1})
+	if err != nil {
+		return Target{}, err
+	}
+	if len(last) > 0 {
+		target.LastRun = &last[0]
 	}
 	account := access.Principal{Kind: access.ServiceAccountPrincipal, ID: saved.RunAsID}
 	reach, err := access.ReachOf(ctx, queries, saved.ProjectID, account, access.Member)

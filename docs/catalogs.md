@@ -56,5 +56,6 @@ A client reads and writes files in the storage itself, never through Coralspace.
 that open only that table's files: to read them, or with `write` on the table, to change them too. Clients that know the
 Iceberg REST catalog use and renew them on their own.
 
-Keys live for one hour, and nothing ends them sooner: after a grant is taken away, an account is disabled or a table is
-dropped, the keys handed out before still work until they expire.
+Keys live for one hour, those of a [run](ingestions-and-transformations.md#runs) for its time limit but at least 15
+minutes, and nothing ends them sooner: after a grant is taken away, an account is disabled or a table is dropped, the
+keys handed out before still work until they expire.

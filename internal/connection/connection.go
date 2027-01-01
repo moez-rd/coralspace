@@ -253,6 +253,20 @@ func (c *Connections) Refs(ctx context.Context, member access.User, projectName,
 	return git.refs(ctx, c.guard, secret)
 }
 
+// With its secret, for a run.
+func (c *Connections) Open(ctx context.Context, queries *sqlc.Queries, id uuid.UUID) (Connection, string, error) {
+	row, err := queries.GetConnectionByID(ctx, id)
+	if err != nil {
+		return Connection{}, "", fmt.Errorf("read connection %s: %w", id, err)
+	}
+	connection, err := read(row)
+	if err != nil {
+		return Connection{}, "", err
+	}
+	secret, err := c.open(savedConnection{connection, row.ID, row.SecretSealed})
+	return connection, secret, err
+}
+
 func (c *Connections) check(ctx context.Context, fields Fields, secret string) error {
 	ctx, cancel := context.WithTimeout(ctx, checkTimeout)
 	defer cancel()
