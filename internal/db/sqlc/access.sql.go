@@ -243,6 +243,22 @@ func (q *Queries) GetRole(ctx context.Context, arg GetRoleParams) (string, error
 	return role, err
 }
 
+const getServiceAccountID = `-- name: GetServiceAccountID :one
+SELECT id FROM service_accounts WHERE project_id = $1 AND name = $2
+`
+
+type GetServiceAccountIDParams struct {
+	ProjectID uuid.UUID
+	Name      string
+}
+
+func (q *Queries) GetServiceAccountID(ctx context.Context, arg GetServiceAccountIDParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, getServiceAccountID, arg.ProjectID, arg.Name)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const getSessionUser = `-- name: GetSessionUser :one
 SELECT u.id, u.email, u.name
 FROM sessions s

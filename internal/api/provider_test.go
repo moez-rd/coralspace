@@ -34,7 +34,9 @@ import (
 	"github.com/moez-rd/coralspace/internal/db/dbtest"
 	"github.com/moez-rd/coralspace/internal/egress"
 	"github.com/moez-rd/coralspace/internal/project"
+	"github.com/moez-rd/coralspace/internal/run"
 	"github.com/moez-rd/coralspace/internal/storage"
+	"github.com/moez-rd/coralspace/internal/tool"
 )
 
 const (
@@ -167,6 +169,7 @@ type settings struct {
 	secretsKey string
 	// Empty for one without a server.
 	outside *outside
+	tools   []tool.Declaration
 }
 
 // The time as serve's tokens see it.
@@ -240,7 +243,12 @@ func start(t *testing.T, s settings) platform {
 	projects := project.New(database, storages, s.platformAdmins)
 	catalogs := catalog.New(database, projects, storages)
 	connections := connection.New(database, projects, sealer, guard)
-	server.Config.Handler = checkContract(t, api.Public(database, users, tokens, projects, catalogs, connections, publicURL, s.console))
+	tools, err := tool.New(s.tools, tool.Bounds{Memory: 8 * 1024, TimeLimit: tool.TimeLimit(12 * time.Hour)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	targets := run.NewTargets(database, projects, connections, tools)
+	server.Config.Handler = checkContract(t, api.Public(database, users, tokens, projects, catalogs, connections, targets, publicURL, s.console))
 	server.Start()
 	t.Cleanup(server.Close)
 	return platform{clock, address, database, s.databaseURL, idp}

@@ -81,21 +81,13 @@ func (q *Queries) CreateConnection(ctx context.Context, arg CreateConnectionPara
 	return i, err
 }
 
-const deleteConnection = `-- name: DeleteConnection :execrows
-DELETE FROM connections WHERE project_id = $1 AND name = $2
+const deleteConnection = `-- name: DeleteConnection :exec
+DELETE FROM connections WHERE id = $1
 `
 
-type DeleteConnectionParams struct {
-	ProjectID uuid.UUID
-	Name      string
-}
-
-func (q *Queries) DeleteConnection(ctx context.Context, arg DeleteConnectionParams) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteConnection, arg.ProjectID, arg.Name)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+func (q *Queries) DeleteConnection(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteConnection, id)
+	return err
 }
 
 const getConnection = `-- name: GetConnection :one

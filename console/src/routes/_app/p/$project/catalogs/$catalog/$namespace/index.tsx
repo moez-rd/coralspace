@@ -4,6 +4,7 @@ import { ListPage } from "#/components/ListPage";
 import { ObjectAccess } from "#/components/ObjectAccess";
 import { ObjectNotFound } from "#/components/ObjectNotFound";
 import { EmptyState } from "#/components/ui/EmptyState";
+import { WriteMenu } from "#/components/WriteMenu";
 import { tablesQuery } from "#/lib/api.ts";
 import { ago, bytes, count } from "#/lib/format.ts";
 import { useProject } from "#/lib/project.ts";
@@ -32,6 +33,12 @@ function NamespacePage({ catalog, name: namespace }: { catalog: string; name: st
         { label: namespace },
       ]}
       title={`${catalog}.${namespace}`}
+      action={
+        <>
+          <WriteMenu kind="transformation" catalog={catalog} namespace={namespace} />
+          <WriteMenu kind="ingestion" catalog={catalog} namespace={namespace} />
+        </>
+      }
       noun={["table", "tables"]}
       rows={tables}
       rowKey={(table) => table.name}

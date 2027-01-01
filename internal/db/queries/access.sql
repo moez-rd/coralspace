@@ -122,6 +122,9 @@ JOIN service_accounts a ON a.id = s.account_id
 WHERE a.project_id = $1
 ORDER BY s.created_at, s.id;
 
+-- name: GetServiceAccountID :one
+SELECT id FROM service_accounts WHERE project_id = $1 AND name = $2;
+
 -- name: CreateServiceAccount :one
 INSERT INTO service_accounts (project_id, name) VALUES ($1, $2) RETURNING id;
 

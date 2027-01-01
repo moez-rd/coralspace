@@ -16,6 +16,7 @@ import (
 	"github.com/moez-rd/coralspace/internal/catalog"
 	"github.com/moez-rd/coralspace/internal/connection"
 	"github.com/moez-rd/coralspace/internal/project"
+	"github.com/moez-rd/coralspace/internal/run"
 )
 
 const sessionScheme = "session"
@@ -26,7 +27,7 @@ func init() {
 }
 
 func platformAPI(mux *http.ServeMux, users *access.Access, projects *project.Projects, catalogs *catalog.Catalogs,
-	connections *connection.Connections,
+	connections *connection.Connections, targets *run.Targets,
 ) huma.API {
 	config := huma.DefaultConfig("Coralspace API", "0.0.0")
 	config.Info.Description = "The platform API, which the console uses. It takes the session of a user who signed in."
@@ -60,11 +61,14 @@ func platformAPI(mux *http.ServeMux, users *access.Access, projects *project.Pro
 	tableRoutes(api, catalogs)
 	connectionRoutes(api, connections)
 	storageRoutes(api, projects)
+	toolRoutes(api, targets)
+	ingestionRoutes(api, targets)
+	transformationRoutes(api, targets)
 	return api
 }
 
 func OpenAPI() ([]byte, error) {
-	document, err := json.Marshal(platformAPI(http.NewServeMux(), nil, nil, nil, nil).OpenAPI())
+	document, err := json.Marshal(platformAPI(http.NewServeMux(), nil, nil, nil, nil, nil).OpenAPI())
 	if err != nil {
 		return nil, err
 	}

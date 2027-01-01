@@ -118,9 +118,10 @@ func serviceAccountRoutes(api huma.API, projects *project.Projects) {
 		Method:      http.MethodDelete,
 		Path:        "/projects/{project}/service-accounts/{account}",
 		Summary:     "Delete a service account",
-		Description: "For the project's owners. Takes its secrets and grants, and its tokens are refused. The name can be used again.",
-		Tags:        tags,
-		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound},
+		Description: "For the project's owners. Takes its secrets and grants, and its tokens are refused. The name can be used again. " +
+			"Refused while an ingestion or a transformation runs as it.",
+		Tags:   tags,
+		Errors: []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusConflict},
 	}, func(ctx context.Context, input *ofServiceAccount) (*struct{}, error) {
 		return nil, projects.DeleteServiceAccount(ctx, userOf(ctx), input.Project, input.Account)
 	})

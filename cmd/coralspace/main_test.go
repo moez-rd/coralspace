@@ -6,6 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/moez-rd/coralspace/internal/config"
+	"github.com/moez-rd/coralspace/internal/tool"
 )
 
 func TestHealthExitsZeroOnlyOn200(t *testing.T) {
@@ -52,5 +55,34 @@ func TestServeSaysWhyItDoesNotStart(t *testing.T) {
 	}
 	if !strings.Contains(stderr.String(), "read configuration") {
 		t.Errorf("log = %q", stderr.String())
+	}
+}
+
+func TestDltAndDbtAreOnInTheShippedConfiguration(t *testing.T) {
+	t.Setenv("CORALSPACE_OIDC_ISSUER", "https://id.example.test")
+	t.Setenv("CORALSPACE_OIDC_CLIENT_ID", "lake")
+	t.Setenv("CORALSPACE_SERVE_INTERNAL_SUBNETS", "[10.1.0.0/24]")
+	cfg, err := config.Load("../../deploy/compose/coralspace.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tools, err := readTools(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, kind := range map[string]tool.Kind{"dlt": tool.Ingestion, "dbt": tool.Transformation} {
+		if _, ok := tools.Get(kind, name); !ok {
+			t.Errorf("no %s", name)
+		}
+	}
+	for i := range cfg.Tools {
+		cfg.Tools[i].Enabled = new(false)
+	}
+	tools, err = readTools(cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if left := tools.List(); len(left) != 0 {
+		t.Errorf("tools that are off = %+v", left)
 	}
 }

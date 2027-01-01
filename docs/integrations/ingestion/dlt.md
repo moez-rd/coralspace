@@ -9,5 +9,12 @@ sidebar_position: 1
 
 **Connects as:** [Run](../index.md#how-a-tool-connects).
 
-An ingestion names a connection to read from and a namespace to write to. Each run acts as a service account, so it
-writes only where that account has a grant.
+An [ingestion](../../ingestions-and-transformations.md) names a PostgreSQL connection to read from and a namespace to
+write to. Each run acts as a service account, so it writes only where that account has a grant.
+
+## Parameters
+
+| Parameter | Holds |
+|---|---|
+| Tables | The tables to load, such as `public.orders` |
+| Write mode | `append` (default), `replace`, `upsert` or `insert-only`. With `append`, a run that is repeated loads its rows again. For `upsert`, a table needs a primary key |

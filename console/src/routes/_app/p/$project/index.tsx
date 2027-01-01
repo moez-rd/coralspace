@@ -5,7 +5,7 @@ import { Icon } from "#/components/Icon";
 import { PageHeader } from "#/components/PageHeader";
 import { SetupChecklist } from "#/components/SetupChecklist";
 import { EmptyState } from "#/components/ui/EmptyState";
-import { catalogsQuery, connectionsQuery, membersQuery, serviceAccountsQuery } from "#/lib/api.ts";
+import { catalogsQuery, connectionsQuery, membersQuery, serviceAccountsQuery, targetsQuery } from "#/lib/api.ts";
 import { when } from "#/lib/format.ts";
 import { loadServiceAccounts, useMe, useProject } from "#/lib/project.ts";
 
@@ -14,6 +14,8 @@ export const Route = createFileRoute("/_app/p/$project/")({
     Promise.all([
       queryClient.fetchQuery(catalogsQuery(project)),
       queryClient.fetchQuery(connectionsQuery(project)),
+      queryClient.fetchQuery(targetsQuery(project, "ingestion")),
+      queryClient.fetchQuery(targetsQuery(project, "transformation")),
       queryClient.fetchQuery(membersQuery(project)),
       loadServiceAccounts(queryClient, project),
     ]),
@@ -65,6 +67,8 @@ function BeingSetUp({ project }: { project: string }) {
 function Setup({ project, hasCatalog }: { project: Project; hasCatalog: boolean }) {
   const { data: connections } = useSuspenseQuery(connectionsQuery(project.name));
   const { data: accounts } = useSuspenseQuery(serviceAccountsQuery(project.name));
+  const { data: ingestions } = useSuspenseQuery(targetsQuery(project.name, "ingestion"));
+  const { data: transformations } = useSuspenseQuery(targetsQuery(project.name, "transformation"));
   return (
     <SetupChecklist
       project={project}
@@ -86,6 +90,18 @@ function Setup({ project, hasCatalog }: { project: Project; hasCatalog: boolean 
           hint: "Runs act as one; Spark signs in with one.",
           done: accounts.length > 0,
           to: "/p/$project/access/service-accounts",
+        },
+        {
+          title: "Create an ingestion",
+          hint: "Copies tables from a connection into a namespace.",
+          done: ingestions.length > 0,
+          to: "/p/$project/ingestions/new-ingestion",
+        },
+        {
+          title: "Create a transformation",
+          hint: "Builds tables from dbt models in git.",
+          done: transformations.length > 0,
+          to: "/p/$project/transformations/new-transformation",
         },
       ]}
     />

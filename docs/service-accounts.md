@@ -12,6 +12,9 @@ A service account is a member of a project that is no person. Engines outside th
 [Owners](projects.md#owners-and-members) manage them in the console under **Access → Service accounts**. A name takes
 1 to 40 lowercase letters, digits and `_`, starts with a letter, is unique in the project and never changes.
 
+[Ingestions and transformations](ingestions-and-transformations.md) run as one too. An account that one of them runs as
+cannot be deleted.
+
 ## Secrets
 
 An account signs in with its client id and a client secret. Creating the account makes the first secret.

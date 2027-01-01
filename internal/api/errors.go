@@ -12,6 +12,7 @@ import (
 	"github.com/moez-rd/coralspace/internal/catalog"
 	"github.com/moez-rd/coralspace/internal/connection"
 	"github.com/moez-rd/coralspace/internal/project"
+	"github.com/moez-rd/coralspace/internal/run"
 	"github.com/moez-rd/coralspace/internal/storage"
 )
 
@@ -58,6 +59,8 @@ var refusals = []struct {
 	{connection.ErrOtherKind, http.StatusUnprocessableEntity, ""},
 	{connection.ErrNotGit, http.StatusUnprocessableEntity, ""},
 	{errNotOneKind, http.StatusUnprocessableEntity, ""},
+	{run.ErrNoTarget, http.StatusNotFound, ""},
+	{run.ErrNameTaken, http.StatusConflict, "name"},
 	{storage.ErrNotFound, http.StatusNotFound, ""},
 	{storage.ErrNameTaken, http.StatusConflict, "name"},
 	{storage.ErrInUse, http.StatusConflict, ""},
@@ -100,6 +103,12 @@ func toHTTP(ctx context.Context, operation huma.Operation, err error) error {
 	}
 	if failed, ok := errors.AsType[*storage.RefusedError](err); ok {
 		return refused(http.StatusUnprocessableEntity, failed.Reason, failed.Field)
+	}
+	if failed, ok := errors.AsType[*run.RefusedError](err); ok {
+		return refused(http.StatusUnprocessableEntity, failed.Reason, failed.Field)
+	}
+	if used, ok := errors.AsType[*project.UsedError](err); ok {
+		return refused(http.StatusConflict, used.Error(), "")
 	}
 	logFailure(ctx, operation, err)
 	return huma.Error500InternalServerError(failedRequest)

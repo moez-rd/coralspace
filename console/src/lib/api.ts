@@ -2,23 +2,33 @@ import { queryOptions } from "@tanstack/react-query";
 import {
   type ErrorModel,
   getConnection,
+  getIngestion,
   getMe,
   getTable,
+  getTransformation,
   listCatalogs,
+  listConnectionRefs,
   listConnections,
   listGrants,
+  listIngestions,
   listMembers,
   listNamespaces,
   listPlatformProjects,
   listServiceAccounts,
   listStorages,
   listTables,
+  listTools,
+  listTransformations,
 } from "#/api";
 import { client } from "#/api/client.gen.ts";
+import type { Target, TargetKind } from "#/lib/targets.ts";
 
 export class ApiError extends Error {
   readonly status: number;
-  /** The field of the request's body that was refused, such as `displayName`, or `host` for `postgres.host`. */
+  /**
+   * The field of the request's body that was refused, such as `displayName`, or `host` for
+   * `postgres.host`. A tool's parameter keeps its `parameters.`: it may be called as another field of the form.
+   */
   readonly field: string | undefined;
 
   constructor(status: number, message: string, field?: string) {
@@ -40,7 +50,7 @@ export function apiError(response: Pick<Response, "status" | "statusText">, body
   if (typeof detail !== "string") {
     return new ApiError(response.status, `${response.status} ${response.statusText}`.trim());
   }
-  const field = errors?.[0]?.location?.match(/^body\.(?:\w+\.)*(\w+)$/)?.[1];
+  const field = errors?.[0]?.location?.match(/^body\.(?:\w+\.)*?((?:parameters\.)?\w+)$/)?.[1];
   // The API writes reasons as Go does, without a capital letter and a full stop.
   return new ApiError(response.status, `${detail.charAt(0).toUpperCase()}${detail.slice(1)}.`, field);
 }
@@ -105,6 +115,32 @@ export const connectionQuery = (project: string, connection: string) =>
   queryOptions({
     queryKey: ["projects", project, "connections", connection],
     queryFn: () => orNull(getConnection({ path: { project, connection } })),
+  });
+
+export const refsQuery = (project: string, connection: string) =>
+  queryOptions({
+    queryKey: ["projects", project, "connections", connection, "refs"],
+    queryFn: async () => (await listConnectionRefs({ path: { project, connection } })).data,
+  });
+
+export const toolsQuery = (project: string) =>
+  queryOptions({
+    queryKey: ["projects", project, "tools"],
+    queryFn: async () => (await listTools({ path: { project } })).data,
+  });
+
+export const targetsQuery = (project: string, kind: TargetKind) =>
+  queryOptions({
+    queryKey: ["projects", project, `${kind}s`],
+    queryFn: async (): Promise<Target[]> =>
+      (await (kind === "ingestion" ? listIngestions : listTransformations)({ path: { project } })).data,
+  });
+
+export const targetQuery = (project: string, kind: TargetKind, name: string) =>
+  queryOptions({
+    queryKey: ["projects", project, `${kind}s`, name],
+    queryFn: () =>
+      orNull<Target>((kind === "ingestion" ? getIngestion : getTransformation)({ path: { project, name } })),
   });
 
 /** For owners only. */

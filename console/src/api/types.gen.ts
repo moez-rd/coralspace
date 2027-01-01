@@ -136,6 +136,53 @@ export type GrantedPrincipal = {
     name: string;
 };
 
+export type Ingestion = {
+    /**
+     * Whether the service account has write on the namespace now. Without it, runs fail.
+     */
+    canWrite: boolean;
+    /**
+     * The name of a catalog of the project.
+     */
+    catalog: string;
+    changedAt: string;
+    /**
+     * The name of a connection, of a kind that the tool reads.
+     */
+    connection: string;
+    createdAt: string;
+    /**
+     * Such as 512 MiB or 2 GiB. Left out, it is the tool's.
+     */
+    memory?: string;
+    /**
+     * 1 to 40 lowercase letters, digits and _, starting with a letter. Unique among the project's ingestions and transformations.
+     */
+    name: string;
+    /**
+     * The namespace to write to. It need not exist yet.
+     */
+    namespace: string;
+    /**
+     * Values for the tool's parameters. Those left out take their defaults.
+     */
+    parameters: {
+        [key: string]: unknown;
+    };
+    /**
+     * The name of the service account that runs act as, whoever starts them.
+     */
+    runAs: string;
+    /**
+     * Such as 45m or 1h30m. Left out, it is the tool's.
+     */
+    timeLimit?: string;
+    /**
+     * The name of a tool of this kind.
+     */
+    tool: string;
+};
+
 export type Me = {
     email: string;
     id: string;
@@ -234,6 +281,47 @@ export type NewGrantPrincipal = {
     kind: 'user' | 'service_account';
 };
 
+export type NewIngestion = {
+    /**
+     * The name of a catalog of the project.
+     */
+    catalog: string;
+    /**
+     * The name of a connection, of a kind that the tool reads.
+     */
+    connection: string;
+    /**
+     * Such as 512 MiB or 2 GiB. Left out, it is the tool's.
+     */
+    memory?: string;
+    /**
+     * 1 to 40 lowercase letters, digits and _, starting with a letter. Unique among the project's ingestions and transformations.
+     */
+    name: string;
+    /**
+     * The namespace to write to. It need not exist yet.
+     */
+    namespace: string;
+    /**
+     * Values for the tool's parameters. Those left out take their defaults.
+     */
+    parameters: {
+        [key: string]: unknown;
+    };
+    /**
+     * The name of the service account that runs act as, whoever starts them.
+     */
+    runAs: string;
+    /**
+     * Such as 45m or 1h30m. Left out, it is the tool's.
+     */
+    timeLimit?: string;
+    /**
+     * The name of a tool of this kind.
+     */
+    tool: string;
+};
+
 export type NewMember = {
     /**
      * Of a user who has signed in once.
@@ -325,6 +413,55 @@ export type NewStorage = {
 export type NewStorageKey = {
     accessKeyId: string;
     secretAccessKey: string;
+};
+
+export type NewTransformation = {
+    /**
+     * The name of a catalog of the project.
+     */
+    catalog: string;
+    /**
+     * The name of a connection, of a kind that the tool reads.
+     */
+    connection: string;
+    /**
+     * Such as 512 MiB or 2 GiB. Left out, it is the tool's.
+     */
+    memory?: string;
+    /**
+     * 1 to 40 lowercase letters, digits and _, starting with a letter. Unique among the project's ingestions and transformations.
+     */
+    name: string;
+    /**
+     * The namespace to write to. It need not exist yet.
+     */
+    namespace: string;
+    /**
+     * Values for the tool's parameters. Those left out take their defaults.
+     */
+    parameters: {
+        [key: string]: unknown;
+    };
+    /**
+     * The folder of the code in the repository. Left out, it is the root.
+     */
+    path?: string;
+    /**
+     * A branch or tag of the repository.
+     */
+    ref: string;
+    /**
+     * The name of the service account that runs act as, whoever starts them.
+     */
+    runAs: string;
+    /**
+     * Such as 45m or 1h30m. Left out, it is the tool's.
+     */
+    timeLimit?: string;
+    /**
+     * The name of a tool of this kind.
+     */
+    tool: string;
 };
 
 export type Owner = {
@@ -498,6 +635,128 @@ export type TableSummary = {
      * 1 to 128 lowercase letters, digits and _. Unique in the namespace.
      */
     name: string;
+};
+
+export type Tool = {
+    /**
+     * The kinds of connection it reads.
+     */
+    connectionKinds: Array<'postgres' | 'git'>;
+    description: string;
+    /**
+     * What it is for.
+     */
+    kind: 'ingestion' | 'transformation';
+    /**
+     * How it works with the platform. run: the platform starts it.
+     */
+    level: 'run';
+    /**
+     * The most that one can set.
+     */
+    maxMemory: string;
+    /**
+     * The longest that one can set.
+     */
+    maxTimeLimit: string;
+    /**
+     * What a run gets, unless its ingestion or transformation sets another.
+     */
+    memory: string;
+    name: string;
+    /**
+     * What it takes, as a JSON Schema.
+     */
+    parameters: ToolParameters;
+    /**
+     * After this a run is stopped, unless its ingestion or transformation sets another.
+     */
+    timeLimit: string;
+    version: string;
+};
+
+export type ToolParameter = {
+    /**
+     * Taken when the parameter is left out.
+     */
+    default?: unknown;
+    description?: string;
+    enum?: Array<string>;
+    /**
+     * Of an array.
+     */
+    items?: ToolParameterItems;
+    type: 'string' | 'integer' | 'boolean' | 'array';
+};
+
+export type ToolParameterItems = {
+    type: 'string';
+};
+
+export type ToolParameters = {
+    /**
+     * In the order that a form shows them.
+     */
+    properties: {
+        [key: string]: ToolParameter;
+    };
+    /**
+     * Those that take a value that is not empty.
+     */
+    required: Array<string>;
+    type: 'object';
+};
+
+export type Transformation = {
+    /**
+     * Whether the service account has write on the namespace now. Without it, runs fail.
+     */
+    canWrite: boolean;
+    /**
+     * The name of a catalog of the project.
+     */
+    catalog: string;
+    changedAt: string;
+    /**
+     * The name of a connection, of a kind that the tool reads.
+     */
+    connection: string;
+    createdAt: string;
+    /**
+     * Such as 512 MiB or 2 GiB. Left out, it is the tool's.
+     */
+    memory?: string;
+    /**
+     * 1 to 40 lowercase letters, digits and _, starting with a letter. Unique among the project's ingestions and transformations.
+     */
+    name: string;
+    /**
+     * The namespace to write to. It need not exist yet.
+     */
+    namespace: string;
+    /**
+     * Values for the tool's parameters. Those left out take their defaults.
+     */
+    parameters: {
+        [key: string]: unknown;
+    };
+    /**
+     * Empty for the root of the repository.
+     */
+    path: string;
+    ref: string;
+    /**
+     * The name of the service account that runs act as, whoever starts them.
+     */
+    runAs: string;
+    /**
+     * Such as 45m or 1h30m. Left out, it is the tool's.
+     */
+    timeLimit?: string;
+    /**
+     * The name of a tool of this kind.
+     */
+    tool: string;
 };
 
 export type UnsavedConnection = {
@@ -1379,6 +1638,10 @@ export type DeleteConnectionErrors = {
      */
     404: ErrorModel;
     /**
+     * Conflict
+     */
+    409: ErrorModel;
+    /**
      * Unprocessable Entity
      */
     422: ErrorModel;
@@ -1729,6 +1992,239 @@ export type TakeGrantResponses = {
 
 export type TakeGrantResponse = TakeGrantResponses[keyof TakeGrantResponses];
 
+export type ListIngestionsData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/projects/{project}/ingestions';
+};
+
+export type ListIngestionsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type ListIngestionsError = ListIngestionsErrors[keyof ListIngestionsErrors];
+
+export type ListIngestionsResponses = {
+    /**
+     * OK
+     */
+    200: Array<Ingestion>;
+};
+
+export type ListIngestionsResponse = ListIngestionsResponses[keyof ListIngestionsResponses];
+
+export type CreateIngestionData = {
+    body: NewIngestion;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/projects/{project}/ingestions';
+};
+
+export type CreateIngestionErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Conflict
+     */
+    409: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type CreateIngestionError = CreateIngestionErrors[keyof CreateIngestionErrors];
+
+export type CreateIngestionResponses = {
+    /**
+     * Created
+     */
+    201: Ingestion;
+};
+
+export type CreateIngestionResponse = CreateIngestionResponses[keyof CreateIngestionResponses];
+
+export type DeleteIngestionData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        name: string;
+    };
+    query?: never;
+    url: '/projects/{project}/ingestions/{name}';
+};
+
+export type DeleteIngestionErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type DeleteIngestionError = DeleteIngestionErrors[keyof DeleteIngestionErrors];
+
+export type DeleteIngestionResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteIngestionResponse = DeleteIngestionResponses[keyof DeleteIngestionResponses];
+
+export type GetIngestionData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        name: string;
+    };
+    query?: never;
+    url: '/projects/{project}/ingestions/{name}';
+};
+
+export type GetIngestionErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type GetIngestionError = GetIngestionErrors[keyof GetIngestionErrors];
+
+export type GetIngestionResponses = {
+    /**
+     * OK
+     */
+    200: Ingestion;
+};
+
+export type GetIngestionResponse = GetIngestionResponses[keyof GetIngestionResponses];
+
+export type ChangeIngestionData = {
+    body: NewIngestion;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        name: string;
+    };
+    query?: never;
+    url: '/projects/{project}/ingestions/{name}';
+};
+
+export type ChangeIngestionErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Conflict
+     */
+    409: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type ChangeIngestionError = ChangeIngestionErrors[keyof ChangeIngestionErrors];
+
+export type ChangeIngestionResponses = {
+    /**
+     * OK
+     */
+    200: Ingestion;
+};
+
+export type ChangeIngestionResponse = ChangeIngestionResponses[keyof ChangeIngestionResponses];
+
 export type ListMembersData = {
     body?: never;
     path: {
@@ -2054,6 +2550,10 @@ export type DeleteServiceAccountErrors = {
      * Not Found
      */
     404: ErrorModel;
+    /**
+     * Conflict
+     */
+    409: ErrorModel;
     /**
      * Unprocessable Entity
      */
@@ -2432,3 +2932,278 @@ export type ReplaceStorageKeyResponses = {
 };
 
 export type ReplaceStorageKeyResponse = ReplaceStorageKeyResponses[keyof ReplaceStorageKeyResponses];
+
+export type ListToolsData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/projects/{project}/tools';
+};
+
+export type ListToolsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type ListToolsError = ListToolsErrors[keyof ListToolsErrors];
+
+export type ListToolsResponses = {
+    /**
+     * OK
+     */
+    200: Array<Tool>;
+};
+
+export type ListToolsResponse = ListToolsResponses[keyof ListToolsResponses];
+
+export type ListTransformationsData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/projects/{project}/transformations';
+};
+
+export type ListTransformationsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type ListTransformationsError = ListTransformationsErrors[keyof ListTransformationsErrors];
+
+export type ListTransformationsResponses = {
+    /**
+     * OK
+     */
+    200: Array<Transformation>;
+};
+
+export type ListTransformationsResponse = ListTransformationsResponses[keyof ListTransformationsResponses];
+
+export type CreateTransformationData = {
+    body: NewTransformation;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/projects/{project}/transformations';
+};
+
+export type CreateTransformationErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Conflict
+     */
+    409: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type CreateTransformationError = CreateTransformationErrors[keyof CreateTransformationErrors];
+
+export type CreateTransformationResponses = {
+    /**
+     * Created
+     */
+    201: Transformation;
+};
+
+export type CreateTransformationResponse = CreateTransformationResponses[keyof CreateTransformationResponses];
+
+export type DeleteTransformationData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        name: string;
+    };
+    query?: never;
+    url: '/projects/{project}/transformations/{name}';
+};
+
+export type DeleteTransformationErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type DeleteTransformationError = DeleteTransformationErrors[keyof DeleteTransformationErrors];
+
+export type DeleteTransformationResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteTransformationResponse = DeleteTransformationResponses[keyof DeleteTransformationResponses];
+
+export type GetTransformationData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        name: string;
+    };
+    query?: never;
+    url: '/projects/{project}/transformations/{name}';
+};
+
+export type GetTransformationErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type GetTransformationError = GetTransformationErrors[keyof GetTransformationErrors];
+
+export type GetTransformationResponses = {
+    /**
+     * OK
+     */
+    200: Transformation;
+};
+
+export type GetTransformationResponse = GetTransformationResponses[keyof GetTransformationResponses];
+
+export type ChangeTransformationData = {
+    body: NewTransformation;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        name: string;
+    };
+    query?: never;
+    url: '/projects/{project}/transformations/{name}';
+};
+
+export type ChangeTransformationErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Conflict
+     */
+    409: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type ChangeTransformationError = ChangeTransformationErrors[keyof ChangeTransformationErrors];
+
+export type ChangeTransformationResponses = {
+    /**
+     * OK
+     */
+    200: Transformation;
+};
+
+export type ChangeTransformationResponse = ChangeTransformationResponses[keyof ChangeTransformationResponses];

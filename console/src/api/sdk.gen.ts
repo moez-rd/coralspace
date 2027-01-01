@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddMemberData, AddMemberErrors, AddMemberResponses, AddProjectOwnerData, AddProjectOwnerErrors, AddProjectOwnerResponses, ChangeConnectionData, ChangeConnectionErrors, ChangeConnectionResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangeProjectData, ChangeProjectErrors, ChangeProjectResponses, ChangeServiceAccountData, ChangeServiceAccountErrors, ChangeServiceAccountResponses, CheckConnectionData, CheckConnectionErrors, CheckConnectionResponses, CheckUnsavedConnectionData, CheckUnsavedConnectionErrors, CheckUnsavedConnectionResponses, CreateCatalogData, CreateCatalogErrors, CreateCatalogResponses, CreateConnectionData, CreateConnectionErrors, CreateConnectionResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateServiceAccountData, CreateServiceAccountErrors, CreateServiceAccountResponses, CreateServiceAccountSecretData, CreateServiceAccountSecretErrors, CreateServiceAccountSecretResponses, DeleteCatalogData, DeleteCatalogErrors, DeleteCatalogResponses, DeleteConnectionData, DeleteConnectionErrors, DeleteConnectionResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeleteServiceAccountData, DeleteServiceAccountErrors, DeleteServiceAccountResponses, DeleteStorageData, DeleteStorageErrors, DeleteStorageResponses, DropTableData, DropTableErrors, DropTableResponses, GetCatalogData, GetCatalogErrors, GetCatalogResponses, GetConnectionData, GetConnectionErrors, GetConnectionResponses, GetMeData, GetMeErrors, GetMeResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GetTableData, GetTableErrors, GetTableResponses, GiveGrantData, GiveGrantErrors, GiveGrantResponses, ListCatalogsData, ListCatalogsErrors, ListCatalogsResponses, ListConnectionRefsData, ListConnectionRefsErrors, ListConnectionRefsResponses, ListConnectionsData, ListConnectionsErrors, ListConnectionsResponses, ListGrantsData, ListGrantsErrors, ListGrantsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListNamespacesData, ListNamespacesErrors, ListNamespacesResponses, ListPlatformProjectsData, ListPlatformProjectsErrors, ListPlatformProjectsResponses, ListServiceAccountsData, ListServiceAccountsErrors, ListServiceAccountsResponses, ListStoragesData, ListStoragesErrors, ListStoragesResponses, ListTablesData, ListTablesErrors, ListTablesResponses, RegisterStorageData, RegisterStorageErrors, RegisterStorageResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, ReplaceStorageKeyData, ReplaceStorageKeyErrors, ReplaceStorageKeyResponses, RevokeServiceAccountSecretData, RevokeServiceAccountSecretErrors, RevokeServiceAccountSecretResponses, TakeGrantData, TakeGrantErrors, TakeGrantResponses } from './types.gen';
+import type { AddMemberData, AddMemberErrors, AddMemberResponses, AddProjectOwnerData, AddProjectOwnerErrors, AddProjectOwnerResponses, ChangeConnectionData, ChangeConnectionErrors, ChangeConnectionResponses, ChangeIngestionData, ChangeIngestionErrors, ChangeIngestionResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangeProjectData, ChangeProjectErrors, ChangeProjectResponses, ChangeServiceAccountData, ChangeServiceAccountErrors, ChangeServiceAccountResponses, ChangeTransformationData, ChangeTransformationErrors, ChangeTransformationResponses, CheckConnectionData, CheckConnectionErrors, CheckConnectionResponses, CheckUnsavedConnectionData, CheckUnsavedConnectionErrors, CheckUnsavedConnectionResponses, CreateCatalogData, CreateCatalogErrors, CreateCatalogResponses, CreateConnectionData, CreateConnectionErrors, CreateConnectionResponses, CreateIngestionData, CreateIngestionErrors, CreateIngestionResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateServiceAccountData, CreateServiceAccountErrors, CreateServiceAccountResponses, CreateServiceAccountSecretData, CreateServiceAccountSecretErrors, CreateServiceAccountSecretResponses, CreateTransformationData, CreateTransformationErrors, CreateTransformationResponses, DeleteCatalogData, DeleteCatalogErrors, DeleteCatalogResponses, DeleteConnectionData, DeleteConnectionErrors, DeleteConnectionResponses, DeleteIngestionData, DeleteIngestionErrors, DeleteIngestionResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeleteServiceAccountData, DeleteServiceAccountErrors, DeleteServiceAccountResponses, DeleteStorageData, DeleteStorageErrors, DeleteStorageResponses, DeleteTransformationData, DeleteTransformationErrors, DeleteTransformationResponses, DropTableData, DropTableErrors, DropTableResponses, GetCatalogData, GetCatalogErrors, GetCatalogResponses, GetConnectionData, GetConnectionErrors, GetConnectionResponses, GetIngestionData, GetIngestionErrors, GetIngestionResponses, GetMeData, GetMeErrors, GetMeResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GetTableData, GetTableErrors, GetTableResponses, GetTransformationData, GetTransformationErrors, GetTransformationResponses, GiveGrantData, GiveGrantErrors, GiveGrantResponses, ListCatalogsData, ListCatalogsErrors, ListCatalogsResponses, ListConnectionRefsData, ListConnectionRefsErrors, ListConnectionRefsResponses, ListConnectionsData, ListConnectionsErrors, ListConnectionsResponses, ListGrantsData, ListGrantsErrors, ListGrantsResponses, ListIngestionsData, ListIngestionsErrors, ListIngestionsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListNamespacesData, ListNamespacesErrors, ListNamespacesResponses, ListPlatformProjectsData, ListPlatformProjectsErrors, ListPlatformProjectsResponses, ListServiceAccountsData, ListServiceAccountsErrors, ListServiceAccountsResponses, ListStoragesData, ListStoragesErrors, ListStoragesResponses, ListTablesData, ListTablesErrors, ListTablesResponses, ListToolsData, ListToolsErrors, ListToolsResponses, ListTransformationsData, ListTransformationsErrors, ListTransformationsResponses, RegisterStorageData, RegisterStorageErrors, RegisterStorageResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, ReplaceStorageKeyData, ReplaceStorageKeyErrors, ReplaceStorageKeyResponses, RevokeServiceAccountSecretData, RevokeServiceAccountSecretErrors, RevokeServiceAccountSecretResponses, TakeGrantData, TakeGrantErrors, TakeGrantResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -313,7 +313,7 @@ export const checkUnsavedConnection = <ThrowOnError extends boolean = true>(opti
 /**
  * Delete a connection
  *
- * For the project's owners. The name can be used again.
+ * For the project's owners. The name can be used again. Refused while an ingestion or a transformation uses it.
  */
 export const deleteConnection = <ThrowOnError extends boolean = true>(options: Options<DeleteConnectionData, ThrowOnError>): RequestResult<DeleteConnectionResponses, DeleteConnectionErrors, ThrowOnError> => (options.client ?? client).delete<DeleteConnectionResponses, DeleteConnectionErrors, ThrowOnError>({
     security: [{
@@ -439,6 +439,89 @@ export const takeGrant = <ThrowOnError extends boolean = true>(options: Options<
 });
 
 /**
+ * List a project's ingestions
+ *
+ * For its members.
+ */
+export const listIngestions = <ThrowOnError extends boolean = true>(options: Options<ListIngestionsData, ThrowOnError>): RequestResult<ListIngestionsResponses, ListIngestionsErrors, ThrowOnError> => (options.client ?? client).get<ListIngestionsResponses, ListIngestionsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/ingestions',
+    ...options
+});
+
+/**
+ * Create an ingestion
+ *
+ * For the project's owners.
+ */
+export const createIngestion = <ThrowOnError extends boolean = true>(options: Options<CreateIngestionData, ThrowOnError>): RequestResult<CreateIngestionResponses, CreateIngestionErrors, ThrowOnError> => (options.client ?? client).post<CreateIngestionResponses, CreateIngestionErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/ingestions',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete an ingestion
+ *
+ * For the project's owners. The tables that it wrote stay. The name can be used again.
+ */
+export const deleteIngestion = <ThrowOnError extends boolean = true>(options: Options<DeleteIngestionData, ThrowOnError>): RequestResult<DeleteIngestionResponses, DeleteIngestionErrors, ThrowOnError> => (options.client ?? client).delete<DeleteIngestionResponses, DeleteIngestionErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/ingestions/{name}',
+    ...options
+});
+
+/**
+ * Read an ingestion
+ *
+ * For the project's members.
+ */
+export const getIngestion = <ThrowOnError extends boolean = true>(options: Options<GetIngestionData, ThrowOnError>): RequestResult<GetIngestionResponses, GetIngestionErrors, ThrowOnError> => (options.client ?? client).get<GetIngestionResponses, GetIngestionErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/ingestions/{name}',
+    ...options
+});
+
+/**
+ * Change an ingestion
+ *
+ * For the project's owners. Replaces every setting, and counts from the next run.
+ */
+export const changeIngestion = <ThrowOnError extends boolean = true>(options: Options<ChangeIngestionData, ThrowOnError>): RequestResult<ChangeIngestionResponses, ChangeIngestionErrors, ThrowOnError> => (options.client ?? client).put<ChangeIngestionResponses, ChangeIngestionErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/ingestions/{name}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * List a project's members
  *
  * For its members.
@@ -543,7 +626,7 @@ export const createServiceAccount = <ThrowOnError extends boolean = true>(option
 /**
  * Delete a service account
  *
- * For the project's owners. Takes its secrets and grants, and its tokens are refused. The name can be used again.
+ * For the project's owners. Takes its secrets and grants, and its tokens are refused. The name can be used again. Refused while an ingestion or a transformation runs as it.
  */
 export const deleteServiceAccount = <ThrowOnError extends boolean = true>(options: Options<DeleteServiceAccountData, ThrowOnError>): RequestResult<DeleteServiceAccountResponses, DeleteServiceAccountErrors, ThrowOnError> => (options.client ?? client).delete<DeleteServiceAccountResponses, DeleteServiceAccountErrors, ThrowOnError>({
     security: [{
@@ -665,6 +748,104 @@ export const replaceStorageKey = <ThrowOnError extends boolean = true>(options: 
             type: 'apiKey'
         }],
     url: '/projects/{project}/storages/{storage}/key',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List the tools for ingestions and transformations
+ *
+ * For the project's members. The operator chooses the tools, the same for every project.
+ */
+export const listTools = <ThrowOnError extends boolean = true>(options: Options<ListToolsData, ThrowOnError>): RequestResult<ListToolsResponses, ListToolsErrors, ThrowOnError> => (options.client ?? client).get<ListToolsResponses, ListToolsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/tools',
+    ...options
+});
+
+/**
+ * List a project's transformations
+ *
+ * For its members.
+ */
+export const listTransformations = <ThrowOnError extends boolean = true>(options: Options<ListTransformationsData, ThrowOnError>): RequestResult<ListTransformationsResponses, ListTransformationsErrors, ThrowOnError> => (options.client ?? client).get<ListTransformationsResponses, ListTransformationsErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/transformations',
+    ...options
+});
+
+/**
+ * Create a transformation
+ *
+ * For the project's owners.
+ */
+export const createTransformation = <ThrowOnError extends boolean = true>(options: Options<CreateTransformationData, ThrowOnError>): RequestResult<CreateTransformationResponses, CreateTransformationErrors, ThrowOnError> => (options.client ?? client).post<CreateTransformationResponses, CreateTransformationErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/transformations',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a transformation
+ *
+ * For the project's owners. The tables that it wrote stay. The name can be used again.
+ */
+export const deleteTransformation = <ThrowOnError extends boolean = true>(options: Options<DeleteTransformationData, ThrowOnError>): RequestResult<DeleteTransformationResponses, DeleteTransformationErrors, ThrowOnError> => (options.client ?? client).delete<DeleteTransformationResponses, DeleteTransformationErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/transformations/{name}',
+    ...options
+});
+
+/**
+ * Read a transformation
+ *
+ * For the project's members.
+ */
+export const getTransformation = <ThrowOnError extends boolean = true>(options: Options<GetTransformationData, ThrowOnError>): RequestResult<GetTransformationResponses, GetTransformationErrors, ThrowOnError> => (options.client ?? client).get<GetTransformationResponses, GetTransformationErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/transformations/{name}',
+    ...options
+});
+
+/**
+ * Change a transformation
+ *
+ * For the project's owners. Replaces every setting, and counts from the next run.
+ */
+export const changeTransformation = <ThrowOnError extends boolean = true>(options: Options<ChangeTransformationData, ThrowOnError>): RequestResult<ChangeTransformationResponses, ChangeTransformationErrors, ThrowOnError> => (options.client ?? client).put<ChangeTransformationResponses, ChangeTransformationErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/transformations/{name}',
     ...options,
     headers: {
         'Content-Type': 'application/json',

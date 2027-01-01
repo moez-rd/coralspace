@@ -21,7 +21,8 @@ integrations.
 
 ## How a tool connects
 
-- **Run**: the platform starts the tool in a container, on a schedule or by hand, and keeps its result and log.
+- **Run**: the platform starts the tool in a container, on a schedule or by hand, and keeps its result and log. The
+  operator [declares these tools](../tools.md).
 - **Connected**: the tool runs elsewhere, and reads and writes tables through the Iceberg REST API.
 
 Storage is neither: the catalog keeps its tables there, and hands each tool short-lived keys for the tables it may use.

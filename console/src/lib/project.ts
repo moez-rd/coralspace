@@ -1,6 +1,6 @@
 import { type QueryClient, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { type LinkProps, useParams } from "@tanstack/react-router";
-import { meQuery, serviceAccountsQuery } from "#/lib/api.ts";
+import { catalogsQuery, connectionsQuery, grantsQuery, meQuery, serviceAccountsQuery, toolsQuery } from "#/lib/api.ts";
 
 /** The address of a project's page. */
 export type ProjectPage = Extract<LinkProps["to"], `/p/$project${string}`>;
@@ -28,6 +28,17 @@ export async function loadServiceAccounts(queryClient: QueryClient, project: str
   if (projects.some(({ name, role }) => name === project && role === "owner")) {
     await queryClient.fetchQuery(serviceAccountsQuery(project));
   }
+}
+
+/** For the form of an ingestion or a transformation: what it picks from. */
+export function loadTargetForm(queryClient: QueryClient, project: string) {
+  return Promise.all([
+    queryClient.fetchQuery(toolsQuery(project)),
+    queryClient.fetchQuery(connectionsQuery(project)),
+    queryClient.fetchQuery(catalogsQuery(project)),
+    queryClient.fetchQuery(grantsQuery(project)),
+    loadServiceAccounts(queryClient, project),
+  ]);
 }
 
 /** A change of projects or of what they hold. It may be the user's own project or role, so everything is read again. */

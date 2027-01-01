@@ -166,3 +166,30 @@ CREATE TABLE connections (
     changed_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE UNIQUE INDEX connections_name ON connections (project_id, name);
+
+-- What runs run: ingestions and transformations.
+CREATE TABLE targets (
+    id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    project_id uuid NOT NULL REFERENCES projects ON DELETE CASCADE,
+    kind text NOT NULL CHECK (kind IN ('ingestion', 'transformation')),
+    name text NOT NULL,
+    -- As the configuration names it, which may drop it later.
+    tool text NOT NULL,
+    -- Without ON DELETE, as the account: what a target uses is not deleted.
+    connection_id uuid NOT NULL REFERENCES connections,
+    -- Of a transformation. The path is empty for the root of the repository.
+    git_ref text,
+    git_path text,
+    -- Names, as in grants: the first run may make the namespace, and a catalog may be deleted under a target.
+    catalog_name text NOT NULL,
+    namespace_name text NOT NULL,
+    parameters jsonb NOT NULL,
+    run_as_id uuid NOT NULL REFERENCES service_accounts,
+    -- Empty for those of the tool.
+    memory_mib integer,
+    time_limit_seconds integer,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    changed_at timestamptz NOT NULL DEFAULT now(),
+    CHECK ((kind = 'transformation') = (git_ref IS NOT NULL) AND (git_ref IS NULL) = (git_path IS NULL))
+);
+CREATE UNIQUE INDEX targets_name ON targets (project_id, name);

@@ -27,14 +27,26 @@ import { Route as AppPProjectCatalogsCatalogRouteImport } from './routes/_app/p/
 import { Route as AppPProjectCatalogsNewCatalogRouteImport } from './routes/_app/p/$project/catalogs/new-catalog'
 import { Route as AppPProjectConnectionsIndexRouteImport } from './routes/_app/p/$project/connections/index'
 import { Route as AppPProjectConnectionsConnectionRouteImport } from './routes/_app/p/$project/connections/$connection'
+import { Route as AppPProjectIngestionsIndexRouteImport } from './routes/_app/p/$project/ingestions/index'
+import { Route as AppPProjectIngestionsNameRouteImport } from './routes/_app/p/$project/ingestions/$name'
 import { Route as AppPProjectStorageIndexRouteImport } from './routes/_app/p/$project/storage/index'
 import { Route as AppPProjectStorageAddStorageRouteImport } from './routes/_app/p/$project/storage/add-storage'
+import { Route as AppPProjectTransformationsIndexRouteImport } from './routes/_app/p/$project/transformations/index'
+import { Route as AppPProjectTransformationsNameRouteImport } from './routes/_app/p/$project/transformations/$name'
 import { Route as AppPProjectCatalogsCatalogIndexRouteImport } from './routes/_app/p/$project/catalogs/$catalog/index'
 import { Route as AppPProjectCatalogsCatalogNamespaceRouteImport } from './routes/_app/p/$project/catalogs/$catalog/$namespace'
 import { Route as AppPProjectConnectionsConnectionIndexRouteImport } from './routes/_app/p/$project/connections/$connection/index'
 import { Route as AppPProjectConnectionsConnectionEditRouteImport } from './routes/_app/p/$project/connections/$connection/edit'
 import { Route as AppPProjectConnectionsNewConnectionIndexRouteImport } from './routes/_app/p/$project/connections/new-connection/index'
 import { Route as AppPProjectConnectionsNewConnectionKindRouteImport } from './routes/_app/p/$project/connections/new-connection/$kind'
+import { Route as AppPProjectIngestionsNameIndexRouteImport } from './routes/_app/p/$project/ingestions/$name/index'
+import { Route as AppPProjectIngestionsNameEditRouteImport } from './routes/_app/p/$project/ingestions/$name/edit'
+import { Route as AppPProjectIngestionsNewIngestionIndexRouteImport } from './routes/_app/p/$project/ingestions/new-ingestion/index'
+import { Route as AppPProjectIngestionsNewIngestionToolRouteImport } from './routes/_app/p/$project/ingestions/new-ingestion/$tool'
+import { Route as AppPProjectTransformationsNameIndexRouteImport } from './routes/_app/p/$project/transformations/$name/index'
+import { Route as AppPProjectTransformationsNameEditRouteImport } from './routes/_app/p/$project/transformations/$name/edit'
+import { Route as AppPProjectTransformationsNewTransformationIndexRouteImport } from './routes/_app/p/$project/transformations/new-transformation/index'
+import { Route as AppPProjectTransformationsNewTransformationToolRouteImport } from './routes/_app/p/$project/transformations/new-transformation/$tool'
 import { Route as AppPProjectCatalogsCatalogNamespaceIndexRouteImport } from './routes/_app/p/$project/catalogs/$catalog/$namespace/index'
 import { Route as AppPProjectCatalogsCatalogNamespaceTableRouteImport } from './routes/_app/p/$project/catalogs/$catalog/$namespace/$table'
 import { Route as AppPProjectCatalogsCatalogNamespaceTableIndexRouteImport } from './routes/_app/p/$project/catalogs/$catalog/$namespace/$table/index'
@@ -137,6 +149,18 @@ const AppPProjectConnectionsConnectionRoute =
     path: '/connections/$connection',
     getParentRoute: () => AppPProjectRoute,
   } as any)
+const AppPProjectIngestionsIndexRoute =
+  AppPProjectIngestionsIndexRouteImport.update({
+    id: '/ingestions/',
+    path: '/ingestions/',
+    getParentRoute: () => AppPProjectRoute,
+  } as any)
+const AppPProjectIngestionsNameRoute =
+  AppPProjectIngestionsNameRouteImport.update({
+    id: '/ingestions/$name',
+    path: '/ingestions/$name',
+    getParentRoute: () => AppPProjectRoute,
+  } as any)
 const AppPProjectStorageIndexRoute = AppPProjectStorageIndexRouteImport.update({
   id: '/storage/',
   path: '/storage/',
@@ -146,6 +170,18 @@ const AppPProjectStorageAddStorageRoute =
   AppPProjectStorageAddStorageRouteImport.update({
     id: '/storage/add-storage',
     path: '/storage/add-storage',
+    getParentRoute: () => AppPProjectRoute,
+  } as any)
+const AppPProjectTransformationsIndexRoute =
+  AppPProjectTransformationsIndexRouteImport.update({
+    id: '/transformations/',
+    path: '/transformations/',
+    getParentRoute: () => AppPProjectRoute,
+  } as any)
+const AppPProjectTransformationsNameRoute =
+  AppPProjectTransformationsNameRouteImport.update({
+    id: '/transformations/$name',
+    path: '/transformations/$name',
     getParentRoute: () => AppPProjectRoute,
   } as any)
 const AppPProjectCatalogsCatalogIndexRoute =
@@ -182,6 +218,54 @@ const AppPProjectConnectionsNewConnectionKindRoute =
   AppPProjectConnectionsNewConnectionKindRouteImport.update({
     id: '/connections/new-connection/$kind',
     path: '/connections/new-connection/$kind',
+    getParentRoute: () => AppPProjectRoute,
+  } as any)
+const AppPProjectIngestionsNameIndexRoute =
+  AppPProjectIngestionsNameIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppPProjectIngestionsNameRoute,
+  } as any)
+const AppPProjectIngestionsNameEditRoute =
+  AppPProjectIngestionsNameEditRouteImport.update({
+    id: '/edit',
+    path: '/edit',
+    getParentRoute: () => AppPProjectIngestionsNameRoute,
+  } as any)
+const AppPProjectIngestionsNewIngestionIndexRoute =
+  AppPProjectIngestionsNewIngestionIndexRouteImport.update({
+    id: '/ingestions/new-ingestion/',
+    path: '/ingestions/new-ingestion/',
+    getParentRoute: () => AppPProjectRoute,
+  } as any)
+const AppPProjectIngestionsNewIngestionToolRoute =
+  AppPProjectIngestionsNewIngestionToolRouteImport.update({
+    id: '/ingestions/new-ingestion/$tool',
+    path: '/ingestions/new-ingestion/$tool',
+    getParentRoute: () => AppPProjectRoute,
+  } as any)
+const AppPProjectTransformationsNameIndexRoute =
+  AppPProjectTransformationsNameIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AppPProjectTransformationsNameRoute,
+  } as any)
+const AppPProjectTransformationsNameEditRoute =
+  AppPProjectTransformationsNameEditRouteImport.update({
+    id: '/edit',
+    path: '/edit',
+    getParentRoute: () => AppPProjectTransformationsNameRoute,
+  } as any)
+const AppPProjectTransformationsNewTransformationIndexRoute =
+  AppPProjectTransformationsNewTransformationIndexRouteImport.update({
+    id: '/transformations/new-transformation/',
+    path: '/transformations/new-transformation/',
+    getParentRoute: () => AppPProjectRoute,
+  } as any)
+const AppPProjectTransformationsNewTransformationToolRoute =
+  AppPProjectTransformationsNewTransformationToolRouteImport.update({
+    id: '/transformations/new-transformation/$tool',
+    path: '/transformations/new-transformation/$tool',
     getParentRoute: () => AppPProjectRoute,
   } as any)
 const AppPProjectCatalogsCatalogNamespaceIndexRoute =
@@ -230,17 +314,29 @@ export interface FileRoutesByFullPath {
   '/p/$project/catalogs/$catalog': typeof AppPProjectCatalogsCatalogRouteWithChildren
   '/p/$project/catalogs/new-catalog': typeof AppPProjectCatalogsNewCatalogRoute
   '/p/$project/connections/$connection': typeof AppPProjectConnectionsConnectionRouteWithChildren
+  '/p/$project/ingestions/$name': typeof AppPProjectIngestionsNameRouteWithChildren
   '/p/$project/storage/add-storage': typeof AppPProjectStorageAddStorageRoute
+  '/p/$project/transformations/$name': typeof AppPProjectTransformationsNameRouteWithChildren
   '/p/$project/access/': typeof AppPProjectAccessIndexRoute
   '/p/$project/catalogs/': typeof AppPProjectCatalogsIndexRoute
   '/p/$project/connections/': typeof AppPProjectConnectionsIndexRoute
+  '/p/$project/ingestions/': typeof AppPProjectIngestionsIndexRoute
   '/p/$project/storage/': typeof AppPProjectStorageIndexRoute
+  '/p/$project/transformations/': typeof AppPProjectTransformationsIndexRoute
   '/p/$project/catalogs/$catalog/$namespace': typeof AppPProjectCatalogsCatalogNamespaceRouteWithChildren
   '/p/$project/connections/$connection/edit': typeof AppPProjectConnectionsConnectionEditRoute
   '/p/$project/connections/new-connection/$kind': typeof AppPProjectConnectionsNewConnectionKindRoute
+  '/p/$project/ingestions/$name/edit': typeof AppPProjectIngestionsNameEditRoute
+  '/p/$project/ingestions/new-ingestion/$tool': typeof AppPProjectIngestionsNewIngestionToolRoute
+  '/p/$project/transformations/$name/edit': typeof AppPProjectTransformationsNameEditRoute
+  '/p/$project/transformations/new-transformation/$tool': typeof AppPProjectTransformationsNewTransformationToolRoute
   '/p/$project/catalogs/$catalog/': typeof AppPProjectCatalogsCatalogIndexRoute
   '/p/$project/connections/$connection/': typeof AppPProjectConnectionsConnectionIndexRoute
   '/p/$project/connections/new-connection/': typeof AppPProjectConnectionsNewConnectionIndexRoute
+  '/p/$project/ingestions/$name/': typeof AppPProjectIngestionsNameIndexRoute
+  '/p/$project/ingestions/new-ingestion/': typeof AppPProjectIngestionsNewIngestionIndexRoute
+  '/p/$project/transformations/$name/': typeof AppPProjectTransformationsNameIndexRoute
+  '/p/$project/transformations/new-transformation/': typeof AppPProjectTransformationsNewTransformationIndexRoute
   '/p/$project/catalogs/$catalog/$namespace/$table': typeof AppPProjectCatalogsCatalogNamespaceTableRouteWithChildren
   '/p/$project/catalogs/$catalog/$namespace/': typeof AppPProjectCatalogsCatalogNamespaceIndexRoute
   '/p/$project/catalogs/$catalog/$namespace/$table/access': typeof AppPProjectCatalogsCatalogNamespaceTableAccessRoute
@@ -262,12 +358,22 @@ export interface FileRoutesByTo {
   '/p/$project/access': typeof AppPProjectAccessIndexRoute
   '/p/$project/catalogs': typeof AppPProjectCatalogsIndexRoute
   '/p/$project/connections': typeof AppPProjectConnectionsIndexRoute
+  '/p/$project/ingestions': typeof AppPProjectIngestionsIndexRoute
   '/p/$project/storage': typeof AppPProjectStorageIndexRoute
+  '/p/$project/transformations': typeof AppPProjectTransformationsIndexRoute
   '/p/$project/connections/$connection/edit': typeof AppPProjectConnectionsConnectionEditRoute
   '/p/$project/connections/new-connection/$kind': typeof AppPProjectConnectionsNewConnectionKindRoute
+  '/p/$project/ingestions/$name/edit': typeof AppPProjectIngestionsNameEditRoute
+  '/p/$project/ingestions/new-ingestion/$tool': typeof AppPProjectIngestionsNewIngestionToolRoute
+  '/p/$project/transformations/$name/edit': typeof AppPProjectTransformationsNameEditRoute
+  '/p/$project/transformations/new-transformation/$tool': typeof AppPProjectTransformationsNewTransformationToolRoute
   '/p/$project/catalogs/$catalog': typeof AppPProjectCatalogsCatalogIndexRoute
   '/p/$project/connections/$connection': typeof AppPProjectConnectionsConnectionIndexRoute
   '/p/$project/connections/new-connection': typeof AppPProjectConnectionsNewConnectionIndexRoute
+  '/p/$project/ingestions/$name': typeof AppPProjectIngestionsNameIndexRoute
+  '/p/$project/ingestions/new-ingestion': typeof AppPProjectIngestionsNewIngestionIndexRoute
+  '/p/$project/transformations/$name': typeof AppPProjectTransformationsNameIndexRoute
+  '/p/$project/transformations/new-transformation': typeof AppPProjectTransformationsNewTransformationIndexRoute
   '/p/$project/catalogs/$catalog/$namespace': typeof AppPProjectCatalogsCatalogNamespaceIndexRoute
   '/p/$project/catalogs/$catalog/$namespace/$table/access': typeof AppPProjectCatalogsCatalogNamespaceTableAccessRoute
   '/p/$project/catalogs/$catalog/$namespace/$table/snapshots': typeof AppPProjectCatalogsCatalogNamespaceTableSnapshotsRoute
@@ -290,17 +396,29 @@ export interface FileRoutesById {
   '/_app/p/$project/catalogs/$catalog': typeof AppPProjectCatalogsCatalogRouteWithChildren
   '/_app/p/$project/catalogs/new-catalog': typeof AppPProjectCatalogsNewCatalogRoute
   '/_app/p/$project/connections/$connection': typeof AppPProjectConnectionsConnectionRouteWithChildren
+  '/_app/p/$project/ingestions/$name': typeof AppPProjectIngestionsNameRouteWithChildren
   '/_app/p/$project/storage/add-storage': typeof AppPProjectStorageAddStorageRoute
+  '/_app/p/$project/transformations/$name': typeof AppPProjectTransformationsNameRouteWithChildren
   '/_app/p/$project/access/': typeof AppPProjectAccessIndexRoute
   '/_app/p/$project/catalogs/': typeof AppPProjectCatalogsIndexRoute
   '/_app/p/$project/connections/': typeof AppPProjectConnectionsIndexRoute
+  '/_app/p/$project/ingestions/': typeof AppPProjectIngestionsIndexRoute
   '/_app/p/$project/storage/': typeof AppPProjectStorageIndexRoute
+  '/_app/p/$project/transformations/': typeof AppPProjectTransformationsIndexRoute
   '/_app/p/$project/catalogs/$catalog/$namespace': typeof AppPProjectCatalogsCatalogNamespaceRouteWithChildren
   '/_app/p/$project/connections/$connection/edit': typeof AppPProjectConnectionsConnectionEditRoute
   '/_app/p/$project/connections/new-connection/$kind': typeof AppPProjectConnectionsNewConnectionKindRoute
+  '/_app/p/$project/ingestions/$name/edit': typeof AppPProjectIngestionsNameEditRoute
+  '/_app/p/$project/ingestions/new-ingestion/$tool': typeof AppPProjectIngestionsNewIngestionToolRoute
+  '/_app/p/$project/transformations/$name/edit': typeof AppPProjectTransformationsNameEditRoute
+  '/_app/p/$project/transformations/new-transformation/$tool': typeof AppPProjectTransformationsNewTransformationToolRoute
   '/_app/p/$project/catalogs/$catalog/': typeof AppPProjectCatalogsCatalogIndexRoute
   '/_app/p/$project/connections/$connection/': typeof AppPProjectConnectionsConnectionIndexRoute
   '/_app/p/$project/connections/new-connection/': typeof AppPProjectConnectionsNewConnectionIndexRoute
+  '/_app/p/$project/ingestions/$name/': typeof AppPProjectIngestionsNameIndexRoute
+  '/_app/p/$project/ingestions/new-ingestion/': typeof AppPProjectIngestionsNewIngestionIndexRoute
+  '/_app/p/$project/transformations/$name/': typeof AppPProjectTransformationsNameIndexRoute
+  '/_app/p/$project/transformations/new-transformation/': typeof AppPProjectTransformationsNewTransformationIndexRoute
   '/_app/p/$project/catalogs/$catalog/$namespace/$table': typeof AppPProjectCatalogsCatalogNamespaceTableRouteWithChildren
   '/_app/p/$project/catalogs/$catalog/$namespace/': typeof AppPProjectCatalogsCatalogNamespaceIndexRoute
   '/_app/p/$project/catalogs/$catalog/$namespace/$table/access': typeof AppPProjectCatalogsCatalogNamespaceTableAccessRoute
@@ -324,17 +442,29 @@ export interface FileRouteTypes {
     | '/p/$project/catalogs/$catalog'
     | '/p/$project/catalogs/new-catalog'
     | '/p/$project/connections/$connection'
+    | '/p/$project/ingestions/$name'
     | '/p/$project/storage/add-storage'
+    | '/p/$project/transformations/$name'
     | '/p/$project/access/'
     | '/p/$project/catalogs/'
     | '/p/$project/connections/'
+    | '/p/$project/ingestions/'
     | '/p/$project/storage/'
+    | '/p/$project/transformations/'
     | '/p/$project/catalogs/$catalog/$namespace'
     | '/p/$project/connections/$connection/edit'
     | '/p/$project/connections/new-connection/$kind'
+    | '/p/$project/ingestions/$name/edit'
+    | '/p/$project/ingestions/new-ingestion/$tool'
+    | '/p/$project/transformations/$name/edit'
+    | '/p/$project/transformations/new-transformation/$tool'
     | '/p/$project/catalogs/$catalog/'
     | '/p/$project/connections/$connection/'
     | '/p/$project/connections/new-connection/'
+    | '/p/$project/ingestions/$name/'
+    | '/p/$project/ingestions/new-ingestion/'
+    | '/p/$project/transformations/$name/'
+    | '/p/$project/transformations/new-transformation/'
     | '/p/$project/catalogs/$catalog/$namespace/$table'
     | '/p/$project/catalogs/$catalog/$namespace/'
     | '/p/$project/catalogs/$catalog/$namespace/$table/access'
@@ -356,12 +486,22 @@ export interface FileRouteTypes {
     | '/p/$project/access'
     | '/p/$project/catalogs'
     | '/p/$project/connections'
+    | '/p/$project/ingestions'
     | '/p/$project/storage'
+    | '/p/$project/transformations'
     | '/p/$project/connections/$connection/edit'
     | '/p/$project/connections/new-connection/$kind'
+    | '/p/$project/ingestions/$name/edit'
+    | '/p/$project/ingestions/new-ingestion/$tool'
+    | '/p/$project/transformations/$name/edit'
+    | '/p/$project/transformations/new-transformation/$tool'
     | '/p/$project/catalogs/$catalog'
     | '/p/$project/connections/$connection'
     | '/p/$project/connections/new-connection'
+    | '/p/$project/ingestions/$name'
+    | '/p/$project/ingestions/new-ingestion'
+    | '/p/$project/transformations/$name'
+    | '/p/$project/transformations/new-transformation'
     | '/p/$project/catalogs/$catalog/$namespace'
     | '/p/$project/catalogs/$catalog/$namespace/$table/access'
     | '/p/$project/catalogs/$catalog/$namespace/$table/snapshots'
@@ -383,17 +523,29 @@ export interface FileRouteTypes {
     | '/_app/p/$project/catalogs/$catalog'
     | '/_app/p/$project/catalogs/new-catalog'
     | '/_app/p/$project/connections/$connection'
+    | '/_app/p/$project/ingestions/$name'
     | '/_app/p/$project/storage/add-storage'
+    | '/_app/p/$project/transformations/$name'
     | '/_app/p/$project/access/'
     | '/_app/p/$project/catalogs/'
     | '/_app/p/$project/connections/'
+    | '/_app/p/$project/ingestions/'
     | '/_app/p/$project/storage/'
+    | '/_app/p/$project/transformations/'
     | '/_app/p/$project/catalogs/$catalog/$namespace'
     | '/_app/p/$project/connections/$connection/edit'
     | '/_app/p/$project/connections/new-connection/$kind'
+    | '/_app/p/$project/ingestions/$name/edit'
+    | '/_app/p/$project/ingestions/new-ingestion/$tool'
+    | '/_app/p/$project/transformations/$name/edit'
+    | '/_app/p/$project/transformations/new-transformation/$tool'
     | '/_app/p/$project/catalogs/$catalog/'
     | '/_app/p/$project/connections/$connection/'
     | '/_app/p/$project/connections/new-connection/'
+    | '/_app/p/$project/ingestions/$name/'
+    | '/_app/p/$project/ingestions/new-ingestion/'
+    | '/_app/p/$project/transformations/$name/'
+    | '/_app/p/$project/transformations/new-transformation/'
     | '/_app/p/$project/catalogs/$catalog/$namespace/$table'
     | '/_app/p/$project/catalogs/$catalog/$namespace/'
     | '/_app/p/$project/catalogs/$catalog/$namespace/$table/access'
@@ -534,6 +686,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPProjectConnectionsConnectionRouteImport
       parentRoute: typeof AppPProjectRoute
     }
+    '/_app/p/$project/ingestions/': {
+      id: '/_app/p/$project/ingestions/'
+      path: '/ingestions'
+      fullPath: '/p/$project/ingestions/'
+      preLoaderRoute: typeof AppPProjectIngestionsIndexRouteImport
+      parentRoute: typeof AppPProjectRoute
+    }
+    '/_app/p/$project/ingestions/$name': {
+      id: '/_app/p/$project/ingestions/$name'
+      path: '/ingestions/$name'
+      fullPath: '/p/$project/ingestions/$name'
+      preLoaderRoute: typeof AppPProjectIngestionsNameRouteImport
+      parentRoute: typeof AppPProjectRoute
+    }
     '/_app/p/$project/storage/': {
       id: '/_app/p/$project/storage/'
       path: '/storage'
@@ -546,6 +712,20 @@ declare module '@tanstack/react-router' {
       path: '/storage/add-storage'
       fullPath: '/p/$project/storage/add-storage'
       preLoaderRoute: typeof AppPProjectStorageAddStorageRouteImport
+      parentRoute: typeof AppPProjectRoute
+    }
+    '/_app/p/$project/transformations/': {
+      id: '/_app/p/$project/transformations/'
+      path: '/transformations'
+      fullPath: '/p/$project/transformations/'
+      preLoaderRoute: typeof AppPProjectTransformationsIndexRouteImport
+      parentRoute: typeof AppPProjectRoute
+    }
+    '/_app/p/$project/transformations/$name': {
+      id: '/_app/p/$project/transformations/$name'
+      path: '/transformations/$name'
+      fullPath: '/p/$project/transformations/$name'
+      preLoaderRoute: typeof AppPProjectTransformationsNameRouteImport
       parentRoute: typeof AppPProjectRoute
     }
     '/_app/p/$project/catalogs/$catalog/': {
@@ -588,6 +768,62 @@ declare module '@tanstack/react-router' {
       path: '/connections/new-connection/$kind'
       fullPath: '/p/$project/connections/new-connection/$kind'
       preLoaderRoute: typeof AppPProjectConnectionsNewConnectionKindRouteImport
+      parentRoute: typeof AppPProjectRoute
+    }
+    '/_app/p/$project/ingestions/$name/': {
+      id: '/_app/p/$project/ingestions/$name/'
+      path: '/'
+      fullPath: '/p/$project/ingestions/$name/'
+      preLoaderRoute: typeof AppPProjectIngestionsNameIndexRouteImport
+      parentRoute: typeof AppPProjectIngestionsNameRoute
+    }
+    '/_app/p/$project/ingestions/$name/edit': {
+      id: '/_app/p/$project/ingestions/$name/edit'
+      path: '/edit'
+      fullPath: '/p/$project/ingestions/$name/edit'
+      preLoaderRoute: typeof AppPProjectIngestionsNameEditRouteImport
+      parentRoute: typeof AppPProjectIngestionsNameRoute
+    }
+    '/_app/p/$project/ingestions/new-ingestion/': {
+      id: '/_app/p/$project/ingestions/new-ingestion/'
+      path: '/ingestions/new-ingestion'
+      fullPath: '/p/$project/ingestions/new-ingestion/'
+      preLoaderRoute: typeof AppPProjectIngestionsNewIngestionIndexRouteImport
+      parentRoute: typeof AppPProjectRoute
+    }
+    '/_app/p/$project/ingestions/new-ingestion/$tool': {
+      id: '/_app/p/$project/ingestions/new-ingestion/$tool'
+      path: '/ingestions/new-ingestion/$tool'
+      fullPath: '/p/$project/ingestions/new-ingestion/$tool'
+      preLoaderRoute: typeof AppPProjectIngestionsNewIngestionToolRouteImport
+      parentRoute: typeof AppPProjectRoute
+    }
+    '/_app/p/$project/transformations/$name/': {
+      id: '/_app/p/$project/transformations/$name/'
+      path: '/'
+      fullPath: '/p/$project/transformations/$name/'
+      preLoaderRoute: typeof AppPProjectTransformationsNameIndexRouteImport
+      parentRoute: typeof AppPProjectTransformationsNameRoute
+    }
+    '/_app/p/$project/transformations/$name/edit': {
+      id: '/_app/p/$project/transformations/$name/edit'
+      path: '/edit'
+      fullPath: '/p/$project/transformations/$name/edit'
+      preLoaderRoute: typeof AppPProjectTransformationsNameEditRouteImport
+      parentRoute: typeof AppPProjectTransformationsNameRoute
+    }
+    '/_app/p/$project/transformations/new-transformation/': {
+      id: '/_app/p/$project/transformations/new-transformation/'
+      path: '/transformations/new-transformation'
+      fullPath: '/p/$project/transformations/new-transformation/'
+      preLoaderRoute: typeof AppPProjectTransformationsNewTransformationIndexRouteImport
+      parentRoute: typeof AppPProjectRoute
+    }
+    '/_app/p/$project/transformations/new-transformation/$tool': {
+      id: '/_app/p/$project/transformations/new-transformation/$tool'
+      path: '/transformations/new-transformation/$tool'
+      fullPath: '/p/$project/transformations/new-transformation/$tool'
+      preLoaderRoute: typeof AppPProjectTransformationsNewTransformationToolRouteImport
       parentRoute: typeof AppPProjectRoute
     }
     '/_app/p/$project/catalogs/$catalog/$namespace/': {
@@ -717,6 +953,40 @@ const AppPProjectConnectionsConnectionRouteWithChildren =
     AppPProjectConnectionsConnectionRouteChildren,
   )
 
+interface AppPProjectIngestionsNameRouteChildren {
+  AppPProjectIngestionsNameEditRoute: typeof AppPProjectIngestionsNameEditRoute
+  AppPProjectIngestionsNameIndexRoute: typeof AppPProjectIngestionsNameIndexRoute
+}
+
+const AppPProjectIngestionsNameRouteChildren: AppPProjectIngestionsNameRouteChildren =
+  {
+    AppPProjectIngestionsNameEditRoute: AppPProjectIngestionsNameEditRoute,
+    AppPProjectIngestionsNameIndexRoute: AppPProjectIngestionsNameIndexRoute,
+  }
+
+const AppPProjectIngestionsNameRouteWithChildren =
+  AppPProjectIngestionsNameRoute._addFileChildren(
+    AppPProjectIngestionsNameRouteChildren,
+  )
+
+interface AppPProjectTransformationsNameRouteChildren {
+  AppPProjectTransformationsNameEditRoute: typeof AppPProjectTransformationsNameEditRoute
+  AppPProjectTransformationsNameIndexRoute: typeof AppPProjectTransformationsNameIndexRoute
+}
+
+const AppPProjectTransformationsNameRouteChildren: AppPProjectTransformationsNameRouteChildren =
+  {
+    AppPProjectTransformationsNameEditRoute:
+      AppPProjectTransformationsNameEditRoute,
+    AppPProjectTransformationsNameIndexRoute:
+      AppPProjectTransformationsNameIndexRoute,
+  }
+
+const AppPProjectTransformationsNameRouteWithChildren =
+  AppPProjectTransformationsNameRoute._addFileChildren(
+    AppPProjectTransformationsNameRouteChildren,
+  )
+
 interface AppPProjectRouteChildren {
   AppPProjectCatalogsRoute: typeof AppPProjectCatalogsRouteWithChildren
   AppPProjectSettingsRoute: typeof AppPProjectSettingsRoute
@@ -725,12 +995,20 @@ interface AppPProjectRouteChildren {
   AppPProjectAccessMembersRoute: typeof AppPProjectAccessMembersRoute
   AppPProjectAccessServiceAccountsRoute: typeof AppPProjectAccessServiceAccountsRoute
   AppPProjectConnectionsConnectionRoute: typeof AppPProjectConnectionsConnectionRouteWithChildren
+  AppPProjectIngestionsNameRoute: typeof AppPProjectIngestionsNameRouteWithChildren
   AppPProjectStorageAddStorageRoute: typeof AppPProjectStorageAddStorageRoute
+  AppPProjectTransformationsNameRoute: typeof AppPProjectTransformationsNameRouteWithChildren
   AppPProjectAccessIndexRoute: typeof AppPProjectAccessIndexRoute
   AppPProjectConnectionsIndexRoute: typeof AppPProjectConnectionsIndexRoute
+  AppPProjectIngestionsIndexRoute: typeof AppPProjectIngestionsIndexRoute
   AppPProjectStorageIndexRoute: typeof AppPProjectStorageIndexRoute
+  AppPProjectTransformationsIndexRoute: typeof AppPProjectTransformationsIndexRoute
   AppPProjectConnectionsNewConnectionKindRoute: typeof AppPProjectConnectionsNewConnectionKindRoute
+  AppPProjectIngestionsNewIngestionToolRoute: typeof AppPProjectIngestionsNewIngestionToolRoute
+  AppPProjectTransformationsNewTransformationToolRoute: typeof AppPProjectTransformationsNewTransformationToolRoute
   AppPProjectConnectionsNewConnectionIndexRoute: typeof AppPProjectConnectionsNewConnectionIndexRoute
+  AppPProjectIngestionsNewIngestionIndexRoute: typeof AppPProjectIngestionsNewIngestionIndexRoute
+  AppPProjectTransformationsNewTransformationIndexRoute: typeof AppPProjectTransformationsNewTransformationIndexRoute
 }
 
 const AppPProjectRouteChildren: AppPProjectRouteChildren = {
@@ -742,14 +1020,27 @@ const AppPProjectRouteChildren: AppPProjectRouteChildren = {
   AppPProjectAccessServiceAccountsRoute: AppPProjectAccessServiceAccountsRoute,
   AppPProjectConnectionsConnectionRoute:
     AppPProjectConnectionsConnectionRouteWithChildren,
+  AppPProjectIngestionsNameRoute: AppPProjectIngestionsNameRouteWithChildren,
   AppPProjectStorageAddStorageRoute: AppPProjectStorageAddStorageRoute,
+  AppPProjectTransformationsNameRoute:
+    AppPProjectTransformationsNameRouteWithChildren,
   AppPProjectAccessIndexRoute: AppPProjectAccessIndexRoute,
   AppPProjectConnectionsIndexRoute: AppPProjectConnectionsIndexRoute,
+  AppPProjectIngestionsIndexRoute: AppPProjectIngestionsIndexRoute,
   AppPProjectStorageIndexRoute: AppPProjectStorageIndexRoute,
+  AppPProjectTransformationsIndexRoute: AppPProjectTransformationsIndexRoute,
   AppPProjectConnectionsNewConnectionKindRoute:
     AppPProjectConnectionsNewConnectionKindRoute,
+  AppPProjectIngestionsNewIngestionToolRoute:
+    AppPProjectIngestionsNewIngestionToolRoute,
+  AppPProjectTransformationsNewTransformationToolRoute:
+    AppPProjectTransformationsNewTransformationToolRoute,
   AppPProjectConnectionsNewConnectionIndexRoute:
     AppPProjectConnectionsNewConnectionIndexRoute,
+  AppPProjectIngestionsNewIngestionIndexRoute:
+    AppPProjectIngestionsNewIngestionIndexRoute,
+  AppPProjectTransformationsNewTransformationIndexRoute:
+    AppPProjectTransformationsNewTransformationIndexRoute,
 }
 
 const AppPProjectRouteWithChildren = AppPProjectRoute._addFileChildren(

@@ -1,0 +1,51 @@
+---
+title: Tools
+sidebar_position: 10
+---
+
+# Tools
+
+The tools for [ingestions and transformations](ingestions-and-transformations.md) are declared by the operator in
+`tools` of `coralspace.yaml`, the same for every project. [dlt](integrations/ingestion/dlt.md) and
+[dbt](integrations/transformation/dbt.md) are declared there and on. A change counts once `serve` has restarted.
+
+| Key | Holds |
+|---|---|
+| `name` | 1 to 40 lowercase letters, digits, `_` and `-`, starting with a letter. Ingestions and transformations refer to it |
+| `version`, `description` | What users see beside the name |
+| `image` | The container image |
+| `kind` | `ingestion` or `transformation` |
+| `connection_kinds` | The connections it reads: `postgres`, `git`. A transformation takes only `git` |
+| `parameters` | What users fill in, as below |
+| `memory`, `time_limit` | What a run gets unless its ingestion or transformation sets another |
+| `enabled` | `false` turns the tool off. Left out, it is on |
+
+Nothing may go over `launcher.max_memory`, 8 GiB unless set, or `runs.max_time_limit`, 12 hours unless set and at most.
+
+`serve` checks every declaration when it starts, also of tools that are off. With a wrong one it does not start, and
+says what is wrong.
+
+## Parameters
+
+A JSON Schema of type `object`. The console draws its form from it, in the order of the file.
+
+```yaml
+parameters:
+  type: object
+  required: [tables]
+  properties:
+    tables:
+      type: array
+      items: { type: string }
+      description: The tables to load, such as public.orders.
+    write_mode:
+      type: string
+      enum: [append, replace]
+      default: append
+```
+
+- A property has the type `string`, `integer`, `boolean`, or `array` with items of type `string`.
+- It can have a `description` and a `default`; a string also an `enum`. Any other keyword is refused.
+- A name takes 1 to 64 lowercase letters, digits and `_`, and starts with a letter. The console shows `write_mode` as
+  "Write mode".
+- A parameter in `required` needs a value that is not empty.

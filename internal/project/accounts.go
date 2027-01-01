@@ -40,6 +40,9 @@ func (p *Projects) EnableServiceAccount(ctx context.Context, owner access.User, 
 
 func (p *Projects) DeleteServiceAccount(ctx context.Context, owner access.User, name string, account uuid.UUID) error {
 	return p.Change(ctx, owner, name, func(queries *sqlc.Queries, project Project) error {
+		if err := MustBeUnused(ctx, queries, project.ID, account); err != nil {
+			return err
+		}
 		return access.DeleteServiceAccount(ctx, queries, project.ID, account)
 	})
 }

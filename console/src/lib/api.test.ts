@@ -21,6 +21,12 @@ test("a refused field inside another shows its reason under its own name", () =>
   expect(formError(error, ["host"])).toBeNull();
 });
 
+test("a refused parameter of a tool shows under no field of the same name", () => {
+  const error = apiError(conflict, { detail: "wrong", errors: [{ location: "body.parameters.name" }] });
+  expect(fieldError(error, "parameters.name")).toBe("Wrong.");
+  expect(fieldError(error, "name")).toBeNull();
+});
+
 test("an error of a field that the form does not have shows for the whole form", () => {
   const error = apiError(conflict, { detail: "taken", errors: [{ location: "body.other" }] });
   expect(formError(error, ["name"])).toBe(error);

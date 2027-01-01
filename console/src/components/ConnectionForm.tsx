@@ -2,17 +2,20 @@ import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { type Connection, changeConnection, checkUnsavedConnection, createConnection } from "#/api";
+import { DialogForm } from "#/components/DialogForm";
 import { FormPage, FormSection } from "#/components/FormPage";
 import { SavedSecretField } from "#/components/SavedSecretField";
 import { SecretField } from "#/components/SecretField";
 import { Banner } from "#/components/ui/Banner";
 import type { BreadcrumbItem } from "#/components/ui/Breadcrumb";
 import { Button } from "#/components/ui/Button";
+import { Dialog, DialogContent } from "#/components/ui/Dialog";
 import { Field, FieldRow } from "#/components/ui/Field";
 import { Input, Textarea } from "#/components/ui/Input";
 import { Select } from "#/components/ui/Select";
 import { fieldError, formError } from "#/lib/api.ts";
 import {
+  CONNECTION_KINDS,
   type ConnectionFields,
   type ConnectionKind,
   fieldsOf,
@@ -39,21 +42,12 @@ const SSL_MODES: { value: SslMode; label: string; detail: string }[] = [
   { value: "verify-full", label: "verify-full", detail: "TLS, with a certificate of the CA for this host" },
 ];
 
-export function ConnectionForm({
-  kind,
-  saved,
-  breadcrumb,
-  title,
-  summary,
-}: {
-  kind: ConnectionKind;
-  saved?: Connection;
-  breadcrumb: BreadcrumbItem[];
-  title: string;
-  summary?: ReactNode;
-}) {
+function useConnectionForm(
+  kind: ConnectionKind,
+  saved: Connection | undefined,
+  onSaved: (connection: Connection) => void,
+) {
   const project = useProject();
-  const navigate = useNavigate();
   const [name, setName] = useState(saved?.name ?? "");
   const [fields, setFields] = useState(saved ? fieldsOf(saved) : newFields());
   const [secret, setSecret] = useState<TypedSecret>({ value: "", remove: false });
@@ -69,10 +63,9 @@ export function ConnectionForm({
         : createConnection({ path, body: { ...connection, name } }),
     ({ data }) => {
       toast.add({ title: `${saved ? "Saved" : "Added"} ${data.name}.` });
-      void navigate({ to: "/p/$project/connections/$connection", params: { ...path, connection: data.name } });
+      onSaved(data);
     },
   );
-  const isPending = check.isPending || save.isPending;
   const error = (field: string) => fieldError(save.error, field) ?? fieldError(check.error, field);
 
   // What was found out holds for the values that it was found with.
@@ -89,40 +82,20 @@ export function ConnectionForm({
     forget();
   }
 
-  return (
-    <FormPage
-      breadcrumb={breadcrumb}
-      title={title}
-      summary={summary}
-      submit={saved ? "Save" : "Add connection"}
-      pending="Checking, then saving…"
-      isPending={isPending}
-      error={formError(save.error, FIELDS[kind])}
-      cancel={
-        saved
-          ? { to: "/p/$project/connections/$connection", params: { ...path, connection: saved.name } }
-          : { to: "/p/$project/connections", params: path }
-      }
-      note="A connection that fails its check is not saved."
-      actions={
-        <Button
-          type="button"
-          variant="quiet"
-          disabled={isPending}
-          onClick={() => {
-            save.reset();
-            check.mutate();
-          }}
-        >
-          {check.isPending ? "Checking…" : "Check"}
-        </Button>
-      }
-      onSubmit={() => {
-        check.reset();
-        save.mutate();
-      }}
-    >
-      <FormSection title={kind === "postgres" ? "PostgreSQL" : "Git repository"}>
+  return {
+    isPending: check.isPending || save.isPending,
+    isChecking: check.isPending,
+    error: formError(save.error, FIELDS[kind]),
+    check: () => {
+      save.reset();
+      check.mutate();
+    },
+    submit: () => {
+      check.reset();
+      save.mutate();
+    },
+    fields: (
+      <>
         <Field label="Name" hint="Lowercase letters, digits and _. It can change later." error={error("name")}>
           <Input
             required
@@ -147,18 +120,99 @@ export function ConnectionForm({
           onChange={setSecretTo}
           error={error("secret")}
         />
-      </FormSection>
-      {check.isSuccess && (
-        <Banner tone="ok" role="status" className="mb-0">
-          The check passed.
-        </Banner>
-      )}
-      {check.error && (
-        <Banner tone="fail" role="alert" className="mb-0" title="The check failed">
-          {check.error.message}
-        </Banner>
-      )}
+      </>
+    ),
+    checked: (
+      <>
+        {check.isSuccess && (
+          <Banner tone="ok" role="status" className="mb-0">
+            The check passed.
+          </Banner>
+        )}
+        {check.error && (
+          <Banner tone="fail" role="alert" className="mb-0" title="The check failed">
+            {check.error.message}
+          </Banner>
+        )}
+      </>
+    ),
+  };
+}
+
+export function ConnectionForm({
+  kind,
+  saved,
+  breadcrumb,
+  title,
+  summary,
+}: {
+  kind: ConnectionKind;
+  saved?: Connection;
+  breadcrumb: BreadcrumbItem[];
+  title: string;
+  summary?: ReactNode;
+}) {
+  const navigate = useNavigate();
+  const params = { project: useProject().name };
+  const form = useConnectionForm(kind, saved, ({ name }) => {
+    void navigate({ to: "/p/$project/connections/$connection", params: { ...params, connection: name } });
+  });
+  return (
+    <FormPage
+      breadcrumb={breadcrumb}
+      title={title}
+      summary={summary}
+      submit={saved ? "Save" : "Add connection"}
+      pending="Checking, then saving…"
+      isPending={form.isPending}
+      error={form.error}
+      cancel={
+        saved
+          ? { to: "/p/$project/connections/$connection", params: { ...params, connection: saved.name } }
+          : { to: "/p/$project/connections", params }
+      }
+      note="A connection that fails its check is not saved."
+      actions={
+        <Button type="button" variant="quiet" disabled={form.isPending} onClick={form.check}>
+          {form.isChecking ? "Checking…" : "Check"}
+        </Button>
+      }
+      onSubmit={form.submit}
+    >
+      <FormSection title={kind === "postgres" ? "PostgreSQL" : "Git repository"}>{form.fields}</FormSection>
+      {form.checked}
     </FormPage>
+  );
+}
+
+export function AddConnection({
+  kind,
+  onAdded,
+  onClose,
+}: {
+  kind: ConnectionKind;
+  onAdded: (connection: Connection) => void;
+  onClose: () => void;
+}) {
+  const form = useConnectionForm(kind, undefined, (connection) => {
+    onAdded(connection);
+    onClose();
+  });
+  const title = CONNECTION_KINDS.find((one) => one.kind === kind)?.title;
+  return (
+    <Dialog open onOpenChange={(open) => !open && !form.isPending && onClose()}>
+      <DialogContent title={`Add ${title} connection`} description="Added only if its check passes.">
+        <DialogForm
+          submit="Add connection"
+          pending="Checking…"
+          isPending={form.isPending}
+          error={form.error}
+          onSubmit={form.submit}
+        >
+          {form.fields}
+        </DialogForm>
+      </DialogContent>
+    </Dialog>
   );
 }
 

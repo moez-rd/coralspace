@@ -23,7 +23,9 @@ import (
 	"github.com/moez-rd/coralspace/internal/db"
 	"github.com/moez-rd/coralspace/internal/egress"
 	"github.com/moez-rd/coralspace/internal/project"
+	runs "github.com/moez-rd/coralspace/internal/run"
 	"github.com/moez-rd/coralspace/internal/storage"
+	"github.com/moez-rd/coralspace/internal/tool"
 )
 
 const (
@@ -58,6 +60,10 @@ func runServe(ctx context.Context, configPath string) error {
 	cfg, err := config.Load(configPath)
 	if err != nil {
 		return err
+	}
+	tools, err := readTools(cfg)
+	if err != nil {
+		return fmt.Errorf("configuration: %w", err)
 	}
 	var databaseURL, oidcClientSecret, secretsKey, rustfsAccessKey, rustfsSecretKey string
 	for _, secret := range []struct {
@@ -115,7 +121,20 @@ func runServe(ctx context.Context, configPath string) error {
 	projects := project.New(database, storages, cfg.PlatformAdmins)
 	catalogs := catalog.New(database, projects, storages)
 	connections := connection.New(database, projects, sealer, guard)
-	return answer(ctx, listener, api.Public(database, users, tokens, projects, catalogs, connections, cfg.Serve.PublicURL.URL, consoleFiles))
+	targets := runs.NewTargets(database, projects, connections, tools)
+	return answer(ctx, listener, api.Public(database, users, tokens, projects, catalogs, connections, targets, cfg.Serve.PublicURL.URL, consoleFiles))
+}
+
+func readTools(cfg config.Config) (*tool.Tools, error) {
+	bounds, err := tool.ParseBounds(cfg.Launcher.MaxMemory, cfg.Runs.MaxTimeLimit)
+	if err != nil {
+		return nil, err
+	}
+	declared := make([]tool.Declaration, len(cfg.Tools))
+	for i, one := range cfg.Tools {
+		declared[i] = tool.Declaration(one)
+	}
+	return tool.New(declared, bounds)
 }
 
 func answer(ctx context.Context, listener net.Listener, handler http.Handler) error {

@@ -178,13 +178,19 @@ func (c *Connections) save(ctx context.Context, owner access.User, projectName s
 }
 
 func (c *Connections) Delete(ctx context.Context, owner access.User, projectName, name string) error {
-	return c.projects.Change(ctx, owner, projectName, func(queries *sqlc.Queries, project project.Project) error {
-		deleted, err := queries.DeleteConnection(ctx, sqlc.DeleteConnectionParams{ProjectID: project.ID, Name: name})
+	return c.projects.Change(ctx, owner, projectName, func(queries *sqlc.Queries, in project.Project) error {
+		saved, err := queries.GetConnection(ctx, sqlc.GetConnectionParams{ProjectID: in.ID, Name: name})
+		if errors.Is(err, db.ErrNotFound) {
+			return ErrNotFound
+		}
+		if err == nil {
+			err = project.MustBeUnused(ctx, queries, in.ID, saved.ID)
+		}
+		if err == nil {
+			err = queries.DeleteConnection(ctx, saved.ID)
+		}
 		if err != nil {
 			return fmt.Errorf("delete connection %q: %w", name, err)
-		}
-		if deleted == 0 {
-			return ErrNotFound
 		}
 		return nil
 	})

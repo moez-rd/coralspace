@@ -130,6 +130,25 @@ type Table struct {
 	CreatedAt        time.Time
 }
 
+type Target struct {
+	ID               uuid.UUID
+	ProjectID        uuid.UUID
+	Kind             string
+	Name             string
+	Tool             string
+	ConnectionID     uuid.UUID
+	GitRef           *string
+	GitPath          *string
+	CatalogName      string
+	NamespaceName    string
+	Parameters       []byte
+	RunAsID          uuid.UUID
+	MemoryMib        *int32
+	TimeLimitSeconds *int32
+	CreatedAt        time.Time
+	ChangedAt        time.Time
+}
+
 type User struct {
 	ID          uuid.UUID
 	Issuer      string

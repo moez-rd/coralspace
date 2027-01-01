@@ -27,6 +27,16 @@ test("a connection has its own page, whatever its name, beside the page that add
   expect(matches("/p/sales/connections/shop/edit").at(-1)).toBe(`${connections}/$connection/edit`);
 });
 
+test("an ingestion and a transformation have their own pages, whatever their names, beside those that create one", () => {
+  for (const kind of ["ingestion", "transformation"]) {
+    const pages = `/_app/p/$project/${kind}s`;
+    expect(matches(`/p/sales/${kind}s/new`).at(-1)).toBe(`${pages}/$name/`);
+    expect(matches(`/p/sales/${kind}s/new/edit`).at(-1)).toBe(`${pages}/$name/edit`);
+    expect(matches(`/p/sales/${kind}s/new-${kind}`).at(-1)).toBe(`${pages}/new-${kind}/`);
+    expect(matches(`/p/sales/${kind}s/new-${kind}/dlt`).at(-1)).toBe(`${pages}/new-${kind}/$tool`);
+  }
+});
+
 test("a table may be called as a tab of its page", () => {
   const table = "/_app/p/$project/catalogs/$catalog/$namespace/$table";
   expect(matches("/p/sales/catalogs/lake/raw/access").at(-1)).toBe(`${table}/`);
@@ -49,6 +59,16 @@ test("every page of a project is inside the part that only its members see", () 
     "/connections/new-connection/git",
     "/connections/shop",
     "/connections/shop/edit",
+    "/ingestions",
+    "/ingestions/new-ingestion",
+    "/ingestions/new-ingestion/dlt",
+    "/ingestions/orders",
+    "/ingestions/orders/edit",
+    "/transformations",
+    "/transformations/new-transformation",
+    "/transformations/new-transformation/dbt",
+    "/transformations/marts",
+    "/transformations/marts/edit",
     "/settings",
   ];
   for (const page of pages) {

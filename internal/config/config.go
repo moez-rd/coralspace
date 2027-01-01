@@ -22,6 +22,9 @@ type Config struct {
 	OIDC           OIDC     `yaml:"oidc"`
 	PlatformAdmins []string `yaml:"platform_admins"`
 	Storage        Storage  `yaml:"storage"`
+	Runs           Runs     `yaml:"runs"`
+	Launcher       Launcher `yaml:"launcher"`
+	Tools          []Tool   `yaml:"tools"`
 }
 
 type Serve struct {
@@ -47,6 +50,28 @@ type BuiltInStorage struct {
 	Region            string `yaml:"region"`
 }
 
+type Runs struct {
+	MaxTimeLimit string `yaml:"max_time_limit"`
+}
+
+type Launcher struct {
+	MaxMemory string `yaml:"max_memory"`
+}
+
+type Tool struct {
+	Name            string    `yaml:"name"`
+	Version         string    `yaml:"version"`
+	Description     string    `yaml:"description"`
+	Image           string    `yaml:"image"`
+	Kind            string    `yaml:"kind"`
+	ConnectionKinds []string  `yaml:"connection_kinds"`
+	Parameters      yaml.Node `yaml:"parameters"`
+	Memory          string    `yaml:"memory"`
+	TimeLimit       string    `yaml:"time_limit"`
+	// Nil if left out, which is on.
+	Enabled *bool `yaml:"enabled"`
+}
+
 type URL struct {
 	*url.URL
 }
@@ -65,8 +90,10 @@ func (u *URL) UnmarshalText(text []byte) error {
 
 func Load(path string) (Config, error) {
 	cfg := Config{
-		Serve:   Serve{SessionLifetime: 12 * time.Hour},
-		Storage: Storage{BuiltIn: BuiltInStorage{Region: "us-east-1"}},
+		Serve:    Serve{SessionLifetime: 12 * time.Hour},
+		Storage:  Storage{BuiltIn: BuiltInStorage{Region: "us-east-1"}},
+		Runs:     Runs{MaxTimeLimit: "12h"},
+		Launcher: Launcher{MaxMemory: "8 GiB"},
 	}
 	file, err := os.ReadFile(path)
 	if err != nil {

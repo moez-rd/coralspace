@@ -14,5 +14,5 @@ UPDATE connections SET name = $2, fields = $3, secret_sealed = $4, changed_at = 
 WHERE id = $1
 RETURNING *;
 
--- name: DeleteConnection :execrows
-DELETE FROM connections WHERE project_id = $1 AND name = $2;
+-- name: DeleteConnection :exec
+DELETE FROM connections WHERE id = $1;

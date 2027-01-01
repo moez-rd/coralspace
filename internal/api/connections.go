@@ -194,9 +194,9 @@ func connectionRoutes(api huma.API, connections *connection.Connections) {
 		Method:      http.MethodDelete,
 		Path:        "/projects/{project}/connections/{connection}",
 		Summary:     "Delete a connection",
-		Description: "For the project's owners. The name can be used again.",
+		Description: "For the project's owners. The name can be used again. Refused while an ingestion or a transformation uses it.",
 		Tags:        tags,
-		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound},
+		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusConflict},
 	}, func(ctx context.Context, input *ofConnection) (*struct{}, error) {
 		return nil, connections.Delete(ctx, userOf(ctx), input.Project, input.Connection)
 	})

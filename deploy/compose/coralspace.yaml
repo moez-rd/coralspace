@@ -30,3 +30,56 @@ storage:
     # Where engines outside do, such as Spark.
     published_endpoint: http://127.0.0.1:9000
     region: us-east-1
+
+runs:
+  # The longest time limit that an ingestion or a transformation can have: 12h at most.
+  max_time_limit: 12h
+
+launcher:
+  # The most memory that one can have.
+  max_memory: 8 GiB
+
+# The tools that users pick from for ingestions and transformations: docs/tools.md. To turn one off, add
+# `enabled: false` to it.
+tools:
+  - name: dlt
+    version: 1.34.0
+    description: Loads tables of a PostgreSQL database into Iceberg tables.
+    image: coralspace-dlt:dev
+    kind: ingestion
+    connection_kinds: [postgres]
+    parameters:
+      type: object
+      required: [tables]
+      properties:
+        tables:
+          type: array
+          items: { type: string }
+          description: The tables to load, such as public.orders.
+        write_mode:
+          type: string
+          enum: [append, replace, upsert, insert-only]
+          default: append
+          description: With append, a run that is repeated loads its rows again. For upsert, a table needs a primary key.
+    memory: 2 GiB
+    time_limit: 1h
+
+  - name: dbt
+    version: "1.12"
+    description: Builds tables from other tables with SQL models from a Git repository.
+    image: coralspace-dbt:dev
+    kind: transformation
+    connection_kinds: [git]
+    parameters:
+      type: object
+      properties:
+        command:
+          type: string
+          enum: [build, run, test]
+          default: build
+          description: What dbt does with the models.
+        select:
+          type: string
+          description: The models to take, as for dbt's --select. All of them if empty.
+    memory: 2 GiB
+    time_limit: 1h
