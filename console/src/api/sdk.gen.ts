@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, ServerSentEventsResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddMemberData, AddMemberErrors, AddMemberResponses, AddProjectOwnerData, AddProjectOwnerErrors, AddProjectOwnerResponses, CancelRunData, CancelRunErrors, CancelRunResponses, ChangeConnectionData, ChangeConnectionErrors, ChangeConnectionResponses, ChangeIngestionData, ChangeIngestionErrors, ChangeIngestionResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangeProjectData, ChangeProjectErrors, ChangeProjectResponses, ChangeServiceAccountData, ChangeServiceAccountErrors, ChangeServiceAccountResponses, ChangeTransformationData, ChangeTransformationErrors, ChangeTransformationResponses, CheckConnectionData, CheckConnectionErrors, CheckConnectionResponses, CheckUnsavedConnectionData, CheckUnsavedConnectionErrors, CheckUnsavedConnectionResponses, CreateCatalogData, CreateCatalogErrors, CreateCatalogResponses, CreateConnectionData, CreateConnectionErrors, CreateConnectionResponses, CreateIngestionData, CreateIngestionErrors, CreateIngestionResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateServiceAccountData, CreateServiceAccountErrors, CreateServiceAccountResponses, CreateServiceAccountSecretData, CreateServiceAccountSecretErrors, CreateServiceAccountSecretResponses, CreateTransformationData, CreateTransformationErrors, CreateTransformationResponses, DeleteCatalogData, DeleteCatalogErrors, DeleteCatalogResponses, DeleteConnectionData, DeleteConnectionErrors, DeleteConnectionResponses, DeleteIngestionData, DeleteIngestionErrors, DeleteIngestionResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeleteServiceAccountData, DeleteServiceAccountErrors, DeleteServiceAccountResponses, DeleteStorageData, DeleteStorageErrors, DeleteStorageResponses, DeleteTransformationData, DeleteTransformationErrors, DeleteTransformationResponses, DropTableData, DropTableErrors, DropTableResponses, FollowRunData, FollowRunErrors, FollowRunResponse, FollowRunResponses, GetCatalogData, GetCatalogErrors, GetCatalogResponses, GetConnectionData, GetConnectionErrors, GetConnectionResponses, GetIngestionData, GetIngestionErrors, GetIngestionResponses, GetMeData, GetMeErrors, GetMeResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GetRunData, GetRunErrors, GetRunResponses, GetTableData, GetTableErrors, GetTableResponses, GetTransformationData, GetTransformationErrors, GetTransformationResponses, GiveGrantData, GiveGrantErrors, GiveGrantResponses, ListCatalogsData, ListCatalogsErrors, ListCatalogsResponses, ListConnectionRefsData, ListConnectionRefsErrors, ListConnectionRefsResponses, ListConnectionsData, ListConnectionsErrors, ListConnectionsResponses, ListGrantsData, ListGrantsErrors, ListGrantsResponses, ListIngestionRunsData, ListIngestionRunsErrors, ListIngestionRunsResponses, ListIngestionsData, ListIngestionsErrors, ListIngestionsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListNamespacesData, ListNamespacesErrors, ListNamespacesResponses, ListPlatformProjectsData, ListPlatformProjectsErrors, ListPlatformProjectsResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListServiceAccountsData, ListServiceAccountsErrors, ListServiceAccountsResponses, ListStoragesData, ListStoragesErrors, ListStoragesResponses, ListTablesData, ListTablesErrors, ListTablesResponses, ListToolsData, ListToolsErrors, ListToolsResponses, ListTransformationRunsData, ListTransformationRunsErrors, ListTransformationRunsResponses, ListTransformationsData, ListTransformationsErrors, ListTransformationsResponses, RegisterStorageData, RegisterStorageErrors, RegisterStorageResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, ReplaceStorageKeyData, ReplaceStorageKeyErrors, ReplaceStorageKeyResponses, RevokeServiceAccountSecretData, RevokeServiceAccountSecretErrors, RevokeServiceAccountSecretResponses, RunAgainData, RunAgainErrors, RunAgainResponses, RunIngestionData, RunIngestionErrors, RunIngestionResponses, RunTransformationData, RunTransformationErrors, RunTransformationResponses, TakeGrantData, TakeGrantErrors, TakeGrantResponses } from './types.gen';
+import type { AddMemberData, AddMemberErrors, AddMemberResponses, AddProjectOwnerData, AddProjectOwnerErrors, AddProjectOwnerResponses, CancelRunData, CancelRunErrors, CancelRunResponses, ChangeConnectionData, ChangeConnectionErrors, ChangeConnectionResponses, ChangeIngestionData, ChangeIngestionErrors, ChangeIngestionResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangeMemoryQuotaData, ChangeMemoryQuotaErrors, ChangeMemoryQuotaResponses, ChangeProjectData, ChangeProjectErrors, ChangeProjectResponses, ChangeServiceAccountData, ChangeServiceAccountErrors, ChangeServiceAccountResponses, ChangeTransformationData, ChangeTransformationErrors, ChangeTransformationResponses, CheckConnectionData, CheckConnectionErrors, CheckConnectionResponses, CheckUnsavedConnectionData, CheckUnsavedConnectionErrors, CheckUnsavedConnectionResponses, CreateCatalogData, CreateCatalogErrors, CreateCatalogResponses, CreateConnectionData, CreateConnectionErrors, CreateConnectionResponses, CreateIngestionData, CreateIngestionErrors, CreateIngestionResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateServiceAccountData, CreateServiceAccountErrors, CreateServiceAccountResponses, CreateServiceAccountSecretData, CreateServiceAccountSecretErrors, CreateServiceAccountSecretResponses, CreateTransformationData, CreateTransformationErrors, CreateTransformationResponses, DeleteCatalogData, DeleteCatalogErrors, DeleteCatalogResponses, DeleteConnectionData, DeleteConnectionErrors, DeleteConnectionResponses, DeleteIngestionData, DeleteIngestionErrors, DeleteIngestionResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeleteServiceAccountData, DeleteServiceAccountErrors, DeleteServiceAccountResponses, DeleteStorageData, DeleteStorageErrors, DeleteStorageResponses, DeleteTransformationData, DeleteTransformationErrors, DeleteTransformationResponses, DropTableData, DropTableErrors, DropTableResponses, FollowRunData, FollowRunErrors, FollowRunResponse, FollowRunResponses, GetCatalogData, GetCatalogErrors, GetCatalogResponses, GetConnectionData, GetConnectionErrors, GetConnectionResponses, GetIngestionData, GetIngestionErrors, GetIngestionResponses, GetMeData, GetMeErrors, GetMeResponses, GetPlatformMemoryData, GetPlatformMemoryErrors, GetPlatformMemoryResponses, GetProjectData, GetProjectErrors, GetProjectMemoryData, GetProjectMemoryErrors, GetProjectMemoryResponses, GetProjectResponses, GetRunData, GetRunErrors, GetRunResponses, GetTableData, GetTableErrors, GetTableResponses, GetTransformationData, GetTransformationErrors, GetTransformationResponses, GiveGrantData, GiveGrantErrors, GiveGrantResponses, ListCatalogsData, ListCatalogsErrors, ListCatalogsResponses, ListConnectionRefsData, ListConnectionRefsErrors, ListConnectionRefsResponses, ListConnectionsData, ListConnectionsErrors, ListConnectionsResponses, ListGrantsData, ListGrantsErrors, ListGrantsResponses, ListIngestionRunsData, ListIngestionRunsErrors, ListIngestionRunsResponses, ListIngestionsData, ListIngestionsErrors, ListIngestionsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListNamespacesData, ListNamespacesErrors, ListNamespacesResponses, ListPlatformProjectsData, ListPlatformProjectsErrors, ListPlatformProjectsResponses, ListRunsData, ListRunsErrors, ListRunsResponses, ListServiceAccountsData, ListServiceAccountsErrors, ListServiceAccountsResponses, ListStoragesData, ListStoragesErrors, ListStoragesResponses, ListTablesData, ListTablesErrors, ListTablesResponses, ListToolsData, ListToolsErrors, ListToolsResponses, ListTransformationRunsData, ListTransformationRunsErrors, ListTransformationRunsResponses, ListTransformationsData, ListTransformationsErrors, ListTransformationsResponses, RegisterStorageData, RegisterStorageErrors, RegisterStorageResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, ReplaceStorageKeyData, ReplaceStorageKeyErrors, ReplaceStorageKeyResponses, RevokeServiceAccountSecretData, RevokeServiceAccountSecretErrors, RevokeServiceAccountSecretResponses, RunAgainData, RunAgainErrors, RunAgainResponses, RunIngestionData, RunIngestionErrors, RunIngestionResponses, RunTransformationData, RunTransformationErrors, RunTransformationResponses, TakeGrantData, TakeGrantErrors, TakeGrantResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -28,6 +28,21 @@ export const getMe = <ThrowOnError extends boolean = true>(options?: Options<Get
             type: 'apiKey'
         }],
     url: '/me',
+    ...options
+});
+
+/**
+ * Read how much memory is left to give
+ *
+ * For platform admins. Tells what the projects' quotas take, not what their runs do.
+ */
+export const getPlatformMemory = <ThrowOnError extends boolean = true>(options?: Options<GetPlatformMemoryData, ThrowOnError>): RequestResult<GetPlatformMemoryResponses, GetPlatformMemoryErrors, ThrowOnError> => (options?.client ?? client).get<GetPlatformMemoryResponses, GetPlatformMemoryErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/platform/memory',
     ...options
 });
 
@@ -78,6 +93,25 @@ export const deleteProject = <ThrowOnError extends boolean = true>(options: Opti
         }],
     url: '/platform/projects/{project}',
     ...options
+});
+
+/**
+ * Change a project's memory quota
+ *
+ * For platform admins. It counts for the runs that start from now on, and stops none. A queued run that takes more than the new quota fails.
+ */
+export const changeMemoryQuota = <ThrowOnError extends boolean = true>(options: Options<ChangeMemoryQuotaData, ThrowOnError>): RequestResult<ChangeMemoryQuotaResponses, ChangeMemoryQuotaErrors, ThrowOnError> => (options.client ?? client).patch<ChangeMemoryQuotaResponses, ChangeMemoryQuotaErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/platform/projects/{project}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**
@@ -617,6 +651,21 @@ export const changeMember = <ThrowOnError extends boolean = true>(options: Optio
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * Read a project's memory quota and its use
+ *
+ * For the project's members.
+ */
+export const getProjectMemory = <ThrowOnError extends boolean = true>(options: Options<GetProjectMemoryData, ThrowOnError>): RequestResult<GetProjectMemoryResponses, GetProjectMemoryErrors, ThrowOnError> => (options.client ?? client).get<GetProjectMemoryResponses, GetProjectMemoryErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/memory',
+    ...options
 });
 
 /**

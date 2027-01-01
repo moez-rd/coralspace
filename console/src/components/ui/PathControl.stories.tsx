@@ -3,7 +3,8 @@ import { cn } from "#/lib/cn";
 import preview from "#.storybook/preview";
 import { Field } from "./Field";
 import { Input } from "./Input";
-import { PATH_PART, PathControl } from "./PathControl";
+import { GROUP_PART } from "./InputGroup";
+import { PathControl } from "./PathControl";
 import { Select } from "./Select";
 
 function Destination({ error }: { error?: string }) {
@@ -13,7 +14,7 @@ function Destination({ error }: { error?: string }) {
       <PathControl>
         <Select
           aria-label="Catalog"
-          className={PATH_PART}
+          className={GROUP_PART}
           value={catalog}
           onValueChange={setCatalog}
           options={[
@@ -21,7 +22,7 @@ function Destination({ error }: { error?: string }) {
             { value: "mart", label: "Mart" },
           ]}
         />
-        <Input className={cn(PATH_PART, "w-full")} defaultValue="shop" />
+        <Input className={cn(GROUP_PART, "w-full")} defaultValue="shop" />
       </PathControl>
     </Field>
   );

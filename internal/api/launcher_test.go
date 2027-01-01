@@ -18,6 +18,9 @@ type launcher struct {
 	name     string
 }
 
+// In MiB, more than the runs of any test take.
+const plenty = 1024 * 1024
+
 func (p platform) launcher(t *testing.T, name string) launcher { return launcher{t, p, name} }
 
 // A run as launchers know it. Everyone else knows it by its number in the project.
@@ -66,9 +69,9 @@ func (l launcher) send(path string, body any) answer {
 	return got
 }
 
-func (l launcher) work(room bool, cancelling ...runID) work {
+func (l launcher) work(freeMemory int, cancelling ...runID) work {
 	l.t.Helper()
-	got := l.send("/work", input{"room": room, "cancelling": cancelling})
+	got := l.send("/work", input{"free_memory_mib": freeMemory, "cancelling": cancelling})
 	var given work
 	if got.status != http.StatusOK || json.Unmarshal([]byte(got.body), &given) != nil {
 		l.t.Fatalf("work = %d %s", got.status, got.body)
@@ -78,18 +81,39 @@ func (l launcher) work(room bool, cancelling ...runID) work {
 
 func (l launcher) claim() claimed {
 	l.t.Helper()
-	given := l.work(true)
+	given := l.work(plenty)
 	if given.Run == nil {
 		l.t.Fatalf("work = %+v, want a run", given)
 	}
 	return *given.Run
 }
 
-func (l launcher) mustWait(room bool, cancelling ...runID) {
+// Nil if it would have to wait.
+func (l launcher) claimSoon() *claimed {
+	l.t.Helper()
+	ctx, cancel := context.WithTimeout(l.t.Context(), time.Second)
+	defer cancel()
+	res, err := http.DefaultClient.Do(l.request(ctx, "/work", launcherToken, input{"free_memory_mib": plenty}))
+	if errors.Is(err, context.DeadlineExceeded) {
+		return nil
+	}
+	if err != nil {
+		l.t.Error(err)
+		return nil
+	}
+	defer func() { _ = res.Body.Close() }()
+	var given work
+	if err := json.NewDecoder(res.Body).Decode(&given); err != nil {
+		l.t.Error(err)
+	}
+	return given.Run
+}
+
+func (l launcher) mustWait(freeMemory int, cancelling ...runID) {
 	l.t.Helper()
 	ctx, cancel := context.WithTimeout(l.t.Context(), 300*time.Millisecond)
 	defer cancel()
-	res, err := http.DefaultClient.Do(l.request(ctx, "/work", launcherToken, input{"room": room, "cancelling": cancelling}))
+	res, err := http.DefaultClient.Do(l.request(ctx, "/work", launcherToken, input{"free_memory_mib": freeMemory, "cancelling": cancelling}))
 	if err == nil {
 		_ = res.Body.Close()
 		l.t.Fatalf("work = %d, want to wait", res.StatusCode)
@@ -153,7 +177,7 @@ func TestLauncherAPITakesOnlyTheLaunchersToken(t *testing.T) {
 	for name, token := range map[string]string{
 		"no token": "", "another token": "launcher-toke", "a token of a service account": c.token(t, c.owner.createSecret("sales", c.loader.ID)),
 	} {
-		if got, _ := do(t, http.DefaultClient, one.request(t.Context(), "/work", token, input{"room": true})); got.status != http.StatusUnauthorized {
+		if got, _ := do(t, http.DefaultClient, one.request(t.Context(), "/work", token, input{"free_memory_mib": plenty})); got.status != http.StatusUnauthorized {
 			t.Errorf("with %s = %d %s", name, got.status, got.body)
 		}
 	}

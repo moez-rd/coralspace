@@ -25,6 +25,8 @@ of a namespace. Members see them and run them.
 | Memory, time limit | Left empty, they are the tool's. Examples: `512 MiB`, `2 GiB`; `45m`, `1h30m` |
 
 - A change counts from the next run.
+- The memory must fit in the project's [memory quota](projects.md#memory-quotas), also that of the tool. Otherwise saving
+  and starting are refused.
 - The service account needs `write` on the namespace or its catalog. Without it, saving still works and the console
   warns, since an owner can give the [grant](grants.md) later.
 - Deleting one takes its runs with it, and leaves the tables that they wrote. It is refused while one of them is queued
@@ -39,16 +41,24 @@ Each project numbers its runs from 1, and uses no number twice.
 
 | State | |
 |---|---|
-| Queued | Waits for its turn, the oldest first |
+| Queued | Waits for its turn, as below |
 | Running | Its page shows events and log as they come |
 | Succeeded | The tool said so |
 | Failed | For one of the reasons below |
 | Cancelled | By a member: at once if it was queued, else as soon as it has stopped |
 
+A queued run waits for one of two things, and the console says which:
+
+- **Another run** of the same ingestion or transformation. Only one runs at a time, since two could load the same data
+  twice or write over each other. Runs of others go ahead meanwhile.
+- **Memory**, until it fits in the project's [memory quota](projects.md#memory-quotas) beside the running runs. The oldest
+  run goes first. While it does not fit, those behind it wait too, or a large run would never start.
+
 | It failed for | What to do |
 |---|---|
 | Tool error | Read the error of the tool on the run's page, then its log |
 | Out of memory, past its time limit | Let an owner raise the limit |
+| Over the memory quota | The quota was lowered while the run was queued. Lower its memory, or ask a platform admin |
 | No result | Read the log: the tool stopped without saying what it did |
 | Stopped by the platform | Run it again |
 

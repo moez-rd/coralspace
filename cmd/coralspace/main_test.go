@@ -83,7 +83,7 @@ func TestDltAndDbtAreOnInTheShippedConfiguration(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	tools, err := readTools(cfg)
+	tools, _, err := readTools(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +95,7 @@ func TestDltAndDbtAreOnInTheShippedConfiguration(t *testing.T) {
 	for i := range cfg.Tools {
 		cfg.Tools[i].Enabled = new(false)
 	}
-	tools, err = readTools(cfg)
+	tools, _, err = readTools(cfg)
 	if err != nil {
 		t.Fatal(err)
 	}

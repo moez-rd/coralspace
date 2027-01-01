@@ -4,7 +4,7 @@ import { ListPage } from "#/components/ListPage";
 import { NoRuns, OlderRuns, useRunColumns } from "#/components/RunTable";
 import { runsQuery } from "#/lib/api.ts";
 import { useProject } from "#/lib/project.ts";
-import { REASONS, shownState } from "#/lib/runs.ts";
+import { REASONS, shownState, waitOf } from "#/lib/runs.ts";
 
 export const Route = createFileRoute("/_app/p/$project/runs/")({
   loader: ({ context, params }) => context.queryClient.fetchInfiniteQuery(runsQuery(params.project)),
@@ -26,9 +26,14 @@ function Runs() {
       rows={runs.data.pages.flat()}
       rowKey={({ number }) => String(number)}
       filterText={(run) =>
-        [`#${run.number}`, run.target.name, shownState(run), run.reason && REASONS[run.reason], run.startedBy].join(
-          "\n",
-        )
+        [
+          `#${run.number}`,
+          run.target.name,
+          shownState(run),
+          run.reason && REASONS[run.reason],
+          waitOf(run),
+          run.startedBy,
+        ].join("\n")
       }
       columns={[columns.run, columns.of, columns.state, columns.startedBy, columns.created, columns.took]}
       empty={<NoRuns />}

@@ -14,7 +14,7 @@ import { Button } from "#/components/ui/Button";
 import { EmptyState } from "#/components/ui/EmptyState";
 import { PageTabList, PageTabPanel, PageTabs } from "#/components/ui/PageTabs";
 import { Properties, Property } from "#/components/ui/Properties";
-import { connectionsQuery, namespacesQuery, runQuery, toolsQuery } from "#/lib/api.ts";
+import { connectionsQuery, namespacesQuery, projectMemoryQuery, runQuery, toolsQuery } from "#/lib/api.ts";
 import { cn } from "#/lib/cn";
 import { followToTheEnd } from "#/lib/followRun.ts";
 import { ago, when } from "#/lib/format.ts";
@@ -166,13 +166,7 @@ function RunAgain({ number }: { number: number }) {
 }
 
 function Status({ run }: { run: Run }) {
-  if (run.state === "queued") {
-    return (
-      <Banner tone="info" role="status" className="mb-0" title="Waiting">
-        It starts once there is room for it beside the runs before it.
-      </Banner>
-    );
-  }
+  if (run.state === "queued") return <Waiting run={run} />;
   if (run.state === "running" && run.cancelRequested) {
     return (
       <Banner tone="warn" role="status" className="mb-0" title="Cancelling">
@@ -196,6 +190,36 @@ function Status({ run }: { run: Run }) {
     );
   }
   return null;
+}
+
+function Waiting({ run: { waitsFor, target, memory } }: { run: Run }) {
+  const { name: project } = useProject();
+  const { data: ofProject } = useQuery(projectMemoryQuery(project));
+  if (waitsFor?.for === "run") {
+    const before = String(waitsFor.run);
+    return (
+      <Banner tone="info" role="status" className="mb-0" title={`Waiting for run #${before}`}>
+        {target.name} runs one at a time. This starts after{" "}
+        <Link to="/p/$project/runs/$run" params={{ project, run: before }}>
+          run #{before}
+        </Link>{" "}
+        has ended.
+      </Banner>
+    );
+  }
+  if (waitsFor?.for === "memory") {
+    return (
+      <Banner tone="info" role="status" className="mb-0" title="Waiting for memory">
+        It takes {memory}. {ofProject && `The project’s runs take ${ofProject.inUse} of its ${ofProject.quota} now. `}
+        It starts once it fits, after the runs that waited before it.
+      </Banner>
+    );
+  }
+  return (
+    <Banner tone="info" role="status" className="mb-0" title="Waiting">
+      It starts in a moment.
+    </Banner>
+  );
 }
 
 function Result({ run }: { run: Run }) {

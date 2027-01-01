@@ -23,6 +23,7 @@ import (
 	"github.com/moez-rd/coralspace/internal/connection"
 	"github.com/moez-rd/coralspace/internal/db"
 	"github.com/moez-rd/coralspace/internal/egress"
+	"github.com/moez-rd/coralspace/internal/memory"
 	"github.com/moez-rd/coralspace/internal/project"
 	runs "github.com/moez-rd/coralspace/internal/run"
 	"github.com/moez-rd/coralspace/internal/storage"
@@ -63,7 +64,7 @@ func runServe(ctx context.Context, configPath string) error {
 	if err != nil {
 		return err
 	}
-	tools, err := readTools(cfg)
+	tools, totalMemory, err := readTools(cfg)
 	if err != nil {
 		return fmt.Errorf("configuration: %w", err)
 	}
@@ -126,7 +127,7 @@ func runServe(ctx context.Context, configPath string) error {
 		ClientSecret: oidcClientSecret,
 	}, cfg.Serve.SessionLifetime)
 	tokens := access.NewTokens(database, sealer, cfg.Serve.PublicURL.String(), time.Now)
-	projects := project.New(database, storages, cfg.PlatformAdmins)
+	projects := project.New(database, storages, cfg.PlatformAdmins, totalMemory)
 	catalogs := catalog.New(database, projects, storages)
 	connections := connection.New(database, projects, sealer, guard)
 	targets := runs.NewTargets(database, projects, connections, tools)
@@ -153,16 +154,20 @@ func listenIn(ctx context.Context, subnet netip.Prefix, port string) (net.Listen
 	return nil, fmt.Errorf("serve has no address in %s, which is serve.launch_subnet", subnet)
 }
 
-func readTools(cfg config.Config) (*tool.Tools, error) {
+func readTools(cfg config.Config) (tools *tool.Tools, totalMemory memory.Amount, err error) {
 	bounds, err := tool.ParseBounds(cfg.Launcher.MaxMemory, cfg.Runs.MaxTimeLimit)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
+	}
+	if totalMemory, err = bounds.ParseTotalMemory(cfg.Launcher.TotalMemory); err != nil {
+		return nil, 0, err
 	}
 	declared := make([]tool.Declaration, len(cfg.Tools))
 	for i, one := range cfg.Tools {
 		declared[i] = tool.Declaration(one)
 	}
-	return tool.New(declared, bounds)
+	tools, err = tool.New(declared, bounds)
+	return tools, totalMemory, err
 }
 
 func answer(ctx context.Context, handlers map[net.Listener]http.Handler) error {

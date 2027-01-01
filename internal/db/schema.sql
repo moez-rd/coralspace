@@ -37,10 +37,11 @@ CREATE TABLE projects (
     built_in_secret_key_sealed bytea,
     -- The number of its newest run. Kept here, so that no number comes again once its run is deleted.
     last_run bigint NOT NULL DEFAULT 0,
+    -- What its running runs may take together.
+    memory_quota_mib integer NOT NULL CHECK (memory_quota_mib >= 0),
     CHECK ((built_in_access_key IS NULL) = (built_in_secret_key_sealed IS NULL))
 );
 CREATE UNIQUE INDEX projects_name ON projects (name);
-CREATE UNIQUE INDEX projects_display_name ON projects (lower(display_name));
 
 CREATE TABLE members (
     project_id uuid NOT NULL REFERENCES projects ON DELETE CASCADE,
@@ -222,7 +223,7 @@ CREATE TABLE runs (
     time_limit_seconds integer NOT NULL,
 
     state text NOT NULL DEFAULT 'queued' CHECK (state IN ('queued', 'running', 'succeeded', 'failed', 'cancelled')),
-    reason text CHECK (reason IN ('tool_error', 'out_of_memory', 'time_limit', 'no_result', 'interrupted', 'lost')),
+    reason text CHECK (reason IN ('tool_error', 'out_of_memory', 'time_limit', 'no_result', 'interrupted', 'lost', 'over_quota')),
     cancel_requested boolean NOT NULL DEFAULT false,
     created_at timestamptz NOT NULL,
     claimed_at timestamptz,
@@ -256,7 +257,8 @@ CREATE TABLE runs (
 );
 CREATE UNIQUE INDEX runs_number ON runs (project_id, number);
 CREATE INDEX runs_target ON runs (target_id, number);
-CREATE INDEX runs_queued ON runs (id) WHERE state = 'queued';
+CREATE INDEX runs_active ON runs (project_id, number) WHERE state IN ('queued', 'running');
+CREATE UNIQUE INDEX runs_one_running_of_target ON runs (target_id) WHERE state = 'running';
 CREATE INDEX runs_running ON runs (lease_expires_at) WHERE state = 'running';
 
 CREATE TABLE run_events (

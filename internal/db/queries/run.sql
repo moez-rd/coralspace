@@ -54,12 +54,44 @@ SET cancel_requested = true,
 WHERE id = @id AND state IN ('queued', 'running');
 
 -- name: ClaimRun :one
--- Launchers that claim at the same moment get different runs.
+-- The next of a project is the oldest run whose target has none running. If that one does not fit, those behind it
+-- wait too. Of the next ones of all projects, the oldest that fits is claimed. Claims must not run side by side: two
+-- could each see room for one.
 UPDATE runs
 SET state = 'running', launcher = @launcher::text, claimed_at = @now::timestamptz,
     lease_expires_at = @lease_expires_at::timestamptz
-WHERE id = (SELECT q.id FROM runs q WHERE q.state = 'queued' ORDER BY q.id LIMIT 1 FOR UPDATE SKIP LOCKED)
+WHERE state = 'queued' AND id = (
+    SELECT next.id
+    FROM (
+        SELECT DISTINCT ON (q.project_id) q.id, q.project_id, q.memory_mib
+        FROM runs q
+        WHERE q.state = 'queued'
+            AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.target_id = q.target_id AND r.state = 'running')
+        ORDER BY q.project_id, q.number
+    ) next
+    JOIN projects p ON p.id = next.project_id
+    WHERE next.memory_mib <= @free_memory_mib::integer
+        AND next.memory_mib + (
+            SELECT coalesce(sum(r.memory_mib), 0) FROM runs r WHERE r.project_id = p.id AND r.state = 'running'
+        ) <= p.memory_quota_mib
+    ORDER BY next.id
+    LIMIT 1
+)
 RETURNING id;
+
+-- name: ListActiveRuns :many
+SELECT number, target_id, state, memory_mib
+FROM runs
+WHERE project_id = $1 AND state IN ('queued', 'running')
+ORDER BY number;
+
+-- name: GetMemoryInUse :one
+SELECT coalesce(sum(memory_mib), 0)::bigint FROM runs WHERE project_id = $1 AND state = 'running';
+
+-- name: FailRunsOverQuota :exec
+UPDATE runs
+SET state = 'failed', reason = 'over_quota', ended_at = @now::timestamptz
+WHERE project_id = @project_id AND state = 'queued' AND memory_mib > @memory_quota_mib::integer;
 
 -- name: GetClaimedRun :one
 SELECT sqlc.embed(r), p.name AS project, t.kind, t.name AS target

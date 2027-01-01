@@ -55,6 +55,7 @@ type owner struct{ Email, Name string }
 type platformProject struct {
 	Name, DisplayName string
 	Owners            []owner
+	MemoryQuota       string
 	CreatedAt         time.Time
 }
 
@@ -69,7 +70,7 @@ func (b *browser) platformProjects() []platformProject {
 
 func (b *browser) create(name, ownerEmail string) {
 	b.t.Helper()
-	got := b.call("POST", "/api/platform/projects", input{"name": name, "ownerEmail": ownerEmail}, nil)
+	got := b.call("POST", "/api/platform/projects", input{"name": name, "ownerEmail": ownerEmail, "memoryQuota": "16 GiB"}, nil)
 	if got.status != http.StatusCreated {
 		b.t.Fatalf("create %s = %d %s", name, got.status, got.body)
 	}
@@ -104,7 +105,7 @@ func TestOwnerFindsTheProjectAPlatformAdminCreatedForThem(t *testing.T) {
 
 	var created platformProject
 	got := admin.call("POST", "/api/platform/projects",
-		input{"name": "sales", "displayName": " Sales analytics ", "ownerEmail": "ANA@example.test"}, &created)
+		input{"name": "sales", "displayName": " Sales analytics ", "ownerEmail": "ANA@example.test", "memoryQuota": "16 GiB"}, &created)
 	if got.status != http.StatusCreated {
 		t.Fatalf("answer = %d %s", got.status, got.body)
 	}
@@ -136,8 +137,8 @@ func TestPlatformAdminListsProjectsWithTheirOwnersOnly(t *testing.T) {
 
 	got := admin.platformProjects()
 	for i, want := range []platformProject{
-		{Name: "marketing", DisplayName: "marketing", Owners: []owner{{"ana@example.test", "Ana Wijaya"}}},
-		{Name: "sales", DisplayName: "sales", Owners: []owner{{"budi@example.test", "Budi Santoso"}}},
+		{Name: "marketing", DisplayName: "marketing", Owners: []owner{{"ana@example.test", "Ana Wijaya"}}, MemoryQuota: "16 GiB"},
+		{Name: "sales", DisplayName: "sales", Owners: []owner{{"budi@example.test", "Budi Santoso"}}, MemoryQuota: "16 GiB"},
 	} {
 		if len(got) != 2 {
 			t.Fatalf("list = %+v", got)
@@ -169,7 +170,7 @@ func TestProjectNameFollowsItsRules(t *testing.T) {
 		"sales\n":                     422,
 		"café":                        422,
 	} {
-		got := admin.call("POST", "/api/platform/projects", input{"name": name, "ownerEmail": "citra@example.test"}, nil)
+		got := admin.call("POST", "/api/platform/projects", input{"name": name, "ownerEmail": "citra@example.test", "memoryQuota": "16 GiB"}, nil)
 		if status == 201 && got.status != 201 {
 			t.Errorf("name %q = %d %s", name, got.status, got.body)
 		}
@@ -205,40 +206,45 @@ func TestDisplayNameFollowsItsRules(t *testing.T) {
 			// Left out or empty, it is the name when a project is created.
 			if displayName != "" {
 				created := admin.call("POST", "/api/platform/projects",
-					input{"name": "other", "displayName": displayName, "ownerEmail": "citra@example.test"}, nil)
+					input{"name": "other", "displayName": displayName, "ownerEmail": "citra@example.test", "memoryQuota": "16 GiB"}, nil)
 				mustBe(t, created, 422, "1 to 80 characters", "displayName")
 			}
 		}
 	}
 }
 
-func TestTakenNamesAreRefused(t *testing.T) {
+func TestTakenNameIsRefused(t *testing.T) {
 	_, admin := startWithAdmin(t)
-	if got := admin.call("POST", "/api/platform/projects",
-		input{"name": "sales", "displayName": "Équipe Sales", "ownerEmail": "citra@example.test"}, nil); got.status != 201 {
-		t.Fatalf("answer = %d %s", got.status, got.body)
-	}
-	admin.create("marketing", "citra@example.test")
-
+	admin.create("sales", "citra@example.test")
 	mustBe(t, admin.call("POST", "/api/platform/projects",
-		input{"name": "sales", "displayName": "Other", "ownerEmail": "citra@example.test"}, nil),
+		input{"name": "sales", "displayName": "Other", "ownerEmail": "citra@example.test", "memoryQuota": "16 GiB"}, nil),
 		409, "another project has this name", "name")
-	mustBe(t, admin.call("POST", "/api/platform/projects",
-		input{"name": "other", "displayName": "équipe SALES", "ownerEmail": "citra@example.test"}, nil),
-		409, "another project has this display name", "displayName")
-	mustBe(t, admin.call("PATCH", "/api/projects/marketing", input{"displayName": "équipe SALES"}, nil),
-		409, "another project has this display name", "displayName")
-	if got := admin.call("PATCH", "/api/projects/sales", input{"displayName": "ÉQUIPE sales"}, nil); got.status != 200 {
-		t.Errorf("a project's own display name in another case = %d %s", got.status, got.body)
+	if got := admin.platformProjects(); len(got) != 1 {
+		t.Errorf("%d projects, want 1", len(got))
 	}
-	if got := admin.platformProjects(); len(got) != 2 {
-		t.Errorf("%d projects, want 2", len(got))
+}
+
+func TestProjectsMayHaveTheSameDisplayName(t *testing.T) {
+	platform, admin := startWithAdmin(t)
+	owner := platform.signIn(t, ana)
+	admin.create("sales", "citra@example.test")
+	admin.create("marketing", "ana@example.test")
+	mustPass(t, admin.call("PATCH", "/api/projects/sales", input{"displayName": "Analytics"}, nil))
+	mustPass(t, owner.call("PATCH", "/api/projects/marketing", input{"displayName": "Analytics"}, nil))
+	mustPass(t, admin.call("POST", "/api/platform/projects",
+		input{"name": "finance", "displayName": "analytics", "ownerEmail": "citra@example.test", "memoryQuota": "16 GiB"}, nil))
+	names := []string{}
+	for _, project := range admin.platformProjects() {
+		names = append(names, project.Name)
+	}
+	if want := []string{"finance", "marketing", "sales"}; !reflect.DeepEqual(names, want) {
+		t.Errorf("projects = %q, want %q", names, want)
 	}
 }
 
 func TestFirstOwnerMustHaveSignedInOnce(t *testing.T) {
 	platform, admin := startWithAdmin(t)
-	project := input{"name": "sales", "ownerEmail": "ana@example.test"}
+	project := input{"name": "sales", "ownerEmail": "ana@example.test", "memoryQuota": "16 GiB"}
 	mustBe(t, admin.call("POST", "/api/platform/projects", project, nil), 422, "sign in once first", "ownerEmail")
 	if got := admin.platformProjects(); len(got) != 0 {
 		t.Errorf("a refused project stays: %+v", got)
@@ -310,8 +316,10 @@ func TestOnlyPlatformAdminsManageThePlatformsProjects(t *testing.T) {
 			body         any
 		}{
 			{"GET", "/api/platform/projects", nil},
-			{"POST", "/api/platform/projects", input{"name": project, "ownerEmail": "ana@example.test"}},
+			{"POST", "/api/platform/projects", input{"name": project, "ownerEmail": "ana@example.test", "memoryQuota": "16 GiB"}},
 			{"POST", "/api/platform/projects/" + project + "/owners", input{"ownerEmail": "ana@example.test"}},
+			{"PATCH", "/api/platform/projects/" + project, input{"memoryQuota": "1 GiB"}},
+			{"GET", "/api/platform/memory", nil},
 			{"DELETE", "/api/platform/projects/" + project, nil},
 		} {
 			mustBe(t, user.call(test.method, test.path, test.body, nil), 403, "only platform admins", "")
@@ -412,7 +420,7 @@ func TestOneOfManyProjectsCreatedAtOnceGetsTheName(t *testing.T) {
 	var requests sync.WaitGroup
 	for i := range statuses {
 		requests.Go(func() {
-			statuses[i] = admin.call("POST", "/api/platform/projects", input{"name": "sales", "ownerEmail": "citra@example.test"}, nil).status
+			statuses[i] = admin.call("POST", "/api/platform/projects", input{"name": "sales", "ownerEmail": "citra@example.test", "memoryQuota": "16 GiB"}, nil).status
 		})
 	}
 	requests.Wait()

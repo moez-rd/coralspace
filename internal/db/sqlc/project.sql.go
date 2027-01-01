@@ -13,15 +13,16 @@ import (
 )
 
 const createProject = `-- name: CreateProject :one
-INSERT INTO projects (name, display_name, created_by)
-VALUES ($1, $2, $3)
+INSERT INTO projects (name, display_name, created_by, memory_quota_mib)
+VALUES ($1, $2, $3, $4)
 RETURNING id, created_at
 `
 
 type CreateProjectParams struct {
-	Name        string
-	DisplayName string
-	CreatedBy   uuid.UUID
+	Name           string
+	DisplayName    string
+	CreatedBy      uuid.UUID
+	MemoryQuotaMib int32
 }
 
 type CreateProjectRow struct {
@@ -30,7 +31,12 @@ type CreateProjectRow struct {
 }
 
 func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (CreateProjectRow, error) {
-	row := q.db.QueryRow(ctx, createProject, arg.Name, arg.DisplayName, arg.CreatedBy)
+	row := q.db.QueryRow(ctx, createProject,
+		arg.Name,
+		arg.DisplayName,
+		arg.CreatedBy,
+		arg.MemoryQuotaMib,
+	)
 	var i CreateProjectRow
 	err := row.Scan(&i.ID, &i.CreatedAt)
 	return i, err
@@ -47,8 +53,24 @@ func (q *Queries) DeleteProject(ctx context.Context, name string) (*string, erro
 	return built_in_access_key, err
 }
 
+const getMemoryQuota = `-- name: GetMemoryQuota :one
+SELECT id, memory_quota_mib FROM projects WHERE name = $1
+`
+
+type GetMemoryQuotaRow struct {
+	ID             uuid.UUID
+	MemoryQuotaMib int32
+}
+
+func (q *Queries) GetMemoryQuota(ctx context.Context, name string) (GetMemoryQuotaRow, error) {
+	row := q.db.QueryRow(ctx, getMemoryQuota, name)
+	var i GetMemoryQuotaRow
+	err := row.Scan(&i.ID, &i.MemoryQuotaMib)
+	return i, err
+}
+
 const getProjectOfUser = `-- name: GetProjectOfUser :one
-SELECT p.id, p.name, p.display_name, m.role
+SELECT p.id, p.name, p.display_name, p.memory_quota_mib, m.role
 FROM projects p
 JOIN members m ON m.project_id = p.id
 WHERE p.name = $1 AND m.user_id = $2
@@ -60,10 +82,11 @@ type GetProjectOfUserParams struct {
 }
 
 type GetProjectOfUserRow struct {
-	ID          uuid.UUID
-	Name        string
-	DisplayName string
-	Role        string
+	ID             uuid.UUID
+	Name           string
+	DisplayName    string
+	MemoryQuotaMib int32
+	Role           string
 }
 
 func (q *Queries) GetProjectOfUser(ctx context.Context, arg GetProjectOfUserParams) (GetProjectOfUserRow, error) {
@@ -73,6 +96,7 @@ func (q *Queries) GetProjectOfUser(ctx context.Context, arg GetProjectOfUserPara
 		&i.ID,
 		&i.Name,
 		&i.DisplayName,
+		&i.MemoryQuotaMib,
 		&i.Role,
 	)
 	return i, err
@@ -91,14 +115,15 @@ func (q *Queries) HoldProject(ctx context.Context, name string) (uuid.UUID, erro
 }
 
 const listProjects = `-- name: ListProjects :many
-SELECT id, name, display_name, created_at FROM projects ORDER BY lower(display_name)
+SELECT id, name, display_name, memory_quota_mib, created_at FROM projects ORDER BY lower(display_name), name
 `
 
 type ListProjectsRow struct {
-	ID          uuid.UUID
-	Name        string
-	DisplayName string
-	CreatedAt   time.Time
+	ID             uuid.UUID
+	Name           string
+	DisplayName    string
+	MemoryQuotaMib int32
+	CreatedAt      time.Time
 }
 
 func (q *Queries) ListProjects(ctx context.Context) ([]ListProjectsRow, error) {
@@ -114,6 +139,7 @@ func (q *Queries) ListProjects(ctx context.Context) ([]ListProjectsRow, error) {
 			&i.ID,
 			&i.Name,
 			&i.DisplayName,
+			&i.MemoryQuotaMib,
 			&i.CreatedAt,
 		); err != nil {
 			return nil, err
@@ -127,18 +153,19 @@ func (q *Queries) ListProjects(ctx context.Context) ([]ListProjectsRow, error) {
 }
 
 const listProjectsOfUser = `-- name: ListProjectsOfUser :many
-SELECT p.id, p.name, p.display_name, m.role
+SELECT p.id, p.name, p.display_name, p.memory_quota_mib, m.role
 FROM projects p
 JOIN members m ON m.project_id = p.id
 WHERE m.user_id = $1
-ORDER BY lower(p.display_name)
+ORDER BY lower(p.display_name), p.name
 `
 
 type ListProjectsOfUserRow struct {
-	ID          uuid.UUID
-	Name        string
-	DisplayName string
-	Role        string
+	ID             uuid.UUID
+	Name           string
+	DisplayName    string
+	MemoryQuotaMib int32
+	Role           string
 }
 
 func (q *Queries) ListProjectsOfUser(ctx context.Context, userID uuid.UUID) ([]ListProjectsOfUserRow, error) {
@@ -154,6 +181,7 @@ func (q *Queries) ListProjectsOfUser(ctx context.Context, userID uuid.UUID) ([]L
 			&i.ID,
 			&i.Name,
 			&i.DisplayName,
+			&i.MemoryQuotaMib,
 			&i.Role,
 		); err != nil {
 			return nil, err
@@ -164,6 +192,16 @@ func (q *Queries) ListProjectsOfUser(ctx context.Context, userID uuid.UUID) ([]L
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockMemoryQuotas = `-- name: LockMemoryQuotas :exec
+SELECT pg_advisory_xact_lock(hashtext('memory_quotas'))
+`
+
+// Whoever gives memory waits for the one before, or both could give what is left.
+func (q *Queries) LockMemoryQuotas(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, lockMemoryQuotas)
+	return err
 }
 
 const lockProject = `-- name: LockProject :exec
@@ -188,4 +226,37 @@ type SetDisplayNameParams struct {
 func (q *Queries) SetDisplayName(ctx context.Context, arg SetDisplayNameParams) error {
 	_, err := q.db.Exec(ctx, setDisplayName, arg.ID, arg.DisplayName)
 	return err
+}
+
+const setMemoryQuota = `-- name: SetMemoryQuota :one
+UPDATE projects SET memory_quota_mib = $2 WHERE id = $1 RETURNING name, display_name, created_at
+`
+
+type SetMemoryQuotaParams struct {
+	ID             uuid.UUID
+	MemoryQuotaMib int32
+}
+
+type SetMemoryQuotaRow struct {
+	Name        string
+	DisplayName string
+	CreatedAt   time.Time
+}
+
+func (q *Queries) SetMemoryQuota(ctx context.Context, arg SetMemoryQuotaParams) (SetMemoryQuotaRow, error) {
+	row := q.db.QueryRow(ctx, setMemoryQuota, arg.ID, arg.MemoryQuotaMib)
+	var i SetMemoryQuotaRow
+	err := row.Scan(&i.Name, &i.DisplayName, &i.CreatedAt)
+	return i, err
+}
+
+const sumMemoryQuotas = `-- name: SumMemoryQuotas :one
+SELECT coalesce(sum(memory_quota_mib), 0)::bigint FROM projects
+`
+
+func (q *Queries) SumMemoryQuotas(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, sumMemoryQuotas)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
 }

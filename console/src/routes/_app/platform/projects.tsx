@@ -1,11 +1,12 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { addProjectOwner, createProject, deleteProject, type PlatformProject } from "#/api";
+import { addProjectOwner, changeMemoryQuota, createProject, deleteProject, type PlatformProject } from "#/api";
 import { DeleteDialog } from "#/components/DeleteDialog";
 import { DialogForm } from "#/components/DialogForm";
 import { Icon } from "#/components/Icon";
 import { ListPage } from "#/components/ListPage";
+import { MemoryInput } from "#/components/MemoryInput";
 import { Banner } from "#/components/ui/Banner";
 import { Button } from "#/components/ui/Button";
 import { Dialog, DialogContent } from "#/components/ui/Dialog";
@@ -13,17 +14,20 @@ import { EmptyState } from "#/components/ui/EmptyState";
 import { Field } from "#/components/ui/Field";
 import { Input } from "#/components/ui/Input";
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "#/components/ui/Menu";
-import { fieldError, formError, platformProjectsQuery } from "#/lib/api.ts";
+import { Meter } from "#/components/ui/Meter";
+import { fieldError, formError, platformMemoryQuery, platformProjectsQuery } from "#/lib/api.ts";
 import { when } from "#/lib/format.ts";
-import { useProjectChange } from "#/lib/project.ts";
+import { mib } from "#/lib/memory.ts";
+import { bothNames, useProjectChange } from "#/lib/project.ts";
 import { toast } from "#/lib/toast";
 
 export const Route = createFileRoute("/_app/platform/projects")({
-  loader: ({ context }) => context.queryClient.fetchQuery(platformProjectsQuery),
+  loader: ({ context: { queryClient } }) =>
+    Promise.all([queryClient.fetchQuery(platformProjectsQuery), queryClient.fetchQuery(platformMemoryQuery)]),
   component: PlatformProjects,
 });
 
-type Open = { dialog: "create" } | { dialog: "add-owner" | "delete"; project: PlatformProject };
+type Open = { dialog: "create" } | { dialog: "quota" | "add-owner" | "delete"; project: PlatformProject };
 
 function PlatformProjects() {
   const { data: projects } = useSuspenseQuery(platformProjectsQuery);
@@ -40,10 +44,13 @@ function PlatformProjects() {
         </Button>
       }
       banner={
-        <Banner tone="info" className="mb-0">
-          As a platform admin you create projects and name their owners. What a project holds is its owners’: you see it
-          only if they add you.
-        </Banner>
+        <>
+          <Banner tone="info" className="mb-0">
+            As a platform admin you create projects, name their owners and give them memory for runs. What a project
+            holds is its owners’: you see it only if they add you.
+          </Banner>
+          <GivenMemory />
+        </>
       }
       noun={["project", "projects"]}
       rows={projects}
@@ -75,6 +82,11 @@ function PlatformProjects() {
           ),
         },
         {
+          header: "Memory quota",
+          sortValue: (project) => mib(project.memoryQuota),
+          cell: (project) => project.memoryQuota,
+        },
+        {
           header: "Created",
           sortValue: (project) => Date.parse(project.createdAt),
           cell: (project) => <time dateTime={project.createdAt}>{when(project.createdAt)}</time>,
@@ -89,13 +101,17 @@ function PlatformProjects() {
                 variant="quiet"
                 size="sm"
                 iconOnly
-                aria-label={`Actions for ${project.displayName}`}
+                aria-label={`Actions for ${bothNames(project)}`}
               />
             }
           >
             <Icon name="more" />
           </MenuTrigger>
           <MenuContent align="end">
+            <MenuItem onClick={() => setOpen({ dialog: "quota", project })}>
+              <Icon name="rename" />
+              Change memory quota
+            </MenuItem>
             <MenuItem onClick={() => setOpen({ dialog: "add-owner", project })}>
               <Icon name="person" />
               Add owner
@@ -114,9 +130,68 @@ function PlatformProjects() {
       empty={<EmptyState title="No projects">Create the first one and name its owner.</EmptyState>}
     >
       {open?.dialog === "create" && <CreateProject onClose={close} />}
+      {open?.dialog === "quota" && <ChangeQuota project={open.project} onClose={close} />}
       {open?.dialog === "add-owner" && <AddOwner project={open.project} onClose={close} />}
       {open?.dialog === "delete" && <DeleteProject project={open.project} onClose={close} />}
     </ListPage>
+  );
+}
+
+function GivenMemory() {
+  const { data: memory } = useSuspenseQuery(platformMemoryQuery);
+  return (
+    <>
+      {memory.over && (
+        <Banner tone="warn" className="mb-0" title="More memory is given than there is">
+          The projects have {memory.over} more than the {memory.total} that the operator sets aside for runs, so runs
+          may wait although they fit in their quota. Lower some quotas: until they fit, none can grow.
+        </Banner>
+      )}
+      <Meter
+        label="Memory given to projects"
+        value={mib(memory.given)}
+        max={mib(memory.total)}
+        className="w-96 max-w-full"
+      >
+        {memory.given} of {memory.total} · {memory.left} left
+      </Meter>
+    </>
+  );
+}
+
+function ChangeQuota({ project, onClose }: { project: PlatformProject; onClose: () => void }) {
+  const { data: memory } = useSuspenseQuery(platformMemoryQuery);
+  const [memoryQuota, setMemoryQuota] = useState(project.memoryQuota);
+  const change = useProjectChange(
+    () => changeMemoryQuota({ path: { project: project.name }, body: { memoryQuota } }),
+    ({ data }) => {
+      toast.add({ title: `${bothNames(data)} now has ${data.memoryQuota}.` });
+      onClose();
+    },
+  );
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        title={`Memory quota of ${bothNames(project)}`}
+        description="What its running runs may take together. A lower quota stops none of them, but queued runs that take more than it fail."
+      >
+        <DialogForm
+          submit="Save"
+          pending="Saving…"
+          isPending={change.isPending}
+          error={formError(change.error, ["memoryQuota"])}
+          onSubmit={change.mutate}
+        >
+          <Field
+            label="Memory quota"
+            hint={`Now ${project.memoryQuota}; ${memory.left} is left to give. With 0 it runs nothing.`}
+            error={fieldError(change.error, "memoryQuota")}
+          >
+            <MemoryInput required value={memoryQuota} onValueChange={setMemoryQuota} />
+          </Field>
+        </DialogForm>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -124,10 +199,12 @@ function CreateProject({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [ownerEmail, setOwnerEmail] = useState("");
+  const [memoryQuota, setMemoryQuota] = useState("");
+  const { data: memory } = useSuspenseQuery(platformMemoryQuery);
   const create = useProjectChange(
-    () => createProject({ body: { name, displayName, ownerEmail } }),
+    () => createProject({ body: { name, displayName, ownerEmail, memoryQuota } }),
     ({ data }) => {
-      toast.add({ title: `Created ${data.displayName}.` });
+      toast.add({ title: `Created ${bothNames(data)}.` });
       onClose();
     },
   );
@@ -138,7 +215,7 @@ function CreateProject({ onClose }: { onClose: () => void }) {
           submit="Create project"
           pending="Creating…"
           isPending={create.isPending}
-          error={formError(create.error, ["name", "displayName", "ownerEmail"])}
+          error={formError(create.error, ["name", "displayName", "ownerEmail", "memoryQuota"])}
           onSubmit={create.mutate}
         >
           <Field
@@ -174,6 +251,13 @@ function CreateProject({ onClose }: { onClose: () => void }) {
               onChange={(event) => setOwnerEmail(event.target.value)}
             />
           </Field>
+          <Field
+            label="Memory quota"
+            hint={`What its running runs may take together; ${memory.left} is left to give. With 0 it runs nothing.`}
+            error={fieldError(create.error, "memoryQuota")}
+          >
+            <MemoryInput required value={memoryQuota} onValueChange={setMemoryQuota} />
+          </Field>
         </DialogForm>
       </DialogContent>
     </Dialog>
@@ -185,14 +269,14 @@ function AddOwner({ project, onClose }: { project: PlatformProject; onClose: () 
   const add = useProjectChange(
     () => addProjectOwner({ path: { project: project.name }, body: { ownerEmail } }),
     ({ data }) => {
-      toast.add({ title: `${data.name} is now an owner of ${project.displayName}.` });
+      toast.add({ title: `${data.name} is now an owner of ${bothNames(project)}.` });
       onClose();
     },
   );
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
-        title={`Add an owner to ${project.displayName}`}
+        title={`Add an owner to ${bothNames(project)}`}
         description="For a project whose owners have left. A member becomes an owner."
       >
         <DialogForm
@@ -221,7 +305,7 @@ function DeleteProject({ project, onClose }: { project: PlatformProject; onClose
   const remove = useProjectChange(
     () => deleteProject({ path: { project: project.name } }),
     () => {
-      toast.add({ title: `Deleted ${project.displayName}.` });
+      toast.add({ title: `Deleted ${bothNames(project)}.` });
       onClose();
     },
   );
@@ -229,7 +313,7 @@ function DeleteProject({ project, onClose }: { project: PlatformProject; onClose
     <DeleteDialog
       submit="Delete project"
       name={project.name}
-      title={`Delete ${project.displayName}?`}
+      title={`Delete ${bothNames(project)}?`}
       isPending={remove.isPending}
       error={remove.error}
       onDelete={remove.mutate}

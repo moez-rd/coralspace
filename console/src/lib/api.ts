@@ -4,6 +4,8 @@ import {
   getConnection,
   getIngestion,
   getMe,
+  getPlatformMemory,
+  getProjectMemory,
   getRun,
   getTable,
   getTransformation,
@@ -173,6 +175,14 @@ export const runsQuery = (project: string, of?: Use) =>
     refetchInterval: ({ state }) => whileActive(state.data?.pages.flat()),
   });
 
+/** Read again with the project's runs, which change it. */
+export const projectMemoryQuery = (project: string) =>
+  queryOptions({
+    queryKey: ["projects", project, "runs", "memory"],
+    queryFn: async () => (await getProjectMemory({ path: { project } })).data,
+    refetchInterval: 5_000,
+  });
+
 export const recentRunsQuery = (project: string) =>
   queryOptions({
     queryKey: ["projects", project, "runs", "recent"],
@@ -210,6 +220,11 @@ export const tableQuery = (project: string, catalog: string, namespace: string, 
     queryKey: ["projects", project, "catalogs", catalog, "namespaces", namespace, "tables", table],
     queryFn: () => orNull(getTable({ path: { project, catalog, namespace, table } })),
   });
+
+export const platformMemoryQuery = queryOptions({
+  queryKey: ["platform", "memory"],
+  queryFn: async () => (await getPlatformMemory()).data,
+});
 
 export const platformProjectsQuery = queryOptions({
   queryKey: ["platform", "projects"],

@@ -42,6 +42,8 @@ runs:
 launcher:
   # The most memory that one can have.
   max_memory: 8 GiB
+  # The memory of all runs together, max_memory at least. Platform admins share it out among the projects.
+  total_memory: 8 GiB
 
 # The tools that users pick from for ingestions and transformations: docs/tools.md. To turn one off, add
 # `enabled: false` to it.

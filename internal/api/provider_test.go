@@ -34,6 +34,7 @@ import (
 	"github.com/moez-rd/coralspace/internal/db"
 	"github.com/moez-rd/coralspace/internal/db/dbtest"
 	"github.com/moez-rd/coralspace/internal/egress"
+	"github.com/moez-rd/coralspace/internal/memory"
 	"github.com/moez-rd/coralspace/internal/project"
 	"github.com/moez-rd/coralspace/internal/run"
 	"github.com/moez-rd/coralspace/internal/storage"
@@ -171,6 +172,8 @@ type settings struct {
 	// Empty for one without a server.
 	outside *outside
 	tools   []tool.Declaration
+	// 0 for more than any test gives.
+	totalMemory memory.Amount
 	// Nil for the time as it is.
 	clock *clock
 	// Empty for a free port.
@@ -259,11 +262,14 @@ func start(t *testing.T, s settings) platform {
 		ClientID:     clientID,
 		ClientSecret: clientSecret,
 	}, s.sessionLifetime)
+	if s.totalMemory == 0 {
+		s.totalMemory = 1024 * 1024
+	}
 	if s.clock == nil {
 		s.clock = &clock{}
 	}
 	tokens := access.NewTokens(database, sealer, s.publicURL, s.clock.now)
-	projects := project.New(database, storages, s.platformAdmins)
+	projects := project.New(database, storages, s.platformAdmins, s.totalMemory)
 	catalogs := catalog.New(database, projects, storages)
 	connections := connection.New(database, projects, sealer, guard)
 	tools, err := tool.New(s.tools, tool.Bounds{Memory: 8 * 1024, TimeLimit: tool.TimeLimit(12 * time.Hour)})

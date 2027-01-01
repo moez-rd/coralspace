@@ -57,7 +57,8 @@ type Runs struct {
 }
 
 type Launcher struct {
-	MaxMemory string `yaml:"max_memory"`
+	MaxMemory   string `yaml:"max_memory"`
+	TotalMemory string `yaml:"total_memory"`
 }
 
 type Tool struct {
@@ -95,7 +96,7 @@ func Load(path string) (Config, error) {
 		Serve:    Serve{SessionLifetime: 12 * time.Hour},
 		Storage:  Storage{BuiltIn: BuiltInStorage{Region: "us-east-1"}},
 		Runs:     Runs{MaxTimeLimit: "12h"},
-		Launcher: Launcher{MaxMemory: "8 GiB"},
+		Launcher: Launcher{MaxMemory: "8 GiB", TotalMemory: "8 GiB"},
 	}
 	file, err := os.ReadFile(path)
 	if err != nil {

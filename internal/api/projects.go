@@ -9,6 +9,7 @@ import (
 
 	"github.com/moez-rd/coralspace/internal/access"
 	"github.com/moez-rd/coralspace/internal/project"
+	"github.com/moez-rd/coralspace/internal/run"
 )
 
 type Project struct {
@@ -21,6 +22,7 @@ type PlatformProject struct {
 	Name        string    `json:"name"`
 	DisplayName string    `json:"displayName"`
 	Owners      []Owner   `json:"owners"`
+	MemoryQuota string    `json:"memoryQuota" doc:"What the project's running runs may take together."`
 	CreatedAt   time.Time `json:"createdAt"`
 }
 
@@ -31,8 +33,20 @@ type Owner struct {
 
 type NewProject struct {
 	Name        string `json:"name" doc:"1 to 40 lowercase letters, digits and _, starting with a letter. Unique on the platform, and fixed."`
-	DisplayName string `json:"displayName,omitempty" doc:"1 to 80 characters. Unique on the platform, whatever the case. The name, if left out."`
+	DisplayName string `json:"displayName,omitempty" doc:"1 to 80 characters. Other projects may have the same. The name, if left out."`
 	OwnerEmail  string `json:"ownerEmail" doc:"The first owner, a user who has signed in once."`
+	MemoryQuota string `json:"memoryQuota" doc:"What the project's running runs may take together, such as 8 GiB. 0 for none: its runs are refused."`
+}
+
+type QuotaChange struct {
+	MemoryQuota string `json:"memoryQuota" doc:"Such as 8 GiB, or 0."`
+}
+
+type PlatformMemory struct {
+	Total string `json:"total" doc:"For the runs of all projects together. The operator sets it."`
+	Given string `json:"given" doc:"All quotas together."`
+	Left  string `json:"left" doc:"What can still be given."`
+	Over  string `json:"over,omitempty" doc:"How much more is given than there is, since the operator lowered the total. Until it fits again, no quota can grow."`
 }
 
 type NewOwner struct {
@@ -40,7 +54,7 @@ type NewOwner struct {
 }
 
 type ProjectChange struct {
-	DisplayName string `json:"displayName" doc:"1 to 80 characters. Unique on the platform, whatever the case."`
+	DisplayName string `json:"displayName" doc:"1 to 80 characters. Other projects may have the same."`
 }
 
 type body[T any] struct {
@@ -56,7 +70,7 @@ type toProject[T any] struct {
 	Body    T
 }
 
-func platformRoutes(api huma.API, projects *project.Projects) {
+func platformRoutes(api huma.API, projects *project.Projects, runs *run.Runs) {
 	tags := []string{"Platform"}
 
 	register(api, huma.Operation{
@@ -94,6 +108,42 @@ func platformRoutes(api huma.API, projects *project.Projects) {
 			return nil, err
 		}
 		return &body[PlatformProject]{platformProject(created)}, nil
+	})
+
+	register(api, huma.Operation{
+		OperationID: "change-memory-quota",
+		Method:      http.MethodPatch,
+		Path:        "/platform/projects/{project}",
+		Summary:     "Change a project's memory quota",
+		Description: "For platform admins. It counts for the runs that start from now on, and stops none. A queued run that takes more than the new quota fails.",
+		Tags:        tags,
+		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound},
+	}, func(ctx context.Context, input *toProject[QuotaChange]) (*body[PlatformProject], error) {
+		changed, err := runs.SetQuota(ctx, userOf(ctx), input.Project, input.Body.MemoryQuota)
+		if err != nil {
+			return nil, err
+		}
+		return &body[PlatformProject]{platformProject(changed)}, nil
+	})
+
+	register(api, huma.Operation{
+		OperationID: "get-platform-memory",
+		Method:      http.MethodGet,
+		Path:        "/platform/memory",
+		Summary:     "Read how much memory is left to give",
+		Description: "For platform admins. Tells what the projects' quotas take, not what their runs do.",
+		Tags:        tags,
+		Errors:      []int{http.StatusUnauthorized, http.StatusForbidden},
+	}, func(ctx context.Context, _ *struct{}) (*body[PlatformMemory], error) {
+		all, err := projects.Memory(ctx, userOf(ctx))
+		if err != nil {
+			return nil, err
+		}
+		answer := PlatformMemory{Total: all.Total.String(), Given: all.Given.String(), Left: max(all.Left(), 0).String()}
+		if all.Left() < 0 {
+			answer.Over = (-all.Left()).String()
+		}
+		return &body[PlatformMemory]{answer}, nil
 	})
 
 	register(api, huma.Operation{
@@ -171,5 +221,5 @@ func platformProject(p project.Listed) PlatformProject {
 	for i, owner := range p.Owners {
 		owners[i] = Owner{owner.Email, owner.Name}
 	}
-	return PlatformProject{p.Name, p.DisplayName, owners, p.CreatedAt}
+	return PlatformProject{p.Name, p.DisplayName, owners, p.MemoryQuota.String(), p.CreatedAt}
 }

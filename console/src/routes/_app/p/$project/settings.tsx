@@ -4,16 +4,18 @@ import { type FormEvent, useState } from "react";
 import { changeProject } from "#/api";
 import { ErrorMessage } from "#/components/ErrorMessage";
 import { PageHeader } from "#/components/PageHeader";
+import { ProjectMemory } from "#/components/ProjectMemory";
 import { Banner } from "#/components/ui/Banner";
 import { Button } from "#/components/ui/Button";
 import { Card } from "#/components/ui/Card";
 import { Field } from "#/components/ui/Field";
 import { Input } from "#/components/ui/Input";
-import { fieldError, formError, meQuery } from "#/lib/api.ts";
+import { fieldError, formError, meQuery, projectMemoryQuery } from "#/lib/api.ts";
 import { useProject } from "#/lib/project.ts";
 import { toast } from "#/lib/toast";
 
 export const Route = createFileRoute("/_app/p/$project/settings")({
+  loader: ({ context, params }) => context.queryClient.fetchQuery(projectMemoryQuery(params.project)),
   component: Settings,
 });
 
@@ -31,8 +33,11 @@ function Settings() {
       {project.role === "owner" ? (
         <DisplayNameForm />
       ) : (
-        <Banner tone="info">Only owners change the settings of a project.</Banner>
+        <Banner tone="info" className="mb-0">
+          Only owners change the settings of a project.
+        </Banner>
       )}
+      <ProjectMemory />
     </div>
   );
 }
@@ -60,11 +65,7 @@ function DisplayNameForm() {
         What the console shows. The project’s name, <strong className="text-text">{project.name}</strong>, stays:
         clients use it.
       </p>
-      <Field
-        label="Display name"
-        hint="1 to 80 characters, unique on the platform."
-        error={fieldError(change.error, "displayName")}
-      >
+      <Field label="Display name" hint="1 to 80 characters." error={fieldError(change.error, "displayName")}>
         <Input required value={displayName} onChange={(event) => setDisplayName(event.target.value)} />
       </Field>
       <ErrorMessage error={formError(change.error, ["displayName"])} />

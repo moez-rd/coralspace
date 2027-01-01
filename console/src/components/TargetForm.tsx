@@ -15,6 +15,7 @@ import { AddConnection } from "#/components/ConnectionForm";
 import { CreateServiceAccount } from "#/components/CreateServiceAccount";
 import { ErrorMessage } from "#/components/ErrorMessage";
 import { FormPage, FormSection } from "#/components/FormPage";
+import { MemoryInput } from "#/components/MemoryInput";
 import { ParameterFields } from "#/components/ParameterFields";
 import { PickerField } from "#/components/PickerField";
 import { NoWrite, OwnersOnly, TargetNotFound } from "#/components/TargetNotices";
@@ -33,12 +34,14 @@ import {
   formError,
   grantsQuery,
   namespacesQuery,
+  projectMemoryQuery,
   refsQuery,
   serviceAccountsQuery,
   targetQuery,
   toolsQuery,
 } from "#/lib/api.ts";
 import { addressOf, CONNECTION_KINDS } from "#/lib/connections.ts";
+import { mib } from "#/lib/memory.ts";
 import { parameterFields, startValues, valuesToSend } from "#/lib/parameters.ts";
 import { useProject, useProjectChange } from "#/lib/project.ts";
 import { buttonStyles } from "#/lib/styles";
@@ -108,6 +111,7 @@ function TargetForm({
   const { data: catalogs } = useSuspenseQuery(catalogsQuery(project.name));
   const { data: accounts } = useSuspenseQuery(serviceAccountsQuery(project.name));
   const { data: grants } = useSuspenseQuery(grantsQuery(project.name));
+  const { data: ofProject } = useSuspenseQuery(projectMemoryQuery(project.name));
 
   const [typed, setTyped] = useState({
     name: saved?.name ?? "",
@@ -384,15 +388,14 @@ function TargetForm({
               <Field
                 label="Memory"
                 optional
-                hint={`Default ${tool.memory}; at most ${tool.maxMemory}.`}
+                hint={`Default ${tool.memory}; at most ${
+                  mib(ofProject.quota) < mib(tool.maxMemory)
+                    ? `${ofProject.quota}, the project’s memory quota`
+                    : tool.maxMemory
+                }.`}
                 error={error("memory")}
               >
-                <Input
-                  autoComplete="off"
-                  placeholder={tool.memory}
-                  value={typed.memory}
-                  onChange={(event) => set({ memory: event.target.value })}
-                />
+                <MemoryInput fallback={tool.memory} value={typed.memory} onValueChange={(memory) => set({ memory })} />
               </Field>
               <Field
                 label="Time limit"

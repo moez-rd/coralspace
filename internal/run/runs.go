@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"sync"
 	"time"
 	"uuid"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/moez-rd/coralspace/internal/connection"
 	"github.com/moez-rd/coralspace/internal/db"
 	"github.com/moez-rd/coralspace/internal/db/sqlc"
+	"github.com/moez-rd/coralspace/internal/memory"
 	"github.com/moez-rd/coralspace/internal/project"
 	"github.com/moez-rd/coralspace/internal/tool"
 )
@@ -45,6 +47,8 @@ const (
 	Interrupted Reason = "interrupted"
 	// Its launcher fell silent.
 	Lost Reason = "lost"
+	// The project's memory quota was lowered below what it takes while it was queued.
+	OverQuota Reason = "over_quota"
 )
 
 type Runs struct {
@@ -57,6 +61,8 @@ type Runs struct {
 	catalog string
 	now     func() time.Time
 	changed *bell
+	// Held by a claim: two at once could each see room for one.
+	claiming sync.Mutex
 	// Closed when serve stops.
 	stopping chan struct{}
 }
@@ -74,6 +80,8 @@ type Summary struct {
 	CreatedAt       time.Time
 	StartedAt       *time.Time
 	EndedAt         *time.Time
+	// Nil for one that is not queued, or that can start now.
+	WaitsFor *Wait
 }
 
 type Run struct {
@@ -134,6 +142,9 @@ func (r *Runs) start(ctx context.Context, member access.User, projectName string
 		}
 		// The operator may have changed the tool since the target was saved.
 		checked, err := r.targets.check(tool.Kind(row.Target.Kind), settings)
+		if err == nil {
+			err = checked.mustFit(in)
+		}
 		if refused, ok := errors.AsType[*RefusedError](err); ok {
 			return &RefusedError{Reason: fmt.Sprintf("%s cannot run with its %s: %s", settings.Name, refused.Field, refused.Reason)}
 		}
@@ -162,10 +173,7 @@ func (r *Runs) start(ctx context.Context, member access.User, projectName string
 
 func newRun(by access.User, row sqlc.GetTargetRow, checked checked, now time.Time) (sqlc.CreateRunParams, error) {
 	target := row.Target
-	memory, timeLimit := checked.tool.Memory, checked.tool.TimeLimit
-	if own := checked.limits.Memory; own != nil {
-		memory = *own
-	}
+	timeLimit := checked.tool.TimeLimit
 	if own := checked.limits.TimeLimit; own != nil {
 		timeLimit = *own
 	}
@@ -179,7 +187,7 @@ func newRun(by access.User, row sqlc.GetTargetRow, checked checked, now time.Tim
 		ConnectionID: &target.ConnectionID, ConnectionName: row.Connection, GitRef: target.GitRef, GitPath: target.GitPath,
 		CatalogName: target.CatalogName, NamespaceName: target.NamespaceName, Parameters: parameters,
 		RunAsID: &target.RunAsID, RunAsName: row.RunAs,
-		MemoryMib: int32(memory), TimeLimitSeconds: int32(time.Duration(timeLimit).Seconds()),
+		MemoryMib: int32(checked.memory()), TimeLimitSeconds: int32(time.Duration(timeLimit).Seconds()),
 	}, nil
 }
 
@@ -195,7 +203,7 @@ func (r *Runs) List(ctx context.Context, member access.User, projectName string,
 	if err != nil {
 		return nil, err
 	}
-	return list(ctx, r.database.Queries, in.ID, nil, page)
+	return list(ctx, r.database.Queries, in, nil, page)
 }
 
 func (r *Runs) ListOf(ctx context.Context, member access.User, projectName string, kind tool.Kind, name string, page Page) ([]Summary, error) {
@@ -207,12 +215,12 @@ func (r *Runs) ListOf(ctx context.Context, member access.User, projectName strin
 	if err != nil {
 		return nil, err
 	}
-	return list(ctx, r.database.Queries, in.ID, &target.Target.ID, page)
+	return list(ctx, r.database.Queries, in, &target.Target.ID, page)
 }
 
 // Of every target, if that is nil.
-func list(ctx context.Context, queries *sqlc.Queries, in uuid.UUID, target *uuid.UUID, page Page) ([]Summary, error) {
-	wanted := sqlc.ListRunsParams{ProjectID: in, TargetID: target, Most: int32(page.Size)}
+func list(ctx context.Context, queries *sqlc.Queries, in project.Project, target *uuid.UUID, page Page) ([]Summary, error) {
+	wanted := sqlc.ListRunsParams{ProjectID: in.ID, TargetID: target, Most: int32(page.Size)}
 	if page.After != 0 {
 		wanted.Before = &page.After
 	}
@@ -228,7 +236,7 @@ func list(ctx context.Context, queries *sqlc.Queries, in uuid.UUID, target *uuid
 			EndedAt: row.EndedAt,
 		}
 	}
-	return runs, nil
+	return runs, findWaits(ctx, queries, in, runs)
 }
 
 func (r *Runs) Get(ctx context.Context, member access.User, projectName string, number int64) (Run, error) {
@@ -275,7 +283,7 @@ func read(ctx context.Context, queries *sqlc.Queries, in project.Project, number
 		id: saved.ID,
 		Settings: Settings{
 			Name: row.Target, Tool: saved.Tool, Connection: row.Connection, Catalog: saved.CatalogName,
-			Namespace: saved.NamespaceName, RunAs: row.RunAs, Memory: tool.Memory(saved.MemoryMib).String(),
+			Namespace: saved.NamespaceName, RunAs: row.RunAs, Memory: memory.Amount(saved.MemoryMib).String(),
 			TimeLimit: tool.TimeLimit(time.Duration(saved.TimeLimitSeconds) * time.Second).String(),
 		},
 		ToolVersion: saved.ToolVersion, ImageID: saved.ImageID, ExitCode: saved.ExitCode, Error: saved.Error,
@@ -287,6 +295,11 @@ func read(ctx context.Context, queries *sqlc.Queries, in project.Project, number
 	if err := json.Unmarshal(saved.Parameters, &run.Settings.Parameters); err != nil {
 		return Run{}, fmt.Errorf("read the parameters of run %d of project %s: %w", number, in.Name, err)
 	}
+	alone := []Summary{run.Summary}
+	if err := findWaits(ctx, queries, in, alone); err != nil {
+		return Run{}, err
+	}
+	run.Summary = alone[0]
 	return run, nil
 }
 

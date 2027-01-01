@@ -2,36 +2,30 @@ package tool
 
 import (
 	"fmt"
-	"regexp"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/moez-rd/coralspace/internal/access"
+	"github.com/moez-rd/coralspace/internal/memory"
 )
-
-// In MiB.
-type Memory int32
 
 type TimeLimit time.Duration
 
 // Nil is the tool's default.
 type Limits struct {
-	Memory    *Memory
+	Memory    *memory.Amount
 	TimeLimit *TimeLimit
 }
 
 type Bounds struct {
-	Memory    Memory
+	Memory    memory.Amount
 	TimeLimit TimeLimit
 }
 
 const longestTimeLimit = TimeLimit(access.LongestRun)
 
-var validMemory = regexp.MustCompile(`^([1-9][0-9]{0,5}) ?(MiB|GiB)$`)
-
-func ParseBounds(memory, timeLimit string) (Bounds, error) {
-	most, err := ParseMemory(memory)
+func ParseBounds(maxMemory, timeLimit string) (Bounds, error) {
+	most, err := memory.Parse(maxMemory)
 	if err != nil {
 		return Bounds{}, fmt.Errorf("launcher.max_memory: %w", err)
 	}
@@ -45,26 +39,16 @@ func ParseBounds(memory, timeLimit string) (Bounds, error) {
 	return Bounds{most, longest}, nil
 }
 
-func ParseMemory(text string) (Memory, error) {
-	parts := validMemory.FindStringSubmatch(text)
-	if parts == nil {
-		return 0, fmt.Errorf("%q is no amount of memory such as 512 MiB or 2 GiB", text)
-	}
-	amount, err := strconv.ParseInt(parts[1], 10, 32)
+// Reads the memory of all runs together. With less than one run may have, such a run would never start.
+func (b Bounds) ParseTotalMemory(text string) (memory.Amount, error) {
+	total, err := memory.Parse(text)
 	if err != nil {
-		return 0, err
+		return 0, fmt.Errorf("launcher.total_memory: %w", err)
 	}
-	if parts[2] == "GiB" {
-		amount *= 1024
+	if total < b.Memory {
+		return 0, fmt.Errorf("launcher.total_memory: %s is less than launcher.max_memory, which is %s", total, b.Memory)
 	}
-	return Memory(amount), nil
-}
-
-func (m Memory) String() string {
-	if m%1024 == 0 {
-		return fmt.Sprintf("%d GiB", m/1024)
-	}
-	return fmt.Sprintf("%d MiB", m)
+	return total, nil
 }
 
 func ParseTimeLimit(text string) (TimeLimit, error) {
@@ -86,9 +70,9 @@ func (l TimeLimit) String() string {
 	return text
 }
 
-func (b Bounds) checkMemory(memory Memory) error {
-	if memory > b.Memory {
-		return fmt.Errorf("%s is more than a run may have here, which is %s", memory, b.Memory)
+func (b Bounds) checkMemory(wanted memory.Amount) error {
+	if wanted > b.Memory {
+		return fmt.Errorf("%s is more than a run may have here, which is %s", wanted, b.Memory)
 	}
 	return nil
 }

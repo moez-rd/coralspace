@@ -10,6 +10,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/moez-rd/coralspace/internal/connection"
+	"github.com/moez-rd/coralspace/internal/memory"
 )
 
 type Kind string
@@ -42,7 +43,7 @@ type Tool struct {
 	Kind            Kind
 	ConnectionKinds []connection.Kind
 	Parameters      []Parameter
-	Memory          Memory
+	Memory          memory.Amount
 	TimeLimit       TimeLimit
 }
 
@@ -113,7 +114,7 @@ func parse(declared Declaration, bounds Bounds) (Tool, error) {
 	if tool.Parameters, err = parseParameters(&declared.Parameters); err != nil {
 		return Tool{}, fmt.Errorf("parameters: %w", err)
 	}
-	if tool.Memory, err = ParseMemory(declared.Memory); err == nil {
+	if tool.Memory, err = memory.Parse(declared.Memory); err == nil {
 		err = bounds.checkMemory(tool.Memory)
 	}
 	if err != nil {
@@ -141,10 +142,10 @@ func (t *Tools) Get(kind Kind, name string) (Tool, bool) {
 }
 
 // Reads what a target sets for itself. An empty text leaves it to the tool.
-func (t *Tools) Limits(memory, timeLimit string) (Limits, error) {
+func (t *Tools) Limits(ownMemory, timeLimit string) (Limits, error) {
 	var limits Limits
-	if memory = strings.TrimSpace(memory); memory != "" {
-		wanted, err := ParseMemory(memory)
+	if ownMemory = strings.TrimSpace(ownMemory); ownMemory != "" {
+		wanted, err := memory.Parse(ownMemory)
 		if err == nil {
 			err = t.bounds.checkMemory(wanted)
 		}

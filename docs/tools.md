@@ -20,7 +20,11 @@ The tools for [ingestions and transformations](ingestions-and-transformations.md
 | `memory`, `time_limit` | What a run gets unless its ingestion or transformation sets another |
 | `enabled` | `false` turns the tool off. Left out, it is on |
 
-Nothing may go over `launcher.max_memory`, 8 GiB unless set, or `runs.max_time_limit`, 12 hours unless set and at most.
+| Limit | Of | Unless set |
+|---|---|---|
+| `launcher.max_memory` | One run | 8 GiB |
+| `launcher.total_memory` | All runs together, `launcher.max_memory` at least. Shared out as [memory quotas](projects.md#memory-quotas) | 8 GiB |
+| `runs.max_time_limit` | One run | 12 hours, which is also the most |
 
 `serve` checks every declaration when it starts, also of tools that are off. With a wrong one it does not start, and
 says what is wrong.

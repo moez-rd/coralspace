@@ -11,6 +11,7 @@ import (
 	"github.com/moez-rd/coralspace/internal/access"
 	"github.com/moez-rd/coralspace/internal/db"
 	"github.com/moez-rd/coralspace/internal/db/sqlc"
+	"github.com/moez-rd/coralspace/internal/memory"
 )
 
 var (
@@ -23,6 +24,7 @@ type Listed struct {
 	Name        string
 	DisplayName string
 	Owners      []access.User
+	MemoryQuota memory.Amount
 	CreatedAt   time.Time
 }
 
@@ -31,6 +33,8 @@ type NewProject struct {
 	// The name, if empty.
 	DisplayName string
 	OwnerEmail  string
+	// Such as 8 GiB, or 0.
+	MemoryQuota string
 }
 
 func (p *Projects) IsPlatformAdmin(user access.User) bool {
@@ -51,7 +55,7 @@ func (p *Projects) ListAll(ctx context.Context, admin access.User) ([]Listed, er
 	}
 	projects := make([]Listed, len(rows))
 	for i, row := range rows {
-		projects[i] = Listed{row.Name, row.DisplayName, owners[row.ID], row.CreatedAt}
+		projects[i] = Listed{row.Name, row.DisplayName, owners[row.ID], memory.Amount(row.MemoryQuotaMib), row.CreatedAt}
 	}
 	return projects, nil
 }
@@ -71,24 +75,33 @@ func (p *Projects) Create(ctx context.Context, admin access.User, wanted NewProj
 		return Listed{}, err
 	}
 
+	quota, err := parseQuota(wanted.MemoryQuota)
+	if err != nil {
+		return Listed{}, err
+	}
+
 	var created Listed
 	err = p.database.Tx(ctx, func(queries *sqlc.Queries) error {
+		if err := queries.LockMemoryQuotas(ctx); err != nil {
+			return fmt.Errorf("lock the memory quotas: %w", err)
+		}
+		if err := p.mustBeLeft(ctx, queries, 0, quota); err != nil {
+			return err
+		}
 		owner, err := access.UserByEmail(ctx, queries, wanted.OwnerEmail)
 		if err != nil {
 			return err
 		}
 		row, err := queries.CreateProject(ctx, sqlc.CreateProjectParams{
-			Name: wanted.Name, DisplayName: displayName, CreatedBy: admin.ID,
+			Name: wanted.Name, DisplayName: displayName, CreatedBy: admin.ID, MemoryQuotaMib: int32(quota),
 		})
-		switch {
-		case db.IsTaken(err, "projects_name"):
+		if db.IsTaken(err, "projects_name") {
 			return ErrNameTaken
-		case db.IsTaken(err, "projects_display_name"):
-			return ErrDisplayNameTaken
-		case err != nil:
+		}
+		if err != nil {
 			return fmt.Errorf("create project %q: %w", wanted.Name, err)
 		}
-		created = Listed{wanted.Name, displayName, []access.User{owner}, row.CreatedAt}
+		created = Listed{wanted.Name, displayName, []access.User{owner}, quota, row.CreatedAt}
 		return access.MakeOwner(ctx, queries, row.ID, owner)
 	})
 	if err != nil {

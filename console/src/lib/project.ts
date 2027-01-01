@@ -1,6 +1,14 @@
 import { type QueryClient, useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { type LinkProps, useParams } from "@tanstack/react-router";
-import { catalogsQuery, connectionsQuery, grantsQuery, meQuery, serviceAccountsQuery, toolsQuery } from "#/lib/api.ts";
+import {
+  catalogsQuery,
+  connectionsQuery,
+  grantsQuery,
+  meQuery,
+  projectMemoryQuery,
+  serviceAccountsQuery,
+  toolsQuery,
+} from "#/lib/api.ts";
 
 /** The address of a project's page. */
 export type ProjectPage = Extract<LinkProps["to"], `/p/$project${string}`>;
@@ -13,6 +21,11 @@ export function useMe() {
 export function useCurrentProject() {
   const { project } = useParams({ strict: false });
   return useMe().projects.find(({ name }) => name === project);
+}
+
+/** "Sales analytics (sales)": several projects may have the same display name. */
+export function bothNames({ name, displayName }: { name: string; displayName: string }) {
+  return name === displayName ? name : `${displayName} (${name})`;
 }
 
 /** For the pages of a project, which show only to its members. */
@@ -34,6 +47,7 @@ export async function loadServiceAccounts(queryClient: QueryClient, project: str
 export function loadTargetForm(queryClient: QueryClient, project: string) {
   return Promise.all([
     queryClient.fetchQuery(toolsQuery(project)),
+    queryClient.fetchQuery(projectMemoryQuery(project)),
     queryClient.fetchQuery(connectionsQuery(project)),
     queryClient.fetchQuery(catalogsQuery(project)),
     queryClient.fetchQuery(grantsQuery(project)),

@@ -16,6 +16,7 @@ import (
 	"github.com/moez-rd/coralspace/internal/connection"
 	"github.com/moez-rd/coralspace/internal/db"
 	"github.com/moez-rd/coralspace/internal/db/sqlc"
+	"github.com/moez-rd/coralspace/internal/memory"
 	"github.com/moez-rd/coralspace/internal/project"
 	"github.com/moez-rd/coralspace/internal/tool"
 )
@@ -87,7 +88,7 @@ func (t *Targets) List(ctx context.Context, member access.User, projectName stri
 	}
 	targets := make([]Target, len(rows))
 	for i, row := range rows {
-		if targets[i], err = view(ctx, t.database.Queries, sqlc.GetTargetRow(row)); err != nil {
+		if targets[i], err = view(ctx, t.database.Queries, in, sqlc.GetTargetRow(row)); err != nil {
 			return nil, err
 		}
 	}
@@ -103,7 +104,7 @@ func (t *Targets) Get(ctx context.Context, member access.User, projectName strin
 	if err != nil {
 		return Target{}, err
 	}
-	return view(ctx, t.database.Queries, row)
+	return view(ctx, t.database.Queries, in, row)
 }
 
 func (t *Targets) Create(ctx context.Context, owner access.User, projectName string, kind tool.Kind, wanted Settings) (Target, error) {
@@ -257,6 +258,9 @@ func (t *Targets) save(ctx context.Context, owner access.User, projectName strin
 ) (Target, error) {
 	var saved Target
 	err := t.projects.Change(ctx, owner, projectName, func(queries *sqlc.Queries, in project.Project) error {
+		if err := wanted.mustFit(in); err != nil {
+			return err
+		}
 		row, err := rowOf(ctx, queries, in.ID, kind, wanted)
 		if err != nil {
 			return err
@@ -272,7 +276,7 @@ func (t *Targets) save(ctx context.Context, owner access.User, projectName strin
 		if err != nil {
 			return err
 		}
-		saved, err = view(ctx, queries, read)
+		saved, err = view(ctx, queries, in, read)
 		return err
 	})
 	if err != nil {
@@ -345,7 +349,7 @@ func settingsOf(row sqlc.GetTargetRow) (Settings, error) {
 		settings.Ref, settings.Path = *saved.GitRef, *saved.GitPath
 	}
 	if saved.MemoryMib != nil {
-		settings.Memory = tool.Memory(*saved.MemoryMib).String()
+		settings.Memory = memory.Amount(*saved.MemoryMib).String()
 	}
 	if saved.TimeLimitSeconds != nil {
 		settings.TimeLimit = tool.TimeLimit(time.Duration(*saved.TimeLimitSeconds) * time.Second).String()
@@ -356,14 +360,14 @@ func settingsOf(row sqlc.GetTargetRow) (Settings, error) {
 	return settings, nil
 }
 
-func view(ctx context.Context, queries *sqlc.Queries, row sqlc.GetTargetRow) (Target, error) {
+func view(ctx context.Context, queries *sqlc.Queries, in project.Project, row sqlc.GetTargetRow) (Target, error) {
 	saved := row.Target
 	settings, err := settingsOf(row)
 	if err != nil {
 		return Target{}, err
 	}
 	target := Target{Settings: settings, CreatedAt: saved.CreatedAt, ChangedAt: saved.ChangedAt}
-	last, err := list(ctx, queries, saved.ProjectID, &saved.ID, Page{Size: 1})
+	last, err := list(ctx, queries, in, &saved.ID, Page{Size: 1})
 	if err != nil {
 		return Target{}, err
 	}

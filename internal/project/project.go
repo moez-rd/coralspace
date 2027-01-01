@@ -13,17 +13,17 @@ import (
 	"github.com/moez-rd/coralspace/internal/access"
 	"github.com/moez-rd/coralspace/internal/db"
 	"github.com/moez-rd/coralspace/internal/db/sqlc"
+	"github.com/moez-rd/coralspace/internal/memory"
 	"github.com/moez-rd/coralspace/internal/storage"
 )
 
 var (
 	// Also the answer to a user who is not a member, who must not learn that the project exists.
-	ErrNotFound         = errors.New("there is no such project")
-	ErrOwnersOnly       = errors.New("only owners may do this")
-	ErrBadName          = errors.New("a name has 1 to 40 lowercase letters, digits and _, and starts with a letter")
-	ErrNameTaken        = errors.New("another project has this name")
-	ErrBadDisplayName   = errors.New("a display name has 1 to 80 characters, all on one line")
-	ErrDisplayNameTaken = errors.New("another project has this display name")
+	ErrNotFound       = errors.New("there is no such project")
+	ErrOwnersOnly     = errors.New("only owners may do this")
+	ErrBadName        = errors.New("a name has 1 to 40 lowercase letters, digits and _, and starts with a letter")
+	ErrNameTaken      = errors.New("another project has this name")
+	ErrBadDisplayName = errors.New("a display name has 1 to 80 characters, all on one line")
 )
 
 var validName = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
@@ -32,6 +32,8 @@ type Projects struct {
 	database *db.DB
 	storages *storage.Storages
 	admins   []string
+	// For the runs of all projects.
+	totalMemory memory.Amount
 }
 
 // A project as one of its members sees it.
@@ -40,10 +42,12 @@ type Project struct {
 	Name        string
 	DisplayName string
 	Role        access.Role
+	// What its running runs may take together.
+	MemoryQuota memory.Amount
 }
 
-func New(database *db.DB, storages *storage.Storages, platformAdmins []string) *Projects {
-	return &Projects{database, storages, platformAdmins}
+func New(database *db.DB, storages *storage.Storages, platformAdmins []string, totalMemory memory.Amount) *Projects {
+	return &Projects{database, storages, platformAdmins, totalMemory}
 }
 
 func (p *Projects) Get(ctx context.Context, user access.User, name string) (Project, error) {
@@ -58,7 +62,7 @@ func get(ctx context.Context, queries *sqlc.Queries, user access.User, name stri
 	if err != nil {
 		return Project{}, fmt.Errorf("read project %q: %w", name, err)
 	}
-	return Project{found.ID, found.Name, found.DisplayName, access.Role(found.Role)}, nil
+	return Project{found.ID, found.Name, found.DisplayName, access.Role(found.Role), memory.Amount(found.MemoryQuotaMib)}, nil
 }
 
 func (p *Projects) Owned(ctx context.Context, user access.User, name string) (Project, error) {
@@ -87,7 +91,7 @@ func (p *Projects) OfUser(ctx context.Context, user access.User) ([]Project, err
 	}
 	projects := make([]Project, len(rows))
 	for i, row := range rows {
-		projects[i] = Project{row.ID, row.Name, row.DisplayName, access.Role(row.Role)}
+		projects[i] = Project{row.ID, row.Name, row.DisplayName, access.Role(row.Role), memory.Amount(row.MemoryQuotaMib)}
 	}
 	return projects, nil
 }
@@ -101,9 +105,6 @@ func (p *Projects) SetDisplayName(ctx context.Context, user access.User, name, d
 		return Project{}, err
 	}
 	err = p.database.SetDisplayName(ctx, sqlc.SetDisplayNameParams{ID: project.ID, DisplayName: project.DisplayName})
-	if db.IsTaken(err, "projects_display_name") {
-		return Project{}, ErrDisplayNameTaken
-	}
 	if err != nil {
 		return Project{}, fmt.Errorf("change the display name of project %q: %w", name, err)
 	}

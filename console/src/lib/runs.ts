@@ -19,7 +19,14 @@ export const REASONS: Record<NonNullable<RunSummary["reason"]>, string> = {
   no_result: "no result",
   interrupted: "stopped by the platform",
   lost: "stopped by the platform",
+  over_quota: "over the memory quota",
 };
+
+/** What a queued run waits for, if it cannot start yet. */
+export function waitOf({ waitsFor }: Pick<RunSummary, "waitsFor">) {
+  if (!waitsFor) return undefined;
+  return waitsFor.for === "run" ? `waits for run #${waitsFor.run}` : "waits for memory";
+}
 
 /** What a failed run's reason means, and what to do about it. */
 export function explain({ reason, memory, timeLimit, exitCode }: Run) {
@@ -30,6 +37,8 @@ export function explain({ reason, memory, timeLimit, exitCode }: Run) {
       return `It ran past its time limit of ${timeLimit} and was stopped.`;
     case "no_result":
       return "The tool stopped without saying what it wrote. Tables may hold part of it.";
+    case "over_quota":
+      return `It takes ${memory}. The project’s memory quota was lowered below that while it waited. An owner can lower its memory, or ask a platform admin for more.`;
     case "interrupted":
     case "lost":
       return "The platform stopped while this ran. Tables may hold part of what it wrote. Run it again.";

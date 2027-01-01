@@ -33,7 +33,11 @@ type projectRun struct {
 	ImageID, Error                string
 	ExitCode                      *int
 	Result                        any
-	ResultCut, EventsCut, LogCut  bool
+	WaitsFor                      *struct {
+		For string
+		Run int64
+	}
+	ResultCut, EventsCut, LogCut bool
 }
 
 func (r projectRun) path() string { return fmt.Sprintf("%s/%d", runsOfSales, r.Number) }
@@ -218,13 +222,13 @@ func TestLauncherGetsTheRunSpecOfATransformation(t *testing.T) {
 
 func TestEachRunGoesToOneLauncherTheOldestFirst(t *testing.T) {
 	c := startTargeting(t)
-	first, second := c.runNow(c.owner, "orders"), c.runNow(c.owner, "customers")
+	first := c.runNow(c.owner, "orders")
+	var want []int64
+	for i := range 7 {
+		want = append(want, c.runNow(c.owner, fmt.Sprintf("orders_%d", i)).Number)
+	}
 	if got := c.launcher(t, "one").claim(); got.number() != first.Number {
 		t.Errorf("claimed run %d, want the oldest, %d", got.number(), first.Number)
-	}
-	want := []int64{second.Number}
-	for range 7 {
-		want = append(want, c.runNow(c.owner, "orders").Number)
 	}
 	var mu sync.Mutex
 	var got []int64
@@ -241,13 +245,13 @@ func TestEachRunGoesToOneLauncherTheOldestFirst(t *testing.T) {
 	if slices.Sort(got); !slices.Equal(got, want) {
 		t.Errorf("claimed at once = %d, want each once: %d", got, want)
 	}
-	c.launcher(t, "one").mustWait(true)
+	c.launcher(t, "one").mustWait(plenty)
 }
 
 func TestLauncherWaitsUntilThereIsWork(t *testing.T) {
 	c := startTargeting(t)
 	one := c.launcher(t, "one")
-	one.mustWait(true)
+	one.mustWait(plenty)
 	got := make(chan claimed)
 	go func() { got <- one.claim() }()
 	time.Sleep(100 * time.Millisecond)
@@ -257,12 +261,12 @@ func TestLauncherWaitsUntilThereIsWork(t *testing.T) {
 	}
 }
 
-func TestLauncherWithoutRoomGetsCancelsOnly(t *testing.T) {
+func TestLauncherWithoutFreeMemoryGetsCancelsOnly(t *testing.T) {
 	c, one, run := startRunning(t)
 	c.runNow(c.owner, "customers")
-	one.mustWait(false)
+	one.mustWait(0)
 	got := make(chan work)
-	go func() { got <- one.work(false) }()
+	go func() { got <- one.work(0) }()
 	time.Sleep(100 * time.Millisecond)
 	c.member.getRun("POST", run.path()+"/cancel")
 	if given := <-got; given.Run != nil || !slices.Equal(given.Cancel, []runID{run.ID}) {
@@ -402,7 +406,7 @@ func TestRunThatCannotStartDoesNotHoldUpTheQueue(t *testing.T) {
 	c := startTargeting(t)
 	first, second := c.runNow(c.owner, "orders"), c.runNow(c.owner, "customers")
 	other := start(t, settings{databaseURL: c.databaseURL, tools: testTools(t), secretsKey: base64.StdEncoding.EncodeToString([]byte(strings.Repeat("k", 32)))})
-	other.launcher(t, "one").mustWait(true)
+	other.launcher(t, "one").mustWait(plenty)
 	for _, run := range []projectRun{first, second} {
 		if got := c.owner.run(run.Number); got.State != "failed" || got.Reason != "interrupted" {
 			t.Errorf("run = %+v", got)
@@ -494,7 +498,7 @@ func TestQueuedRunIsCancelledAtOnce(t *testing.T) {
 		t.Errorf("run = %+v", got)
 	}
 	mustBe(t, c.owner.call("POST", run.path()+"/cancel", nil, nil), 409, "the run has ended", "")
-	c.launcher(t, "one").mustWait(true)
+	c.launcher(t, "one").mustWait(plenty)
 }
 
 func TestRunningRunIsCancelledOnceItsLauncherHasStoppedIt(t *testing.T) {
@@ -507,18 +511,18 @@ func TestRunningRunIsCancelledOnceItsLauncherHasStoppedIt(t *testing.T) {
 			t.Errorf("run = %+v", got)
 		}
 	}
-	c.launcher(t, "two").mustWait(true)
+	c.launcher(t, "two").mustWait(plenty)
 	for range 2 {
-		if given := one.work(true); !slices.Equal(given.Cancel, []runID{run.ID}) {
+		if given := one.work(plenty); !slices.Equal(given.Cancel, []runID{run.ID}) {
 			t.Errorf("until the launcher says that it knows, its work = %+v", given)
 		}
 	}
-	one.mustWait(true, run.ID)
+	one.mustWait(plenty, run.ID)
 	one.finish(run.ID, 143, "cancel")
 	if got := c.owner.run(run.number()); got.State != "cancelled" || got.EndedAt == nil {
 		t.Errorf("run = %+v", got)
 	}
-	one.mustWait(true)
+	one.mustWait(plenty)
 	mustBe(t, c.owner.call("POST", path+"/cancel", nil, nil), 409, "the run has ended", "")
 }
 
@@ -559,7 +563,7 @@ func TestDeletedProjectTakesItsRuns(t *testing.T) {
 	admin := c.signIn(t, citra)
 	mustPass(t, admin.call("DELETE", "/api/platform/projects/sales", nil, nil))
 	one.mustNotHold(run.ID)
-	one.mustWait(true)
+	one.mustWait(plenty)
 	if c.takes(t, run.token()) {
 		t.Error("the token of the run works")
 	}

@@ -25,12 +25,23 @@ type RunSummary struct {
 	Number          int64      `json:"number" doc:"Counts the runs of the project, from 1. It is never used again."`
 	Target          RunTarget  `json:"target"`
 	State           run.State  `json:"state" enum:"queued,running,succeeded,failed,cancelled"`
-	Reason          run.Reason `json:"reason,omitempty" enum:"tool_error,out_of_memory,time_limit,no_result,interrupted,lost" doc:"Why it failed. Interrupted and lost: the platform stopped while it ran."`
+	Reason          run.Reason `json:"reason,omitempty" enum:"tool_error,out_of_memory,time_limit,no_result,interrupted,lost,over_quota" doc:"Why it failed. Interrupted and lost: the platform stopped while it ran. Over quota: the project's memory quota was lowered below what it takes before it started."`
 	CancelRequested bool       `json:"cancelRequested" doc:"Whether it was cancelled. A running one still has to stop."`
 	StartedBy       string     `json:"startedBy" doc:"The name of the user who started it."`
 	CreatedAt       time.Time  `json:"createdAt"`
 	StartedAt       *time.Time `json:"startedAt,omitempty" doc:"When the tool started."`
 	EndedAt         *time.Time `json:"endedAt,omitempty"`
+	WaitsFor        *RunWait   `json:"waitsFor,omitempty" doc:"Of a queued run. Left out if it can start now."`
+}
+
+type RunWait struct {
+	For string `json:"for" enum:"memory,run" doc:"memory: what the project's quota leaves is too little for it, or for a run before it. run: another run of its ingestion or transformation."`
+	Run int64  `json:"run,omitempty" doc:"The number of that run."`
+}
+
+type ProjectMemory struct {
+	Quota string `json:"quota" doc:"What the project's running runs may take together. A platform admin sets it."`
+	InUse string `json:"inUse" doc:"What those that run now may take, whatever they use of it."`
 }
 
 // The settings are those of the target when the run was made.
@@ -107,6 +118,22 @@ func runRoutes(api huma.API, runs *run.Runs, users *access.Access) {
 	}) (*body[[]RunSummary], error) {
 		listed, err := runs.List(ctx, userOf(ctx), input.Project, input.page())
 		return summaries(listed), err
+	})
+
+	register(api, huma.Operation{
+		OperationID: "get-project-memory",
+		Method:      http.MethodGet,
+		Path:        "/projects/{project}/memory",
+		Summary:     "Read a project's memory quota and its use",
+		Description: "For the project's members.",
+		Tags:        tags,
+		Errors:      []int{http.StatusUnauthorized, http.StatusNotFound},
+	}, func(ctx context.Context, input *ofProject) (*body[ProjectMemory], error) {
+		found, err := runs.Memory(ctx, userOf(ctx), input.Project)
+		if err != nil {
+			return nil, err
+		}
+		return &body[ProjectMemory]{ProjectMemory{found.Quota.String(), found.InUse.String()}}, nil
 	})
 
 	register(api, huma.Operation{
@@ -243,11 +270,18 @@ func runOf(found run.Run) Run {
 }
 
 func summaryOf(found run.Summary) RunSummary {
-	return RunSummary{
+	summary := RunSummary{
 		Number: found.Number, Target: RunTarget{found.Kind, found.Target}, State: found.State, Reason: found.Reason,
 		CancelRequested: found.CancelRequested, StartedBy: found.StartedBy, CreatedAt: found.CreatedAt,
 		StartedAt: found.StartedAt, EndedAt: found.EndedAt,
 	}
+	if wait := found.WaitsFor; wait != nil {
+		summary.WaitsFor = &RunWait{For: "memory"}
+		if wait.Run != 0 {
+			summary.WaitsFor = &RunWait{"run", wait.Run}
+		}
+	}
+	return summary
 }
 
 func summaries(listed []run.Summary) *body[[]RunSummary] {

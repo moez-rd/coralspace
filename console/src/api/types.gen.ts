@@ -358,9 +358,13 @@ export type NewPostgres = {
 
 export type NewProject = {
     /**
-     * 1 to 80 characters. Unique on the platform, whatever the case. The name, if left out.
+     * 1 to 80 characters. Other projects may have the same. The name, if left out.
      */
     displayName?: string;
+    /**
+     * What the project's running runs may take together, such as 8 GiB. 0 for none: its runs are refused.
+     */
+    memoryQuota: string;
     /**
      * 1 to 40 lowercase letters, digits and _, starting with a letter. Unique on the platform, and fixed.
      */
@@ -470,9 +474,32 @@ export type Owner = {
     name: string;
 };
 
+export type PlatformMemory = {
+    /**
+     * All quotas together.
+     */
+    given: string;
+    /**
+     * What can still be given.
+     */
+    left: string;
+    /**
+     * How much more is given than there is, since the operator lowered the total. Until it fits again, no quota can grow.
+     */
+    over?: string;
+    /**
+     * For the runs of all projects together. The operator sets it.
+     */
+    total: string;
+};
+
 export type PlatformProject = {
     createdAt: string;
     displayName: string;
+    /**
+     * What the project's running runs may take together.
+     */
+    memoryQuota: string;
     name: string;
     owners: Array<Owner>;
 };
@@ -506,9 +533,27 @@ export type Project = {
 
 export type ProjectChange = {
     /**
-     * 1 to 80 characters. Unique on the platform, whatever the case.
+     * 1 to 80 characters. Other projects may have the same.
      */
     displayName: string;
+};
+
+export type ProjectMemory = {
+    /**
+     * What those that run now may take, whatever they use of it.
+     */
+    inUse: string;
+    /**
+     * What the project's running runs may take together. A platform admin sets it.
+     */
+    quota: string;
+};
+
+export type QuotaChange = {
+    /**
+     * Such as 8 GiB, or 0.
+     */
+    memoryQuota: string;
 };
 
 export type Ref = {
@@ -553,9 +598,9 @@ export type Run = {
     };
     path?: string;
     /**
-     * Why it failed. Interrupted and lost: the platform stopped while it ran.
+     * Why it failed. Interrupted and lost: the platform stopped while it ran. Over quota: the project's memory quota was lowered below what it takes before it started.
      */
-    reason?: 'tool_error' | 'out_of_memory' | 'time_limit' | 'no_result' | 'interrupted' | 'lost';
+    reason?: 'tool_error' | 'out_of_memory' | 'time_limit' | 'no_result' | 'interrupted' | 'lost' | 'over_quota';
     /**
      * Of a transformation only, as the path.
      */
@@ -585,6 +630,10 @@ export type Run = {
     timeLimit: string;
     tool: string;
     toolVersion: string;
+    /**
+     * Of a queued run. Left out if it can start now.
+     */
+    waitsFor?: RunWait;
 };
 
 export type RunEvent = {
@@ -609,9 +658,9 @@ export type RunSummary = {
      */
     number: number;
     /**
-     * Why it failed. Interrupted and lost: the platform stopped while it ran.
+     * Why it failed. Interrupted and lost: the platform stopped while it ran. Over quota: the project's memory quota was lowered below what it takes before it started.
      */
-    reason?: 'tool_error' | 'out_of_memory' | 'time_limit' | 'no_result' | 'interrupted' | 'lost';
+    reason?: 'tool_error' | 'out_of_memory' | 'time_limit' | 'no_result' | 'interrupted' | 'lost' | 'over_quota';
     /**
      * When the tool started.
      */
@@ -622,6 +671,10 @@ export type RunSummary = {
     startedBy: string;
     state: 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled';
     target: RunTarget;
+    /**
+     * Of a queued run. Left out if it can start now.
+     */
+    waitsFor?: RunWait;
 };
 
 export type RunTarget = {
@@ -642,6 +695,17 @@ export type RunUpdate = {
      * Left out if it is as before.
      */
     run?: Run;
+};
+
+export type RunWait = {
+    /**
+     * memory: what the project's quota leaves is too little for it, or for a run before it. run: another run of its ingestion or transformation.
+     */
+    for: 'memory' | 'run';
+    /**
+     * The number of that run.
+     */
+    run?: number;
 };
 
 export type ServiceAccount = {
@@ -934,6 +998,39 @@ export type GetMeResponses = {
 
 export type GetMeResponse = GetMeResponses[keyof GetMeResponses];
 
+export type GetPlatformMemoryData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/platform/memory';
+};
+
+export type GetPlatformMemoryErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type GetPlatformMemoryError = GetPlatformMemoryErrors[keyof GetPlatformMemoryErrors];
+
+export type GetPlatformMemoryResponses = {
+    /**
+     * OK
+     */
+    200: PlatformMemory;
+};
+
+export type GetPlatformMemoryResponse = GetPlatformMemoryResponses[keyof GetPlatformMemoryResponses];
+
 export type ListPlatformProjectsData = {
     body?: never;
     path?: never;
@@ -1057,6 +1154,52 @@ export type DeleteProjectResponses = {
 };
 
 export type DeleteProjectResponse = DeleteProjectResponses[keyof DeleteProjectResponses];
+
+export type ChangeMemoryQuotaData = {
+    body: QuotaChange;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/platform/projects/{project}';
+};
+
+export type ChangeMemoryQuotaErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type ChangeMemoryQuotaError = ChangeMemoryQuotaErrors[keyof ChangeMemoryQuotaErrors];
+
+export type ChangeMemoryQuotaResponses = {
+    /**
+     * OK
+     */
+    200: PlatformProject;
+};
+
+export type ChangeMemoryQuotaResponse = ChangeMemoryQuotaResponses[keyof ChangeMemoryQuotaResponses];
 
 export type AddProjectOwnerData = {
     body: NewOwner;
@@ -2650,6 +2793,48 @@ export type ChangeMemberResponses = {
 };
 
 export type ChangeMemberResponse = ChangeMemberResponses[keyof ChangeMemberResponses];
+
+export type GetProjectMemoryData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/projects/{project}/memory';
+};
+
+export type GetProjectMemoryErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type GetProjectMemoryError = GetProjectMemoryErrors[keyof GetProjectMemoryErrors];
+
+export type GetProjectMemoryResponses = {
+    /**
+     * OK
+     */
+    200: ProjectMemory;
+};
+
+export type GetProjectMemoryResponse = GetProjectMemoryResponses[keyof GetProjectMemoryResponses];
 
 export type ListRunsData = {
     body?: never;

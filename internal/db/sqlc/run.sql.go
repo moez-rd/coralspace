@@ -74,7 +74,23 @@ const claimRun = `-- name: ClaimRun :one
 UPDATE runs
 SET state = 'running', launcher = $1::text, claimed_at = $2::timestamptz,
     lease_expires_at = $3::timestamptz
-WHERE id = (SELECT q.id FROM runs q WHERE q.state = 'queued' ORDER BY q.id LIMIT 1 FOR UPDATE SKIP LOCKED)
+WHERE state = 'queued' AND id = (
+    SELECT next.id
+    FROM (
+        SELECT DISTINCT ON (q.project_id) q.id, q.project_id, q.memory_mib
+        FROM runs q
+        WHERE q.state = 'queued'
+            AND NOT EXISTS (SELECT 1 FROM runs r WHERE r.target_id = q.target_id AND r.state = 'running')
+        ORDER BY q.project_id, q.number
+    ) next
+    JOIN projects p ON p.id = next.project_id
+    WHERE next.memory_mib <= $4::integer
+        AND next.memory_mib + (
+            SELECT coalesce(sum(r.memory_mib), 0) FROM runs r WHERE r.project_id = p.id AND r.state = 'running'
+        ) <= p.memory_quota_mib
+    ORDER BY next.id
+    LIMIT 1
+)
 RETURNING id
 `
 
@@ -82,11 +98,19 @@ type ClaimRunParams struct {
 	Launcher       string
 	Now            time.Time
 	LeaseExpiresAt time.Time
+	FreeMemoryMib  int32
 }
 
-// Launchers that claim at the same moment get different runs.
+// The next of a project is the oldest run whose target has none running. If that one does not fit, those behind it
+// wait too. Of the next ones of all projects, the oldest that fits is claimed. Claims must not run side by side: two
+// could each see room for one.
 func (q *Queries) ClaimRun(ctx context.Context, arg ClaimRunParams) (int64, error) {
-	row := q.db.QueryRow(ctx, claimRun, arg.Launcher, arg.Now, arg.LeaseExpiresAt)
+	row := q.db.QueryRow(ctx, claimRun,
+		arg.Launcher,
+		arg.Now,
+		arg.LeaseExpiresAt,
+		arg.FreeMemoryMib,
+	)
 	var id int64
 	err := row.Scan(&id)
 	return id, err
@@ -206,6 +230,23 @@ func (q *Queries) FailLostRuns(ctx context.Context, now time.Time) ([]FailLostRu
 	return items, nil
 }
 
+const failRunsOverQuota = `-- name: FailRunsOverQuota :exec
+UPDATE runs
+SET state = 'failed', reason = 'over_quota', ended_at = $1::timestamptz
+WHERE project_id = $2 AND state = 'queued' AND memory_mib > $3::integer
+`
+
+type FailRunsOverQuotaParams struct {
+	Now            time.Time
+	ProjectID      uuid.UUID
+	MemoryQuotaMib int32
+}
+
+func (q *Queries) FailRunsOverQuota(ctx context.Context, arg FailRunsOverQuotaParams) error {
+	_, err := q.db.Exec(ctx, failRunsOverQuota, arg.Now, arg.ProjectID, arg.MemoryQuotaMib)
+	return err
+}
+
 const getClaimedRun = `-- name: GetClaimedRun :one
 SELECT r.id, r.project_id, r.number, r.target_id, r.started_by, r.tool, r.tool_version, r.image, r.connection_id, r.connection_name, r.git_ref, r.git_path, r.catalog_name, r.namespace_name, r.parameters, r.run_as_id, r.run_as_name, r.memory_mib, r.time_limit_seconds, r.state, r.reason, r.cancel_requested, r.created_at, r.claimed_at, r.started_at, r.ended_at, r.launcher, r.lease_expires_at, r.image_id, r.exit_code, r.error, r.result_ok, r.result_error, r.result, r.result_cut, r.last_batch, r.event_count, r.event_bytes, r.events_cut, r.log_bytes, r.log_cut, p.name AS project, t.kind, t.name AS target
 FROM runs r
@@ -271,6 +312,17 @@ func (q *Queries) GetClaimedRun(ctx context.Context, id int64) (GetClaimedRunRow
 		&i.Target,
 	)
 	return i, err
+}
+
+const getMemoryInUse = `-- name: GetMemoryInUse :one
+SELECT coalesce(sum(memory_mib), 0)::bigint FROM runs WHERE project_id = $1 AND state = 'running'
+`
+
+func (q *Queries) GetMemoryInUse(ctx context.Context, projectID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, getMemoryInUse, projectID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const getRun = `-- name: GetRun :one
@@ -396,6 +448,45 @@ func (q *Queries) GetTargetOfRun(ctx context.Context, arg GetTargetOfRunParams) 
 		&i.RunAs,
 	)
 	return i, err
+}
+
+const listActiveRuns = `-- name: ListActiveRuns :many
+SELECT number, target_id, state, memory_mib
+FROM runs
+WHERE project_id = $1 AND state IN ('queued', 'running')
+ORDER BY number
+`
+
+type ListActiveRunsRow struct {
+	Number    int64
+	TargetID  uuid.UUID
+	State     string
+	MemoryMib int32
+}
+
+func (q *Queries) ListActiveRuns(ctx context.Context, projectID uuid.UUID) ([]ListActiveRunsRow, error) {
+	rows, err := q.db.Query(ctx, listActiveRuns, projectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListActiveRunsRow
+	for rows.Next() {
+		var i ListActiveRunsRow
+		if err := rows.Scan(
+			&i.Number,
+			&i.TargetID,
+			&i.State,
+			&i.MemoryMib,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listActiveRunsUsing = `-- name: ListActiveRunsUsing :many

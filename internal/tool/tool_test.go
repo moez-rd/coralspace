@@ -118,3 +118,16 @@ func TestWrongBoundsAreRefusedNamingTheirKey(t *testing.T) {
 	_, err = tool.ParseBounds("8 GiB", "13h")
 	mustRefuse(t, err, "runs.max_time_limit")
 }
+
+func TestMemoryOfAllRunsIsEnoughForTheLargest(t *testing.T) {
+	for total, want := range map[string]string{
+		"": "such as 512 MiB", "much": "such as 512 MiB", "0": "such as 512 MiB", "8191 MiB": "less than launcher.max_memory, which is 8 GiB",
+	} {
+		_, err := bounds(t).ParseTotalMemory(total)
+		mustRefuse(t, err, "launcher.total_memory: ")
+		mustRefuse(t, err, want)
+	}
+	if total, err := bounds(t).ParseTotalMemory("8 GiB"); err != nil || total.String() != "8 GiB" {
+		t.Errorf("as much as one run may have = %s, %v", total, err)
+	}
+}

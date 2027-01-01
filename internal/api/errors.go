@@ -31,7 +31,6 @@ var refusals = []struct {
 	{project.ErrBadName, http.StatusUnprocessableEntity, "name"},
 	{project.ErrNameTaken, http.StatusConflict, "name"},
 	{project.ErrBadDisplayName, http.StatusUnprocessableEntity, "displayName"},
-	{project.ErrDisplayNameTaken, http.StatusConflict, "displayName"},
 	{access.ErrUnknownEmail, http.StatusUnprocessableEntity, "ownerEmail"},
 	{access.ErrAlreadyOwner, http.StatusConflict, "ownerEmail"},
 	{access.ErrAlreadyMember, http.StatusConflict, "email"},
@@ -108,6 +107,9 @@ func toHTTP(ctx context.Context, operation huma.Operation, err error) error {
 	}
 	if failed, ok := errors.AsType[*run.RefusedError](err); ok {
 		return refused(http.StatusUnprocessableEntity, failed.Reason, failed.Field)
+	}
+	if failed, ok := errors.AsType[*project.QuotaError](err); ok {
+		return refused(http.StatusUnprocessableEntity, failed.Reason, "memoryQuota")
 	}
 	if used, ok := errors.AsType[*project.UsedError](err); ok {
 		return refused(http.StatusConflict, used.Error(), "")

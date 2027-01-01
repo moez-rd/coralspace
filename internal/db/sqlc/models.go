@@ -71,6 +71,7 @@ type Project struct {
 	BuiltInAccessKey       *string
 	BuiltInSecretKeySealed []byte
 	LastRun                int64
+	MemoryQuotaMib         int32
 }
 
 type Run struct {

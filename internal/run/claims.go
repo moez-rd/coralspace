@@ -70,8 +70,8 @@ func (r *Runs) Watch(ctx context.Context) {
 	}
 }
 
-// Waits up to the given time for work. The launcher names the cancels that it knows of, and whether it has room for a run.
-func (r *Runs) work(ctx context.Context, launcher string, hasRoom bool, knownCancels []int64, wait time.Duration) (Work, error) {
+// Waits up to the given time for work. The launcher names the cancels that it knows of, and how much memory it has free, in MiB.
+func (r *Runs) work(ctx context.Context, launcher string, freeMemory int32, knownCancels []int64, wait time.Duration) (Work, error) {
 	over := time.NewTimer(wait)
 	defer over.Stop()
 	for {
@@ -84,11 +84,9 @@ func (r *Runs) work(ctx context.Context, launcher string, hasRoom bool, knownCan
 		if len(cancels) > 0 {
 			return Work{Cancel: cancels}, nil
 		}
-		if hasRoom {
-			claimed, err := r.claim(ctx, launcher)
-			if err != nil || claimed != nil {
-				return Work{Run: claimed}, err
-			}
+		claimed, err := r.claim(ctx, launcher, freeMemory)
+		if err != nil || claimed != nil {
+			return Work{Run: claimed}, err
 		}
 		select {
 		case <-changed:
@@ -102,12 +100,17 @@ func (r *Runs) work(ctx context.Context, launcher string, hasRoom bool, knownCan
 	}
 }
 
-// The oldest queued run, or nil.
-func (r *Runs) claim(ctx context.Context, launcher string) (*Claimed, error) {
+// The next run, or nil if none may start.
+func (r *Runs) claim(ctx context.Context, launcher string, freeMemory int32) (*Claimed, error) {
+	// Not the lock of a project: a change holds it while it waits for the project's storage, and would hold up the runs
+	// of all projects. Nor another lock in the database: who waits there keeps a connection, and the one that holds it
+	// needs a second for the run token.
+	r.claiming.Lock()
+	defer r.claiming.Unlock()
 	var claimed *Claimed
 	failed := false
 	err := r.database.Tx(ctx, func(queries *sqlc.Queries) error {
-		id, err := queries.ClaimRun(ctx, sqlc.ClaimRunParams{Launcher: launcher, Now: r.now(), LeaseExpiresAt: r.now().Add(lease)})
+		id, err := queries.ClaimRun(ctx, sqlc.ClaimRunParams{Launcher: launcher, Now: r.now(), LeaseExpiresAt: r.now().Add(lease), FreeMemoryMib: freeMemory})
 		if errors.Is(err, db.ErrNotFound) {
 			return nil
 		}

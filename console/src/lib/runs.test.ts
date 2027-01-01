@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Run, RunSummary } from "#/api";
-import { explain, fieldsOf, hangOf, REASONS, shownState, took } from "#/lib/runs.ts";
+import { explain, fieldsOf, hangOf, REASONS, shownState, took, waitOf } from "#/lib/runs.ts";
 
 test("a run that was cancelled shows as cancelling until it has stopped", () => {
   expect(shownState({ state: "running", cancelRequested: true })).toBe("cancelling");
@@ -22,6 +22,12 @@ test("a failure says what to do about it", () => {
 test("what stops a run on the platform's side reads the same, whatever it was", () => {
   expect(REASONS.lost).toBe(REASONS.interrupted);
   expect(failed("lost")).toBe(failed("interrupted"));
+});
+
+test("a queued run says what it waits for, if it cannot start yet", () => {
+  expect(waitOf({ waitsFor: { for: "run", run: 12 } })).toBe("waits for run #12");
+  expect(waitOf({ waitsFor: { for: "memory" } })).toBe("waits for memory");
+  expect(waitOf({})).toBeUndefined();
 });
 
 test("how long a run took counts from its start, and up to now while it goes on", () => {

@@ -1,6 +1,6 @@
 import type { RunSummary } from "#/api";
 import { Badge, type BadgeTone } from "#/components/ui/Badge";
-import { REASONS, type ShownState, shownState } from "#/lib/runs.ts";
+import { REASONS, type ShownState, shownState, waitOf } from "#/lib/runs.ts";
 
 const TONES: Record<ShownState, BadgeTone> = {
   queued: "neutral",
@@ -26,12 +26,13 @@ export function StateBadge({ run }: { run: Pick<RunSummary, "state" | "cancelReq
   );
 }
 
-/** A run's state, with the reason beside it if it failed. */
-export function RunState({ run }: { run: Pick<RunSummary, "state" | "cancelRequested" | "reason"> }) {
+/** A run's state, with why it failed or what it waits for beside it. */
+export function RunState({ run }: { run: Pick<RunSummary, "state" | "cancelRequested" | "reason" | "waitsFor"> }) {
+  const more = run.reason ? REASONS[run.reason] : waitOf(run);
   return (
     <span className="flex flex-wrap items-center gap-1.5">
       <StateBadge run={run} />
-      {run.reason && <span className="text-muted text-sm">{REASONS[run.reason]}</span>}
+      {more && <span className="text-muted text-sm">{more}</span>}
     </span>
   );
 }

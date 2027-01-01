@@ -52,7 +52,7 @@ func platformAPI(mux *http.ServeMux, users *access.Access, projects *project.Pro
 		Tags:        []string{"Me"},
 		Errors:      []int{http.StatusUnauthorized},
 	}, getMe(projects))
-	platformRoutes(api, projects)
+	platformRoutes(api, projects, runs)
 	projectRoutes(api, projects)
 	memberRoutes(api, projects)
 	serviceAccountRoutes(api, projects)

@@ -51,15 +51,15 @@ func (r *Runs) LauncherAPI(token string) http.Handler {
 // Answers with a run or with cancels, and with 204 once it has waited as long as it does.
 func (r *Runs) giveWork(w http.ResponseWriter, req *http.Request) {
 	var wanted struct {
-		// Whether the launcher has room for another run.
-		Room bool `json:"room"`
+		// What the runs that it has leave of its memory. It gets only a run that fits.
+		FreeMemoryMiB int32 `json:"free_memory_mib"`
 		// The runs that it is stopping already.
 		Cancelling []int64 `json:"cancelling"`
 	}
 	if !readReport(w, req, &wanted) {
 		return
 	}
-	work, err := r.work(req.Context(), req.PathValue("launcher"), wanted.Room, wanted.Cancelling, longestPoll)
+	work, err := r.work(req.Context(), req.PathValue("launcher"), wanted.FreeMemoryMiB, wanted.Cancelling, longestPoll)
 	switch {
 	case err != nil:
 		refuseError(w, req, err)
