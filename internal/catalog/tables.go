@@ -233,7 +233,7 @@ func write(metadata table.Metadata) ([]byte, error) {
 }
 
 func (c *Catalogs) readMetadata(ctx context.Context, in opened, location string) (table.Metadata, error) {
-	files, err := c.storages.FilesOf(ctx, c.database.Queries, in.project)
+	files, err := c.storages.FilesOf(ctx, c.database.Queries, in.project, in.storage)
 	if err != nil {
 		return nil, err
 	}
@@ -267,7 +267,7 @@ func (c *Catalogs) addTable(ctx context.Context, bearer access.Bearer, in opened
 		if err := in.mustBeFree(ctx, queries, holder, made); err != nil {
 			return err
 		}
-		files, err := c.storages.FilesOf(ctx, queries, in.project)
+		files, err := c.storages.FilesOf(ctx, queries, in.project, in.storage)
 		if err != nil {
 			return err
 		}
@@ -363,7 +363,7 @@ func credentialFor(ctx context.Context, files storage.Files, bearer access.Beare
 	}
 	return storageCredential{saved.location, map[string]string{
 		"s3.endpoint":                         key.Endpoint,
-		"s3.path-style-access":                "true",
+		"s3.path-style-access":                strconv.FormatBool(key.PathStyle),
 		"s3.region":                           key.Region,
 		"client.region":                       key.Region,
 		"s3.access-key-id":                    key.AccessKeyID,
@@ -384,7 +384,7 @@ func (c *Catalogs) openTable(ctx context.Context, bearer access.Bearer, r *http.
 	if err != nil {
 		return opened{}, savedTable{}, storage.Files{}, err
 	}
-	files, err := c.storages.FilesOf(ctx, c.database.Queries, in.project)
+	files, err := c.storages.FilesOf(ctx, c.database.Queries, in.project, in.storage)
 	return in, savedTable{namespace, name, row.Location, row.MetadataLocation, row.Metadata}, files, err
 }
 
@@ -492,7 +492,7 @@ func (c *Catalogs) drop(ctx context.Context, in opened, namespace, name string, 
 		}
 		var files storage.Files
 		if err == nil {
-			files, err = c.storages.FilesOf(ctx, queries, in.project)
+			files, err = c.storages.FilesOf(ctx, queries, in.project, in.storage)
 		}
 		if err == nil {
 			err = files.DeleteFolder(ctx, folderAt(location))

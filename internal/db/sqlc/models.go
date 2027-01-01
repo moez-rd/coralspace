@@ -107,9 +107,17 @@ type SigningKey struct {
 type Storage struct {
 	ID                uuid.UUID
 	Kind              string
+	ProjectID         *uuid.UUID
+	Name              *string
 	Endpoint          string
-	PublishedEndpoint string
+	PublishedEndpoint *string
 	Region            string
+	PathStyle         bool
+	AccessKeyID       *string
+	SecretKeySealed   []byte
+	RoleArn           *string
+	CreatedAt         time.Time
+	KeyReplacedAt     *time.Time
 }
 
 type Table struct {

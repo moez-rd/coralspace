@@ -44,8 +44,11 @@ func (o *outside) resolve(_ context.Context, _, host string) ([]netip.Addr, erro
 	if address, err := netip.ParseAddr(host); err == nil {
 		return []netip.Addr{address}, nil
 	}
-	if address, ok := o.addresses[host]; ok {
-		return []netip.Addr{netip.MustParseAddr(address)}, nil
+	_, parent, _ := strings.Cut(host, ".")
+	for _, name := range []string{host, "*." + parent} {
+		if address, ok := o.addresses[name]; ok {
+			return []netip.Addr{netip.MustParseAddr(address)}, nil
+		}
 	}
 	return nil, &net.DNSError{Err: "no such host", Name: host, IsNotFound: true}
 }
@@ -130,14 +133,14 @@ func (a authority) privateKey(t *testing.T) string {
 	return string(pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}))
 }
 
-func (a authority) serverOf(t *testing.T, host string) *tls.Config {
+func (a authority) serverOf(t *testing.T, hosts ...string) *tls.Config {
 	t.Helper()
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
 	der, err := x509.CreateCertificate(rand.Reader, &x509.Certificate{
-		SerialNumber: big.NewInt(2), DNSNames: []string{host},
+		SerialNumber: big.NewInt(2), DNSNames: hosts,
 		NotBefore: time.Now().Add(-time.Hour), NotAfter: time.Now().Add(24 * time.Hour),
 	}, a.cert, key.Public(), a.key)
 	if err != nil {

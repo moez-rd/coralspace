@@ -75,6 +75,43 @@ services:
       start_interval: 1s
     restart: unless-stopped
 
+  # Only with the profile `demo`: a second RustFS that stands for storage outside the platform. Its keys are public, so its
+  # port stays on 127.0.0.1. Every container finds it at http://outside-storage:9001, by the same port as on this machine.
+  outside-storage:
+    profiles: [demo]
+    image: rustfs/rustfs:1.1.0
+    entrypoint: [sh, /demo/outside-storage.sh]
+    command: [rustfs]
+    environment:
+      RUSTFS_ADDRESS: ":9001"
+      RUSTFS_ACCESS_KEY: outside-admin
+      RUSTFS_SECRET_KEY: outside-admin-secret
+      RUSTFS_CONSOLE_ENABLE: "false"
+      # Empty: it logs to its output, not into files.
+      RUSTFS_OBS_LOG_DIRECTORY: ""
+      DEMO_ACCESS_KEY: outside-demo
+      DEMO_SECRET_KEY: outside-demo-secret
+    volumes:
+      - outside-storage:/data
+      - ../../examples/demo/outside-storage.sh:/demo/outside-storage.sh:ro
+    networks: [edge, runs]
+    ports: ["127.0.0.1:9001:9001"]
+    cap_drop: [NET_RAW]
+    sysctls:
+      net.ipv4.ip_forward: 0
+    healthcheck:
+      # Healthy once the demo's user is there.
+      test:
+        - CMD-SHELL
+        - >-
+          curl --fail --silent --output /dev/null --aws-sigv4 aws:amz:us-east-1:s3
+          --user "$$DEMO_ACCESS_KEY:$$DEMO_SECRET_KEY" http://127.0.0.1:9001/
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 1s
+    restart: unless-stopped
+
 networks:
   edge:
   runs:
@@ -99,3 +136,4 @@ networks:
 volumes:
   postgres:
   rustfs:
+  outside-storage:

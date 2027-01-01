@@ -11,6 +11,7 @@ import {
   listNamespaces,
   listPlatformProjects,
   listServiceAccounts,
+  listStorages,
   listTables,
 } from "#/api";
 import { client } from "#/api/client.gen.ts";
@@ -104,6 +105,13 @@ export const connectionQuery = (project: string, connection: string) =>
   queryOptions({
     queryKey: ["projects", project, "connections", connection],
     queryFn: () => orNull(getConnection({ path: { project, connection } })),
+  });
+
+/** For owners only. */
+export const storagesQuery = (project: string) =>
+  queryOptions({
+    queryKey: ["projects", project, "storages"],
+    queryFn: async () => (await listStorages({ path: { project } })).data,
   });
 
 export const namespacesQuery = (project: string, catalog: string) =>

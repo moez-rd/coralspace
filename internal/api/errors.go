@@ -12,6 +12,7 @@ import (
 	"github.com/moez-rd/coralspace/internal/catalog"
 	"github.com/moez-rd/coralspace/internal/connection"
 	"github.com/moez-rd/coralspace/internal/project"
+	"github.com/moez-rd/coralspace/internal/storage"
 )
 
 const failedRequest = "the request failed; the log of serve says why"
@@ -46,6 +47,7 @@ var refusals = []struct {
 	{project.ErrHoldsCatalogs, http.StatusConflict, ""},
 	{catalog.ErrNotFound, http.StatusNotFound, ""},
 	{catalog.ErrNameTaken, http.StatusConflict, "name"},
+	{catalog.ErrBucketTaken, http.StatusConflict, "bucket"},
 	{catalog.ErrNotMade, http.StatusInternalServerError, ""},
 	{catalog.ErrNotEmpty, http.StatusConflict, ""},
 	{catalog.ErrNoNamespace, http.StatusNotFound, ""},
@@ -56,6 +58,9 @@ var refusals = []struct {
 	{connection.ErrOtherKind, http.StatusUnprocessableEntity, ""},
 	{connection.ErrNotGit, http.StatusUnprocessableEntity, ""},
 	{errNotOneKind, http.StatusUnprocessableEntity, ""},
+	{storage.ErrNotFound, http.StatusNotFound, ""},
+	{storage.ErrNameTaken, http.StatusConflict, "name"},
+	{storage.ErrInUse, http.StatusConflict, ""},
 }
 
 // For an operation whose body has another name for the field than refusals.
@@ -91,6 +96,9 @@ func toHTTP(ctx context.Context, operation huma.Operation, err error) error {
 		return refused(refusal.status, reason, refusal.field)
 	}
 	if failed, ok := errors.AsType[*connection.RefusedError](err); ok {
+		return refused(http.StatusUnprocessableEntity, failed.Reason, failed.Field)
+	}
+	if failed, ok := errors.AsType[*storage.RefusedError](err); ok {
 		return refused(http.StatusUnprocessableEntity, failed.Reason, failed.Field)
 	}
 	logFailure(ctx, operation, err)

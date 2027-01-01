@@ -18,10 +18,11 @@ const changeTimeout = 30 * time.Second
 
 var (
 	// Also the answer to a user who may not read the catalog, who must not learn that it exists.
-	ErrNotFound  = errors.New("there is no such catalog")
-	ErrNameTaken = errors.New("another catalog of the project has this name")
-	ErrNotMade   = errors.New("the catalog was not made")
-	ErrNotEmpty  = errors.New("the catalog holds a namespace; drop its namespaces first")
+	ErrNotFound    = errors.New("there is no such catalog")
+	ErrNameTaken   = errors.New("another catalog of the project has this name")
+	ErrBucketTaken = errors.New("another catalog keeps its files in this bucket")
+	ErrNotMade     = errors.New("the catalog was not made")
+	ErrNotEmpty    = errors.New("the catalog holds a namespace; drop its namespaces first")
 )
 
 type Catalogs struct {
@@ -33,6 +34,14 @@ type Catalogs struct {
 type Catalog struct {
 	Name      string
 	CreatedAt time.Time
+}
+
+type NewCatalog struct {
+	Name string
+	// The name of a registered storage. Empty for the built-in one.
+	Storage string
+	// Empty for one that the catalog makes.
+	Bucket string
 }
 
 func New(database *db.DB, projects *project.Projects, storages *storage.Storages) *Catalogs {
@@ -73,7 +82,8 @@ func (c *Catalogs) Get(ctx context.Context, user access.User, projectName, name 
 	return Catalog{row.Name, row.CreatedAt}, nil
 }
 
-func (c *Catalogs) Create(ctx context.Context, owner access.User, projectName, name string) (Catalog, error) {
+func (c *Catalogs) Create(ctx context.Context, owner access.User, projectName string, wanted NewCatalog) (Catalog, error) {
+	name := wanted.Name
 	ctx, cancel := toTheEnd(ctx)
 	defer cancel()
 	var created Catalog
@@ -82,17 +92,31 @@ func (c *Catalogs) Create(ctx context.Context, owner access.User, projectName, n
 			return err
 		}
 		id := uuid.New()
-		bucket := "cs-" + id.String()
+		place, err := c.storages.PlaceFor(ctx, queries, in.ID, id, wanted.Storage, wanted.Bucket)
+		if err != nil {
+			return err
+		}
 		createdAt, err := queries.CreateCatalog(ctx, sqlc.CreateCatalogParams{
-			ID: id, ProjectID: in.ID, Name: name, StorageID: c.storages.BuiltInID(), Bucket: bucket,
+			ID: id, ProjectID: in.ID, Name: name, StorageID: place.Storage, Bucket: place.Bucket,
 		})
 		if db.IsTaken(err, "catalogs_name") {
 			return ErrNameTaken
 		}
+		if db.IsTaken(err, "catalogs_bucket") {
+			return ErrBucketTaken
+		}
 		if err != nil {
 			return fmt.Errorf("save catalog %q of project %q: %w", name, projectName, err)
 		}
-		if err := c.storages.MakeBucket(ctx, queries, in.ID, bucket); err != nil {
+		if wanted.Bucket == "" {
+			err = c.storages.MakeBucket(ctx, queries, in.ID, place)
+		} else {
+			err = c.storages.TakeBucket(ctx, queries, place)
+		}
+		if refused, ok := errors.AsType[*storage.RefusedError](err); ok {
+			return refused
+		}
+		if err != nil {
 			return fmt.Errorf("%w: catalog %q of project %q: %w", ErrNotMade, name, projectName, err)
 		}
 		created = Catalog{name, createdAt}
@@ -111,7 +135,7 @@ func (c *Catalogs) Delete(ctx context.Context, user access.User, projectName, na
 	ctx, cancel := toTheEnd(ctx)
 	defer cancel()
 	return c.projects.Change(ctx, user, projectName, func(queries *sqlc.Queries, in project.Project) error {
-		bucket, err := queries.DeleteCatalog(ctx, sqlc.DeleteCatalogParams{ProjectID: in.ID, Name: name})
+		deleted, err := queries.DeleteCatalog(ctx, sqlc.DeleteCatalogParams{ProjectID: in.ID, Name: name})
 		if errors.Is(err, db.ErrNotFound) {
 			return ErrNotFound
 		}
@@ -122,7 +146,7 @@ func (c *Catalogs) Delete(ctx context.Context, user access.User, projectName, na
 			err = access.TakeGrantsInCatalog(ctx, queries, in.ID, name)
 		}
 		if err == nil {
-			err = c.storages.DeleteBucket(ctx, queries, in.ID, bucket)
+			err = c.storages.DeleteBucket(ctx, queries, in.ID, storage.Place{Storage: deleted.StorageID, Bucket: deleted.Bucket})
 		}
 		if err != nil {
 			return fmt.Errorf("delete catalog %q of project %q: %w", name, projectName, err)

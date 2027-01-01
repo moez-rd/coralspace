@@ -64,7 +64,7 @@ func (c *Catalogs) openAs(ctx context.Context, user access.User, projectName, na
 	if err != nil {
 		return opened{}, fmt.Errorf("read catalog %q of project %q: %w", name, projectName, err)
 	}
-	return opened{found.ID, in.ID, name, found.Bucket, reach}, nil
+	return opened{found.ID, in.ID, name, found.StorageID, found.Bucket, reach}, nil
 }
 
 func (c *Catalogs) Namespaces(ctx context.Context, user access.User, projectName, name string) ([]string, error) {

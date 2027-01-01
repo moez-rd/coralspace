@@ -7,10 +7,10 @@ RETURNING created_at;
 SELECT name, created_at FROM catalogs WHERE project_id = $1 ORDER BY name;
 
 -- name: GetCatalog :one
-SELECT id, name, bucket, created_at FROM catalogs WHERE project_id = $1 AND name = $2;
+SELECT id, name, storage_id, bucket, created_at FROM catalogs WHERE project_id = $1 AND name = $2;
 
 -- name: DeleteCatalog :one
-DELETE FROM catalogs WHERE project_id = $1 AND name = $2 RETURNING bucket;
+DELETE FROM catalogs WHERE project_id = $1 AND name = $2 RETURNING storage_id, bucket;
 
 -- name: GetCatalogID :one
 SELECT c.id
@@ -19,7 +19,7 @@ JOIN projects p ON p.id = c.project_id
 WHERE p.id = @project_id AND p.name = @project_name AND c.name = @name;
 
 -- name: GetCatalogByID :one
-SELECT name, bucket FROM catalogs WHERE id = $1 AND project_id = $2;
+SELECT name, storage_id, bucket FROM catalogs WHERE id = $1 AND project_id = $2;
 
 -- name: CreateNamespace :execrows
 -- Creates none if the catalog was deleted meanwhile.

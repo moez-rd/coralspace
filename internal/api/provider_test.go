@@ -223,7 +223,8 @@ func start(t *testing.T, s settings) platform {
 	if err != nil {
 		t.Fatal(err)
 	}
-	storages, err := storage.Open(t.Context(), database, sealer, s.storage)
+	guard := egress.NewGuard([]netip.Prefix{netip.MustParsePrefix(platformSubnet)}, s.outside.resolve, s.outside.dial)
+	storages, err := storage.Open(t.Context(), database, sealer, guard, s.storage)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -238,7 +239,6 @@ func start(t *testing.T, s settings) platform {
 	tokens := access.NewTokens(database, sealer, s.publicURL, clock.now)
 	projects := project.New(database, storages, s.platformAdmins)
 	catalogs := catalog.New(database, projects, storages)
-	guard := egress.NewGuard([]netip.Prefix{netip.MustParsePrefix(platformSubnet)}, s.outside.resolve, s.outside.dial)
 	connections := connection.New(database, projects, sealer, guard)
 	server.Config.Handler = checkContract(t, api.Public(database, users, tokens, projects, catalogs, connections, publicURL, s.console))
 	server.Start()

@@ -61,6 +61,14 @@ func get(ctx context.Context, queries *sqlc.Queries, user access.User, name stri
 	return Project{found.ID, found.Name, found.DisplayName, access.Role(found.Role)}, nil
 }
 
+func (p *Projects) Owned(ctx context.Context, user access.User, name string) (Project, error) {
+	project, err := p.Get(ctx, user, name)
+	if err == nil && project.Role != access.Owner {
+		err = ErrOwnersOnly
+	}
+	return project, err
+}
+
 // The project, and what the user may do with what it holds.
 func (p *Projects) Reach(ctx context.Context, user access.User, name string) (Project, access.Reach, error) {
 	project, err := p.Get(ctx, user, name)
@@ -85,12 +93,9 @@ func (p *Projects) OfUser(ctx context.Context, user access.User) ([]Project, err
 }
 
 func (p *Projects) SetDisplayName(ctx context.Context, user access.User, name, displayName string) (Project, error) {
-	project, err := p.Get(ctx, user, name)
+	project, err := p.Owned(ctx, user, name)
 	if err != nil {
 		return Project{}, err
-	}
-	if project.Role != access.Owner {
-		return Project{}, ErrOwnersOnly
 	}
 	if project.DisplayName, err = checkDisplayName(displayName); err != nil {
 		return Project{}, err

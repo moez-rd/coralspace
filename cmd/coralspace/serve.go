@@ -88,7 +88,8 @@ func runServe(ctx context.Context, configPath string) error {
 		return err
 	}
 	defer database.Close()
-	storages, err := storage.Open(ctx, database, sealer, storage.BuiltIn{
+	guard := egress.NewGuard(cfg.Serve.InternalSubnets, net.DefaultResolver.LookupNetIP, (&net.Dialer{}).DialContext)
+	storages, err := storage.Open(ctx, database, sealer, guard, storage.BuiltIn{
 		Endpoint:          cfg.Storage.BuiltIn.Endpoint.URL,
 		PublishedEndpoint: cfg.Storage.BuiltIn.PublishedEndpoint.URL,
 		Region:            cfg.Storage.BuiltIn.Region,
@@ -113,7 +114,6 @@ func runServe(ctx context.Context, configPath string) error {
 	tokens := access.NewTokens(database, sealer, cfg.Serve.PublicURL.String(), time.Now)
 	projects := project.New(database, storages, cfg.PlatformAdmins)
 	catalogs := catalog.New(database, projects, storages)
-	guard := egress.NewGuard(cfg.Serve.InternalSubnets, net.DefaultResolver.LookupNetIP, (&net.Dialer{}).DialContext)
 	connections := connection.New(database, projects, sealer, guard)
 	return answer(ctx, listener, api.Public(database, users, tokens, projects, catalogs, connections, cfg.Serve.PublicURL.URL, consoleFiles))
 }

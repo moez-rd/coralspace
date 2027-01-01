@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddMemberData, AddMemberErrors, AddMemberResponses, AddProjectOwnerData, AddProjectOwnerErrors, AddProjectOwnerResponses, ChangeConnectionData, ChangeConnectionErrors, ChangeConnectionResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangeProjectData, ChangeProjectErrors, ChangeProjectResponses, ChangeServiceAccountData, ChangeServiceAccountErrors, ChangeServiceAccountResponses, CheckConnectionData, CheckConnectionErrors, CheckConnectionResponses, CheckUnsavedConnectionData, CheckUnsavedConnectionErrors, CheckUnsavedConnectionResponses, CreateCatalogData, CreateCatalogErrors, CreateCatalogResponses, CreateConnectionData, CreateConnectionErrors, CreateConnectionResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateServiceAccountData, CreateServiceAccountErrors, CreateServiceAccountResponses, CreateServiceAccountSecretData, CreateServiceAccountSecretErrors, CreateServiceAccountSecretResponses, DeleteCatalogData, DeleteCatalogErrors, DeleteCatalogResponses, DeleteConnectionData, DeleteConnectionErrors, DeleteConnectionResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeleteServiceAccountData, DeleteServiceAccountErrors, DeleteServiceAccountResponses, DropTableData, DropTableErrors, DropTableResponses, GetCatalogData, GetCatalogErrors, GetCatalogResponses, GetConnectionData, GetConnectionErrors, GetConnectionResponses, GetMeData, GetMeErrors, GetMeResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GetTableData, GetTableErrors, GetTableResponses, GiveGrantData, GiveGrantErrors, GiveGrantResponses, ListCatalogsData, ListCatalogsErrors, ListCatalogsResponses, ListConnectionRefsData, ListConnectionRefsErrors, ListConnectionRefsResponses, ListConnectionsData, ListConnectionsErrors, ListConnectionsResponses, ListGrantsData, ListGrantsErrors, ListGrantsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListNamespacesData, ListNamespacesErrors, ListNamespacesResponses, ListPlatformProjectsData, ListPlatformProjectsErrors, ListPlatformProjectsResponses, ListServiceAccountsData, ListServiceAccountsErrors, ListServiceAccountsResponses, ListTablesData, ListTablesErrors, ListTablesResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, RevokeServiceAccountSecretData, RevokeServiceAccountSecretErrors, RevokeServiceAccountSecretResponses, TakeGrantData, TakeGrantErrors, TakeGrantResponses } from './types.gen';
+import type { AddMemberData, AddMemberErrors, AddMemberResponses, AddProjectOwnerData, AddProjectOwnerErrors, AddProjectOwnerResponses, ChangeConnectionData, ChangeConnectionErrors, ChangeConnectionResponses, ChangeMemberData, ChangeMemberErrors, ChangeMemberResponses, ChangeProjectData, ChangeProjectErrors, ChangeProjectResponses, ChangeServiceAccountData, ChangeServiceAccountErrors, ChangeServiceAccountResponses, CheckConnectionData, CheckConnectionErrors, CheckConnectionResponses, CheckUnsavedConnectionData, CheckUnsavedConnectionErrors, CheckUnsavedConnectionResponses, CreateCatalogData, CreateCatalogErrors, CreateCatalogResponses, CreateConnectionData, CreateConnectionErrors, CreateConnectionResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateServiceAccountData, CreateServiceAccountErrors, CreateServiceAccountResponses, CreateServiceAccountSecretData, CreateServiceAccountSecretErrors, CreateServiceAccountSecretResponses, DeleteCatalogData, DeleteCatalogErrors, DeleteCatalogResponses, DeleteConnectionData, DeleteConnectionErrors, DeleteConnectionResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeleteServiceAccountData, DeleteServiceAccountErrors, DeleteServiceAccountResponses, DeleteStorageData, DeleteStorageErrors, DeleteStorageResponses, DropTableData, DropTableErrors, DropTableResponses, GetCatalogData, GetCatalogErrors, GetCatalogResponses, GetConnectionData, GetConnectionErrors, GetConnectionResponses, GetMeData, GetMeErrors, GetMeResponses, GetProjectData, GetProjectErrors, GetProjectResponses, GetTableData, GetTableErrors, GetTableResponses, GiveGrantData, GiveGrantErrors, GiveGrantResponses, ListCatalogsData, ListCatalogsErrors, ListCatalogsResponses, ListConnectionRefsData, ListConnectionRefsErrors, ListConnectionRefsResponses, ListConnectionsData, ListConnectionsErrors, ListConnectionsResponses, ListGrantsData, ListGrantsErrors, ListGrantsResponses, ListMembersData, ListMembersErrors, ListMembersResponses, ListNamespacesData, ListNamespacesErrors, ListNamespacesResponses, ListPlatformProjectsData, ListPlatformProjectsErrors, ListPlatformProjectsResponses, ListServiceAccountsData, ListServiceAccountsErrors, ListServiceAccountsResponses, ListStoragesData, ListStoragesErrors, ListStoragesResponses, ListTablesData, ListTablesErrors, ListTablesResponses, RegisterStorageData, RegisterStorageErrors, RegisterStorageResponses, RemoveMemberData, RemoveMemberErrors, RemoveMemberResponses, ReplaceStorageKeyData, ReplaceStorageKeyErrors, ReplaceStorageKeyResponses, RevokeServiceAccountSecretData, RevokeServiceAccountSecretErrors, RevokeServiceAccountSecretResponses, TakeGrantData, TakeGrantErrors, TakeGrantResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -151,7 +151,7 @@ export const listCatalogs = <ThrowOnError extends boolean = true>(options: Optio
 /**
  * Create a catalog
  *
- * For the project's owners.
+ * For the project's owners. First writes, reads and deletes a test file. If a registered storage refuses, answers 422 with the reason, at the field bucket if the request must name one.
  */
 export const createCatalog = <ThrowOnError extends boolean = true>(options: Options<CreateCatalogData, ThrowOnError>): RequestResult<CreateCatalogResponses, CreateCatalogErrors, ThrowOnError> => (options.client ?? client).post<CreateCatalogResponses, CreateCatalogErrors, ThrowOnError>({
     security: [{
@@ -602,4 +602,72 @@ export const revokeServiceAccountSecret = <ThrowOnError extends boolean = true>(
         }],
     url: '/projects/{project}/service-accounts/{account}/secrets/{secret}',
     ...options
+});
+
+/**
+ * List the storage a project can use
+ *
+ * For the project's owners. Lists the built-in storage first, then what the project has registered.
+ */
+export const listStorages = <ThrowOnError extends boolean = true>(options: Options<ListStoragesData, ThrowOnError>): RequestResult<ListStoragesResponses, ListStoragesErrors, ThrowOnError> => (options.client ?? client).get<ListStoragesResponses, ListStoragesErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/storages',
+    ...options
+});
+
+/**
+ * Register an S3 storage
+ *
+ * For the project's owners. Calls AssumeRole with the key first, and saves nothing if that fails.
+ */
+export const registerStorage = <ThrowOnError extends boolean = true>(options: Options<RegisterStorageData, ThrowOnError>): RequestResult<RegisterStorageResponses, RegisterStorageErrors, ThrowOnError> => (options.client ?? client).post<RegisterStorageResponses, RegisterStorageErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/storages',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Delete a storage
+ *
+ * For the project's owners. No catalog may use it. Its buckets and files stay. The name can be used again.
+ */
+export const deleteStorage = <ThrowOnError extends boolean = true>(options: Options<DeleteStorageData, ThrowOnError>): RequestResult<DeleteStorageResponses, DeleteStorageErrors, ThrowOnError> => (options.client ?? client).delete<DeleteStorageResponses, DeleteStorageErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/storages/{storage}',
+    ...options
+});
+
+/**
+ * Replace the key of a storage
+ *
+ * For the project's owners. Calls AssumeRole with the new key first, and keeps the old one if that fails.
+ */
+export const replaceStorageKey = <ThrowOnError extends boolean = true>(options: Options<ReplaceStorageKeyData, ThrowOnError>): RequestResult<ReplaceStorageKeyResponses, ReplaceStorageKeyErrors, ThrowOnError> => (options.client ?? client).put<ReplaceStorageKeyResponses, ReplaceStorageKeyErrors, ThrowOnError>({
+    security: [{
+            in: 'cookie',
+            name: 'coralspace_session',
+            type: 'apiKey'
+        }],
+    url: '/projects/{project}/storages/{storage}/key',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });

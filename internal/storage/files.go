@@ -20,10 +20,11 @@ var (
 	ErrFileTooLong = errors.New("the file is too long")
 )
 
-// The files in a project's buckets, reached as its user.
+// The files in a catalog's bucket, reached as the storage's user for its project.
 type Files struct {
-	storage rustFS
+	storage remote
 	user    aws.Credentials
+	access  aws.CredentialsProvider
 }
 
 // The files whose names start with the path and a slash.
@@ -31,14 +32,21 @@ type Folder struct {
 	Bucket, Path string
 }
 
-// The project has a catalog, and with it a user.
-func (s *Storages) FilesOf(ctx context.Context, queries *sqlc.Queries, project uuid.UUID) (Files, error) {
-	user, _, err := s.projectUser(ctx, queries, project)
-	return Files{s.builtIn, user}, err
+// The project has a catalog in the storage, and with it a user there.
+func (s *Storages) FilesOf(ctx context.Context, queries *sqlc.Queries, project, storage uuid.UUID) (Files, error) {
+	if storage == s.builtInID {
+		user, _, err := s.projectUser(ctx, queries, project)
+		return Files{s.builtIn.remote, user, fixed(user)}, err
+	}
+	outside, err := s.registered(ctx, queries, storage)
+	if err != nil {
+		return Files{}, err
+	}
+	return Files{outside.remote, outside.user, outside.access(outside.user)}, nil
 }
 
 func (f Files) Read(ctx context.Context, bucket, name string, longest int64) ([]byte, error) {
-	object, err := f.storage.s3(f.user).GetObject(ctx, &s3.GetObjectInput{Bucket: &bucket, Key: &name})
+	object, err := f.storage.s3(f.access).GetObject(ctx, &s3.GetObjectInput{Bucket: &bucket, Key: &name})
 	if _, missing := errors.AsType[*types.NoSuchKey](err); missing {
 		return nil, ErrNoFile
 	}
@@ -57,7 +65,7 @@ func (f Files) Read(ctx context.Context, bucket, name string, longest int64) ([]
 }
 
 func (f Files) Write(ctx context.Context, bucket, name string, content []byte) error {
-	_, err := f.storage.s3(f.user).PutObject(ctx, &s3.PutObjectInput{Bucket: &bucket, Key: &name, Body: bytes.NewReader(content)})
+	_, err := f.storage.s3(f.access).PutObject(ctx, &s3.PutObjectInput{Bucket: &bucket, Key: &name, Body: bytes.NewReader(content)})
 	if err != nil {
 		return fmt.Errorf("write %q into bucket %q: %w", name, bucket, err)
 	}
@@ -66,7 +74,7 @@ func (f Files) Write(ctx context.Context, bucket, name string, content []byte) e
 
 // After an error some files are left, and the caller can try again.
 func (f Files) DeleteFolder(ctx context.Context, folder Folder) error {
-	client := f.storage.s3(f.user)
+	client := f.storage.s3(f.access)
 	pages := s3.NewListObjectsV2Paginator(client, &s3.ListObjectsV2Input{Bucket: &folder.Bucket, Prefix: aws.String(folder.Path + "/")})
 	for pages.HasMorePages() {
 		page, err := pages.NextPage(ctx)

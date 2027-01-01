@@ -80,19 +80,33 @@ CREATE TABLE signing_keys (
 
 CREATE TABLE storages (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    kind text NOT NULL CHECK (kind = 'built_in'),
+    kind text NOT NULL CHECK (kind IN ('built_in', 's3')),
+    -- The built-in one serves every project, and serve is configured with its key.
+    project_id uuid REFERENCES projects ON DELETE CASCADE,
+    name text,
     endpoint text NOT NULL,
-    published_endpoint text NOT NULL,
-    region text NOT NULL
+    published_endpoint text,
+    region text NOT NULL,
+    path_style boolean NOT NULL,
+    access_key_id text,
+    secret_key_sealed bytea,
+    role_arn text,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    key_replaced_at timestamptz,
+    CHECK (kind = 'built_in' OR (
+        project_id IS NOT NULL AND name IS NOT NULL AND access_key_id IS NOT NULL AND secret_key_sealed IS NOT NULL
+    ))
 );
 CREATE UNIQUE INDEX storages_built_in ON storages (kind) WHERE kind = 'built_in';
+CREATE UNIQUE INDEX storages_name ON storages (project_id, name);
 
 CREATE TABLE catalogs (
     id uuid PRIMARY KEY,
     -- Without ON DELETE: a project that holds a catalog is not deleted.
     project_id uuid NOT NULL CONSTRAINT catalogs_project REFERENCES projects,
     name text NOT NULL,
-    storage_id uuid NOT NULL REFERENCES storages,
+    -- Without ON DELETE: a storage that a catalog uses is not deleted.
+    storage_id uuid NOT NULL CONSTRAINT catalogs_storage REFERENCES storages,
     bucket text NOT NULL,
     created_at timestamptz NOT NULL DEFAULT now()
 );

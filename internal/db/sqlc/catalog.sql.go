@@ -86,7 +86,7 @@ func (q *Queries) CreateTable(ctx context.Context, arg CreateTableParams) error 
 }
 
 const deleteCatalog = `-- name: DeleteCatalog :one
-DELETE FROM catalogs WHERE project_id = $1 AND name = $2 RETURNING bucket
+DELETE FROM catalogs WHERE project_id = $1 AND name = $2 RETURNING storage_id, bucket
 `
 
 type DeleteCatalogParams struct {
@@ -94,11 +94,16 @@ type DeleteCatalogParams struct {
 	Name      string
 }
 
-func (q *Queries) DeleteCatalog(ctx context.Context, arg DeleteCatalogParams) (string, error) {
+type DeleteCatalogRow struct {
+	StorageID uuid.UUID
+	Bucket    string
+}
+
+func (q *Queries) DeleteCatalog(ctx context.Context, arg DeleteCatalogParams) (DeleteCatalogRow, error) {
 	row := q.db.QueryRow(ctx, deleteCatalog, arg.ProjectID, arg.Name)
-	var bucket string
-	err := row.Scan(&bucket)
-	return bucket, err
+	var i DeleteCatalogRow
+	err := row.Scan(&i.StorageID, &i.Bucket)
+	return i, err
 }
 
 const deleteNamespace = `-- name: DeleteNamespace :execrows
@@ -168,7 +173,7 @@ func (q *Queries) FindTableConflict(ctx context.Context, arg FindTableConflictPa
 }
 
 const getCatalog = `-- name: GetCatalog :one
-SELECT id, name, bucket, created_at FROM catalogs WHERE project_id = $1 AND name = $2
+SELECT id, name, storage_id, bucket, created_at FROM catalogs WHERE project_id = $1 AND name = $2
 `
 
 type GetCatalogParams struct {
@@ -179,6 +184,7 @@ type GetCatalogParams struct {
 type GetCatalogRow struct {
 	ID        uuid.UUID
 	Name      string
+	StorageID uuid.UUID
 	Bucket    string
 	CreatedAt time.Time
 }
@@ -189,6 +195,7 @@ func (q *Queries) GetCatalog(ctx context.Context, arg GetCatalogParams) (GetCata
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
+		&i.StorageID,
 		&i.Bucket,
 		&i.CreatedAt,
 	)
@@ -196,7 +203,7 @@ func (q *Queries) GetCatalog(ctx context.Context, arg GetCatalogParams) (GetCata
 }
 
 const getCatalogByID = `-- name: GetCatalogByID :one
-SELECT name, bucket FROM catalogs WHERE id = $1 AND project_id = $2
+SELECT name, storage_id, bucket FROM catalogs WHERE id = $1 AND project_id = $2
 `
 
 type GetCatalogByIDParams struct {
@@ -205,14 +212,15 @@ type GetCatalogByIDParams struct {
 }
 
 type GetCatalogByIDRow struct {
-	Name   string
-	Bucket string
+	Name      string
+	StorageID uuid.UUID
+	Bucket    string
 }
 
 func (q *Queries) GetCatalogByID(ctx context.Context, arg GetCatalogByIDParams) (GetCatalogByIDRow, error) {
 	row := q.db.QueryRow(ctx, getCatalogByID, arg.ID, arg.ProjectID)
 	var i GetCatalogByIDRow
-	err := row.Scan(&i.Name, &i.Bucket)
+	err := row.Scan(&i.Name, &i.StorageID, &i.Bucket)
 	return i, err
 }
 

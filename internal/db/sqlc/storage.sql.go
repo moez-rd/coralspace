@@ -11,6 +11,23 @@ import (
 	"uuid"
 )
 
+const deleteStorage = `-- name: DeleteStorage :execrows
+DELETE FROM storages WHERE project_id = $1::uuid AND name = $2::text
+`
+
+type DeleteStorageParams struct {
+	ProjectID uuid.UUID
+	Name      string
+}
+
+func (q *Queries) DeleteStorage(ctx context.Context, arg DeleteStorageParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteStorage, arg.ProjectID, arg.Name)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getBuiltInKey = `-- name: GetBuiltInKey :one
 SELECT built_in_access_key, built_in_secret_key_sealed FROM projects WHERE id = $1
 `
@@ -24,6 +41,61 @@ func (q *Queries) GetBuiltInKey(ctx context.Context, id uuid.UUID) (GetBuiltInKe
 	row := q.db.QueryRow(ctx, getBuiltInKey, id)
 	var i GetBuiltInKeyRow
 	err := row.Scan(&i.BuiltInAccessKey, &i.BuiltInSecretKeySealed)
+	return i, err
+}
+
+const getRegisteredStorage = `-- name: GetRegisteredStorage :one
+SELECT id, kind, project_id, name, endpoint, published_endpoint, region, path_style, access_key_id, secret_key_sealed, role_arn, created_at, key_replaced_at FROM storages WHERE project_id = $1::uuid AND name = $2::text
+`
+
+type GetRegisteredStorageParams struct {
+	ProjectID uuid.UUID
+	Name      string
+}
+
+func (q *Queries) GetRegisteredStorage(ctx context.Context, arg GetRegisteredStorageParams) (Storage, error) {
+	row := q.db.QueryRow(ctx, getRegisteredStorage, arg.ProjectID, arg.Name)
+	var i Storage
+	err := row.Scan(
+		&i.ID,
+		&i.Kind,
+		&i.ProjectID,
+		&i.Name,
+		&i.Endpoint,
+		&i.PublishedEndpoint,
+		&i.Region,
+		&i.PathStyle,
+		&i.AccessKeyID,
+		&i.SecretKeySealed,
+		&i.RoleArn,
+		&i.CreatedAt,
+		&i.KeyReplacedAt,
+	)
+	return i, err
+}
+
+const getStorage = `-- name: GetStorage :one
+SELECT id, kind, project_id, name, endpoint, published_endpoint, region, path_style, access_key_id, secret_key_sealed, role_arn, created_at, key_replaced_at FROM storages WHERE id = $1
+`
+
+func (q *Queries) GetStorage(ctx context.Context, id uuid.UUID) (Storage, error) {
+	row := q.db.QueryRow(ctx, getStorage, id)
+	var i Storage
+	err := row.Scan(
+		&i.ID,
+		&i.Kind,
+		&i.ProjectID,
+		&i.Name,
+		&i.Endpoint,
+		&i.PublishedEndpoint,
+		&i.Region,
+		&i.PathStyle,
+		&i.AccessKeyID,
+		&i.SecretKeySealed,
+		&i.RoleArn,
+		&i.CreatedAt,
+		&i.KeyReplacedAt,
+	)
 	return i, err
 }
 
@@ -56,9 +128,124 @@ func (q *Queries) ListBuckets(ctx context.Context, arg ListBucketsParams) ([]str
 	return items, nil
 }
 
+const listStorages = `-- name: ListStorages :many
+SELECT s.id, s.kind, s.project_id, s.name, s.endpoint, s.published_endpoint, s.region, s.path_style, s.access_key_id, s.secret_key_sealed, s.role_arn, s.created_at, s.key_replaced_at, ARRAY(
+    SELECT c.name FROM catalogs c WHERE c.storage_id = s.id AND c.project_id = $1 ORDER BY c.name
+)::text[] AS catalogs
+FROM storages s
+WHERE s.kind = 'built_in' OR s.project_id = $1
+ORDER BY s.kind, s.name
+`
+
+type ListStoragesRow struct {
+	Storage  Storage
+	Catalogs []string
+}
+
+func (q *Queries) ListStorages(ctx context.Context, projectID uuid.UUID) ([]ListStoragesRow, error) {
+	rows, err := q.db.Query(ctx, listStorages, projectID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListStoragesRow
+	for rows.Next() {
+		var i ListStoragesRow
+		if err := rows.Scan(
+			&i.Storage.ID,
+			&i.Storage.Kind,
+			&i.Storage.ProjectID,
+			&i.Storage.Name,
+			&i.Storage.Endpoint,
+			&i.Storage.PublishedEndpoint,
+			&i.Storage.Region,
+			&i.Storage.PathStyle,
+			&i.Storage.AccessKeyID,
+			&i.Storage.SecretKeySealed,
+			&i.Storage.RoleArn,
+			&i.Storage.CreatedAt,
+			&i.Storage.KeyReplacedAt,
+			&i.Catalogs,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const registerStorage = `-- name: RegisterStorage :one
+INSERT INTO storages (kind, project_id, name, endpoint, region, path_style, access_key_id, secret_key_sealed, role_arn)
+VALUES ('s3', $1::uuid, $2::text, $3, $4, $5, $6::text, $7, $8)
+RETURNING id, kind, project_id, name, endpoint, published_endpoint, region, path_style, access_key_id, secret_key_sealed, role_arn, created_at, key_replaced_at
+`
+
+type RegisterStorageParams struct {
+	ProjectID       uuid.UUID
+	Name            string
+	Endpoint        string
+	Region          string
+	PathStyle       bool
+	AccessKeyID     string
+	SecretKeySealed []byte
+	RoleArn         *string
+}
+
+func (q *Queries) RegisterStorage(ctx context.Context, arg RegisterStorageParams) (Storage, error) {
+	row := q.db.QueryRow(ctx, registerStorage,
+		arg.ProjectID,
+		arg.Name,
+		arg.Endpoint,
+		arg.Region,
+		arg.PathStyle,
+		arg.AccessKeyID,
+		arg.SecretKeySealed,
+		arg.RoleArn,
+	)
+	var i Storage
+	err := row.Scan(
+		&i.ID,
+		&i.Kind,
+		&i.ProjectID,
+		&i.Name,
+		&i.Endpoint,
+		&i.PublishedEndpoint,
+		&i.Region,
+		&i.PathStyle,
+		&i.AccessKeyID,
+		&i.SecretKeySealed,
+		&i.RoleArn,
+		&i.CreatedAt,
+		&i.KeyReplacedAt,
+	)
+	return i, err
+}
+
+const replaceStorageKey = `-- name: ReplaceStorageKey :execrows
+UPDATE storages SET access_key_id = $1::text, secret_key_sealed = $2, key_replaced_at = now()
+WHERE id = $3
+`
+
+type ReplaceStorageKeyParams struct {
+	AccessKeyID     string
+	SecretKeySealed []byte
+	ID              uuid.UUID
+}
+
+func (q *Queries) ReplaceStorageKey(ctx context.Context, arg ReplaceStorageKeyParams) (int64, error) {
+	result, err := q.db.Exec(ctx, replaceStorageKey, arg.AccessKeyID, arg.SecretKeySealed, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const saveBuiltInStorage = `-- name: SaveBuiltInStorage :one
-INSERT INTO storages (kind, endpoint, published_endpoint, region)
-VALUES ('built_in', $1, $2, $3)
+INSERT INTO storages (kind, endpoint, published_endpoint, region, path_style)
+VALUES ('built_in', $1, $2, $3, true)
 ON CONFLICT (kind) WHERE kind = 'built_in' DO UPDATE
 SET endpoint = excluded.endpoint, published_endpoint = excluded.published_endpoint, region = excluded.region
 RETURNING id
@@ -66,7 +253,7 @@ RETURNING id
 
 type SaveBuiltInStorageParams struct {
 	Endpoint          string
-	PublishedEndpoint string
+	PublishedEndpoint *string
 	Region            string
 }
 

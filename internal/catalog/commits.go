@@ -131,7 +131,7 @@ func (c *Catalogs) change(ctx context.Context, queries *sqlc.Queries, in opened,
 		}
 		changed = append(changed, tables[i])
 	}
-	files, err := c.storages.FilesOf(ctx, queries, in.project)
+	files, err := c.storages.FilesOf(ctx, queries, in.project, in.storage)
 	if err != nil {
 		return nil, err
 	}

@@ -174,9 +174,17 @@ export type Namespace = {
 
 export type NewCatalog = {
     /**
+     * An empty bucket of that storage, for when its key may not make one. Left out, the catalog gets a new bucket.
+     */
+    bucket?: string;
+    /**
      * 1 to 40 lowercase letters, digits and _, starting with a letter. Unique in the project, and fixed.
      */
     name: string;
+    /**
+     * The name of a storage that the project has registered. The built-in storage if left out.
+     */
+    storage?: string;
 };
 
 export type NewConnection = {
@@ -289,6 +297,36 @@ export type NewServiceAccount = {
     name: string;
 };
 
+export type NewStorage = {
+    accessKeyId: string;
+    /**
+     * Starts with https:// or http://. Fixed.
+     */
+    endpoint: string;
+    /**
+     * 1 to 40 lowercase letters, digits and _, starting with a letter. Unique in the project, and fixed.
+     */
+    name: string;
+    /**
+     * Most S3 outside AWS needs it.
+     */
+    pathStyle?: boolean;
+    /**
+     * us-east-1 if left out. AWS needs it.
+     */
+    region?: string;
+    /**
+     * The role that the key assumes. AWS needs it.
+     */
+    roleArn?: string;
+    secretAccessKey: string;
+};
+
+export type NewStorageKey = {
+    accessKeyId: string;
+    secretAccessKey: string;
+};
+
 export type Owner = {
     email: string;
     name: string;
@@ -392,6 +430,38 @@ export type Snapshot = {
      */
     rows: number | null;
     writtenAt: string;
+};
+
+export type Storage = {
+    /**
+     * Of a registered storage. No answer holds the secret access key.
+     */
+    accessKeyId?: string;
+    /**
+     * The project's catalogs that keep their files there.
+     */
+    catalogs: Array<string>;
+    createdAt: string;
+    endpoint: string;
+    keyReplacedAt?: string;
+    /**
+     * built_in comes with the platform and serves every project. s3 is registered by the project.
+     */
+    kind: 'built_in' | 's3';
+    /**
+     * Of a registered storage.
+     */
+    name?: string;
+    /**
+     * Whether the bucket is in the path of a URL, and not in its host.
+     */
+    pathStyle: boolean;
+    /**
+     * Where engines outside the platform reach the built-in storage.
+     */
+    publishedEndpoint?: string;
+    region: string;
+    roleArn?: string;
 };
 
 export type Table = {
@@ -2162,3 +2232,203 @@ export type RevokeServiceAccountSecretResponses = {
 };
 
 export type RevokeServiceAccountSecretResponse = RevokeServiceAccountSecretResponses[keyof RevokeServiceAccountSecretResponses];
+
+export type ListStoragesData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/projects/{project}/storages';
+};
+
+export type ListStoragesErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type ListStoragesError = ListStoragesErrors[keyof ListStoragesErrors];
+
+export type ListStoragesResponses = {
+    /**
+     * OK
+     */
+    200: Array<Storage>;
+};
+
+export type ListStoragesResponse = ListStoragesResponses[keyof ListStoragesResponses];
+
+export type RegisterStorageData = {
+    body: NewStorage;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/projects/{project}/storages';
+};
+
+export type RegisterStorageErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Conflict
+     */
+    409: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type RegisterStorageError = RegisterStorageErrors[keyof RegisterStorageErrors];
+
+export type RegisterStorageResponses = {
+    /**
+     * Created
+     */
+    201: Storage;
+};
+
+export type RegisterStorageResponse = RegisterStorageResponses[keyof RegisterStorageResponses];
+
+export type DeleteStorageData = {
+    body?: never;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        /**
+         * The storage's name.
+         */
+        storage: string;
+    };
+    query?: never;
+    url: '/projects/{project}/storages/{storage}';
+};
+
+export type DeleteStorageErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Conflict
+     */
+    409: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type DeleteStorageError = DeleteStorageErrors[keyof DeleteStorageErrors];
+
+export type DeleteStorageResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteStorageResponse = DeleteStorageResponses[keyof DeleteStorageResponses];
+
+export type ReplaceStorageKeyData = {
+    body: NewStorageKey;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+        /**
+         * The storage's name.
+         */
+        storage: string;
+    };
+    query?: never;
+    url: '/projects/{project}/storages/{storage}/key';
+};
+
+export type ReplaceStorageKeyErrors = {
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+};
+
+export type ReplaceStorageKeyError = ReplaceStorageKeyErrors[keyof ReplaceStorageKeyErrors];
+
+export type ReplaceStorageKeyResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type ReplaceStorageKeyResponse = ReplaceStorageKeyResponses[keyof ReplaceStorageKeyResponses];

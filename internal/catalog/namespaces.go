@@ -40,6 +40,7 @@ type opened struct {
 	id      uuid.UUID
 	project uuid.UUID
 	name    string
+	storage uuid.UUID
 	bucket  string
 	reach   access.Reach
 }
@@ -75,7 +76,7 @@ func (c *Catalogs) open(ctx context.Context, bearer access.Bearer, r *http.Reque
 	if reach.Check(access.Read, access.Object{Catalog: found.Name}) != access.Allowed {
 		return opened{}, errNoWarehouse
 	}
-	return opened{id, bearer.Project, found.Name, found.Bucket, reach}, nil
+	return opened{id, bearer.Project, found.Name, found.StorageID, found.Bucket, reach}, nil
 }
 
 type properties map[string]string

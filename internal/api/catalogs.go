@@ -2,12 +2,14 @@ package api
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/moez-rd/coralspace/internal/catalog"
+	"github.com/moez-rd/coralspace/internal/storage"
 )
 
 type Catalog struct {
@@ -16,7 +18,9 @@ type Catalog struct {
 }
 
 type NewCatalog struct {
-	Name string `json:"name" doc:"1 to 40 lowercase letters, digits and _, starting with a letter. Unique in the project, and fixed."`
+	Name    string `json:"name" doc:"1 to 40 lowercase letters, digits and _, starting with a letter. Unique in the project, and fixed."`
+	Storage string `json:"storage,omitempty" doc:"The name of a storage that the project has registered. The built-in storage if left out."`
+	Bucket  string `json:"bucket,omitempty" doc:"An empty bucket of that storage, for when its key may not make one. Left out, the catalog gets a new bucket."`
 }
 
 type Namespace struct {
@@ -57,11 +61,15 @@ func catalogRoutes(api huma.API, catalogs *catalog.Catalogs) {
 		Path:          "/projects/{project}/catalogs",
 		DefaultStatus: http.StatusCreated,
 		Summary:       "Create a catalog",
-		Description:   "For the project's owners.",
-		Tags:          tags,
-		Errors:        []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusConflict},
+		Description: "For the project's owners. First writes, reads and deletes a test file. If a registered storage refuses, " +
+			"answers 422 with the reason, at the field bucket if the request must name one.",
+		Tags:   tags,
+		Errors: []int{http.StatusUnauthorized, http.StatusForbidden, http.StatusNotFound, http.StatusConflict},
 	}, func(ctx context.Context, input *toProject[NewCatalog]) (*body[Catalog], error) {
-		created, err := catalogs.Create(ctx, userOf(ctx), input.Project, input.Body.Name)
+		created, err := catalogs.Create(ctx, userOf(ctx), input.Project, catalog.NewCatalog(input.Body))
+		if errors.Is(err, storage.ErrNotFound) {
+			err = atField{err, "storage"}
+		}
 		if err != nil {
 			return nil, err
 		}

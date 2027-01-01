@@ -244,7 +244,7 @@ func TestCheckGivesUpOnASilentServer(t *testing.T) {
 	c := startConnecting(t)
 	c.outside.serve("203.0.113.30:5432", silent)
 	got := c.owner.checkUnsaved(input{"postgres": c.postgres(input{"host": "203.0.113.30"}), "secret": "x"})
-	mustBe(t, got, 422, "203.0.113.30 did not answer within 10s", "postgres.host")
+	mustBe(t, got, 422, "203.0.113.30 did not answer in time", "postgres.host")
 }
 
 func TestServeConnectsToNoPlatformOrMachineAddressForAUser(t *testing.T) {

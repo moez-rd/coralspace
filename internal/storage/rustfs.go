@@ -16,7 +16,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/aws/signer/v4"
 	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
-	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/smithy-go"
 	smithyhttp "github.com/aws/smithy-go/transport/http"
@@ -30,32 +29,21 @@ var (
 
 // The built-in RustFS, as its admin.
 type rustFS struct {
-	endpoint, published *url.URL
-	region              string
-	admin               aws.Credentials
+	remote
+	admin aws.Credentials
 }
 
 func newRustFS(builtIn BuiltIn) rustFS {
 	return rustFS{
-		endpoint:  builtIn.Endpoint,
-		published: builtIn.PublishedEndpoint,
-		region:    builtIn.Region,
-		admin:     aws.Credentials{AccessKeyID: builtIn.AdminAccessKey, SecretAccessKey: builtIn.AdminSecretKey},
+		remote: remote{
+			endpoint: builtIn.Endpoint, published: builtIn.PublishedEndpoint, region: builtIn.Region, pathStyle: true, client: s3Client,
+		},
+		admin: aws.Credentials{AccessKeyID: builtIn.AdminAccessKey, SecretAccessKey: builtIn.AdminSecretKey},
 	}
 }
 
-func (r rustFS) s3(key aws.Credentials) *s3.Client {
-	return s3.New(s3.Options{
-		BaseEndpoint: aws.String(r.endpoint.String()),
-		Region:       r.region,
-		UsePathStyle: true,
-		Credentials:  credentials.StaticCredentialsProvider{Value: key},
-		HTTPClient:   s3Client,
-	})
-}
-
 func (r rustFS) makeBucket(ctx context.Context, bucket string) error {
-	if _, err := r.s3(r.admin).CreateBucket(ctx, &s3.CreateBucketInput{Bucket: &bucket}); err != nil {
+	if _, err := r.s3(fixed(r.admin)).CreateBucket(ctx, &s3.CreateBucketInput{Bucket: &bucket}); err != nil {
 		return fmt.Errorf("make bucket %q: %w", bucket, err)
 	}
 	return nil
@@ -64,7 +52,7 @@ func (r rustFS) makeBucket(ctx context.Context, bucket string) error {
 // With everything in it. A bucket that is not there is no error.
 func (r rustFS) deleteBucket(ctx context.Context, bucket string) error {
 	withFiles := s3.WithAPIOptions(smithyhttp.SetHeaderValue("x-rustfs-force-delete", "true"))
-	_, err := r.s3(r.admin).DeleteBucket(ctx, &s3.DeleteBucketInput{Bucket: &bucket}, withFiles)
+	_, err := r.s3(fixed(r.admin)).DeleteBucket(ctx, &s3.DeleteBucketInput{Bucket: &bucket}, withFiles)
 	if err != nil && !isGone(err) {
 		return fmt.Errorf("delete bucket %q: %w", bucket, err)
 	}

@@ -100,7 +100,7 @@ func (c *Connections) Get(ctx context.Context, member access.User, projectName, 
 }
 
 func (c *Connections) Create(ctx context.Context, owner access.User, projectName, name string, fields Fields, secret string) (Connection, error) {
-	if _, err := c.owned(ctx, owner, projectName); err != nil {
+	if _, err := c.projects.Owned(ctx, owner, projectName); err != nil {
 		return Connection{}, err
 	}
 	if err := project.CheckName(name); err != nil {
@@ -132,7 +132,7 @@ func (c *Connections) Create(ctx context.Context, owner access.User, projectName
 
 // Checks the connection first, unless only its name changes.
 func (c *Connections) Change(ctx context.Context, owner access.User, projectName, name string, change Change) (Connection, error) {
-	found, err := c.owned(ctx, owner, projectName)
+	found, err := c.projects.Owned(ctx, owner, projectName)
 	if err != nil {
 		return Connection{}, err
 	}
@@ -208,7 +208,7 @@ func (c *Connections) Check(ctx context.Context, member access.User, projectName
 
 // Checks what an owner is about to save: a new connection if the name is empty, else a change of that one.
 func (c *Connections) CheckUnsaved(ctx context.Context, owner access.User, projectName, name string, fields Fields, secret *string) error {
-	project, err := c.owned(ctx, owner, projectName)
+	project, err := c.projects.Owned(ctx, owner, projectName)
 	if err != nil {
 		return err
 	}
@@ -251,14 +251,6 @@ func (c *Connections) check(ctx context.Context, fields Fields, secret string) e
 	ctx, cancel := context.WithTimeout(ctx, checkTimeout)
 	defer cancel()
 	return fields.check(ctx, c.guard, secret)
-}
-
-func (c *Connections) owned(ctx context.Context, user access.User, name string) (project.Project, error) {
-	found, err := c.projects.Get(ctx, user, name)
-	if err == nil && found.Role != access.Owner {
-		err = project.ErrOwnersOnly
-	}
-	return found, err
 }
 
 type savedConnection struct {

@@ -27,6 +27,8 @@ import { Route as AppPProjectCatalogsCatalogRouteImport } from './routes/_app/p/
 import { Route as AppPProjectCatalogsNewCatalogRouteImport } from './routes/_app/p/$project/catalogs/new-catalog'
 import { Route as AppPProjectConnectionsIndexRouteImport } from './routes/_app/p/$project/connections/index'
 import { Route as AppPProjectConnectionsConnectionRouteImport } from './routes/_app/p/$project/connections/$connection'
+import { Route as AppPProjectStorageIndexRouteImport } from './routes/_app/p/$project/storage/index'
+import { Route as AppPProjectStorageAddStorageRouteImport } from './routes/_app/p/$project/storage/add-storage'
 import { Route as AppPProjectCatalogsCatalogIndexRouteImport } from './routes/_app/p/$project/catalogs/$catalog/index'
 import { Route as AppPProjectCatalogsCatalogNamespaceRouteImport } from './routes/_app/p/$project/catalogs/$catalog/$namespace'
 import { Route as AppPProjectConnectionsConnectionIndexRouteImport } from './routes/_app/p/$project/connections/$connection/index'
@@ -135,6 +137,17 @@ const AppPProjectConnectionsConnectionRoute =
     path: '/connections/$connection',
     getParentRoute: () => AppPProjectRoute,
   } as any)
+const AppPProjectStorageIndexRoute = AppPProjectStorageIndexRouteImport.update({
+  id: '/storage/',
+  path: '/storage/',
+  getParentRoute: () => AppPProjectRoute,
+} as any)
+const AppPProjectStorageAddStorageRoute =
+  AppPProjectStorageAddStorageRouteImport.update({
+    id: '/storage/add-storage',
+    path: '/storage/add-storage',
+    getParentRoute: () => AppPProjectRoute,
+  } as any)
 const AppPProjectCatalogsCatalogIndexRoute =
   AppPProjectCatalogsCatalogIndexRouteImport.update({
     id: '/',
@@ -217,9 +230,11 @@ export interface FileRoutesByFullPath {
   '/p/$project/catalogs/$catalog': typeof AppPProjectCatalogsCatalogRouteWithChildren
   '/p/$project/catalogs/new-catalog': typeof AppPProjectCatalogsNewCatalogRoute
   '/p/$project/connections/$connection': typeof AppPProjectConnectionsConnectionRouteWithChildren
+  '/p/$project/storage/add-storage': typeof AppPProjectStorageAddStorageRoute
   '/p/$project/access/': typeof AppPProjectAccessIndexRoute
   '/p/$project/catalogs/': typeof AppPProjectCatalogsIndexRoute
   '/p/$project/connections/': typeof AppPProjectConnectionsIndexRoute
+  '/p/$project/storage/': typeof AppPProjectStorageIndexRoute
   '/p/$project/catalogs/$catalog/$namespace': typeof AppPProjectCatalogsCatalogNamespaceRouteWithChildren
   '/p/$project/connections/$connection/edit': typeof AppPProjectConnectionsConnectionEditRoute
   '/p/$project/connections/new-connection/$kind': typeof AppPProjectConnectionsNewConnectionKindRoute
@@ -243,9 +258,11 @@ export interface FileRoutesByTo {
   '/p/$project/access/members': typeof AppPProjectAccessMembersRoute
   '/p/$project/access/service-accounts': typeof AppPProjectAccessServiceAccountsRoute
   '/p/$project/catalogs/new-catalog': typeof AppPProjectCatalogsNewCatalogRoute
+  '/p/$project/storage/add-storage': typeof AppPProjectStorageAddStorageRoute
   '/p/$project/access': typeof AppPProjectAccessIndexRoute
   '/p/$project/catalogs': typeof AppPProjectCatalogsIndexRoute
   '/p/$project/connections': typeof AppPProjectConnectionsIndexRoute
+  '/p/$project/storage': typeof AppPProjectStorageIndexRoute
   '/p/$project/connections/$connection/edit': typeof AppPProjectConnectionsConnectionEditRoute
   '/p/$project/connections/new-connection/$kind': typeof AppPProjectConnectionsNewConnectionKindRoute
   '/p/$project/catalogs/$catalog': typeof AppPProjectCatalogsCatalogIndexRoute
@@ -273,9 +290,11 @@ export interface FileRoutesById {
   '/_app/p/$project/catalogs/$catalog': typeof AppPProjectCatalogsCatalogRouteWithChildren
   '/_app/p/$project/catalogs/new-catalog': typeof AppPProjectCatalogsNewCatalogRoute
   '/_app/p/$project/connections/$connection': typeof AppPProjectConnectionsConnectionRouteWithChildren
+  '/_app/p/$project/storage/add-storage': typeof AppPProjectStorageAddStorageRoute
   '/_app/p/$project/access/': typeof AppPProjectAccessIndexRoute
   '/_app/p/$project/catalogs/': typeof AppPProjectCatalogsIndexRoute
   '/_app/p/$project/connections/': typeof AppPProjectConnectionsIndexRoute
+  '/_app/p/$project/storage/': typeof AppPProjectStorageIndexRoute
   '/_app/p/$project/catalogs/$catalog/$namespace': typeof AppPProjectCatalogsCatalogNamespaceRouteWithChildren
   '/_app/p/$project/connections/$connection/edit': typeof AppPProjectConnectionsConnectionEditRoute
   '/_app/p/$project/connections/new-connection/$kind': typeof AppPProjectConnectionsNewConnectionKindRoute
@@ -305,9 +324,11 @@ export interface FileRouteTypes {
     | '/p/$project/catalogs/$catalog'
     | '/p/$project/catalogs/new-catalog'
     | '/p/$project/connections/$connection'
+    | '/p/$project/storage/add-storage'
     | '/p/$project/access/'
     | '/p/$project/catalogs/'
     | '/p/$project/connections/'
+    | '/p/$project/storage/'
     | '/p/$project/catalogs/$catalog/$namespace'
     | '/p/$project/connections/$connection/edit'
     | '/p/$project/connections/new-connection/$kind'
@@ -331,9 +352,11 @@ export interface FileRouteTypes {
     | '/p/$project/access/members'
     | '/p/$project/access/service-accounts'
     | '/p/$project/catalogs/new-catalog'
+    | '/p/$project/storage/add-storage'
     | '/p/$project/access'
     | '/p/$project/catalogs'
     | '/p/$project/connections'
+    | '/p/$project/storage'
     | '/p/$project/connections/$connection/edit'
     | '/p/$project/connections/new-connection/$kind'
     | '/p/$project/catalogs/$catalog'
@@ -360,9 +383,11 @@ export interface FileRouteTypes {
     | '/_app/p/$project/catalogs/$catalog'
     | '/_app/p/$project/catalogs/new-catalog'
     | '/_app/p/$project/connections/$connection'
+    | '/_app/p/$project/storage/add-storage'
     | '/_app/p/$project/access/'
     | '/_app/p/$project/catalogs/'
     | '/_app/p/$project/connections/'
+    | '/_app/p/$project/storage/'
     | '/_app/p/$project/catalogs/$catalog/$namespace'
     | '/_app/p/$project/connections/$connection/edit'
     | '/_app/p/$project/connections/new-connection/$kind'
@@ -507,6 +532,20 @@ declare module '@tanstack/react-router' {
       path: '/connections/$connection'
       fullPath: '/p/$project/connections/$connection'
       preLoaderRoute: typeof AppPProjectConnectionsConnectionRouteImport
+      parentRoute: typeof AppPProjectRoute
+    }
+    '/_app/p/$project/storage/': {
+      id: '/_app/p/$project/storage/'
+      path: '/storage'
+      fullPath: '/p/$project/storage/'
+      preLoaderRoute: typeof AppPProjectStorageIndexRouteImport
+      parentRoute: typeof AppPProjectRoute
+    }
+    '/_app/p/$project/storage/add-storage': {
+      id: '/_app/p/$project/storage/add-storage'
+      path: '/storage/add-storage'
+      fullPath: '/p/$project/storage/add-storage'
+      preLoaderRoute: typeof AppPProjectStorageAddStorageRouteImport
       parentRoute: typeof AppPProjectRoute
     }
     '/_app/p/$project/catalogs/$catalog/': {
@@ -686,8 +725,10 @@ interface AppPProjectRouteChildren {
   AppPProjectAccessMembersRoute: typeof AppPProjectAccessMembersRoute
   AppPProjectAccessServiceAccountsRoute: typeof AppPProjectAccessServiceAccountsRoute
   AppPProjectConnectionsConnectionRoute: typeof AppPProjectConnectionsConnectionRouteWithChildren
+  AppPProjectStorageAddStorageRoute: typeof AppPProjectStorageAddStorageRoute
   AppPProjectAccessIndexRoute: typeof AppPProjectAccessIndexRoute
   AppPProjectConnectionsIndexRoute: typeof AppPProjectConnectionsIndexRoute
+  AppPProjectStorageIndexRoute: typeof AppPProjectStorageIndexRoute
   AppPProjectConnectionsNewConnectionKindRoute: typeof AppPProjectConnectionsNewConnectionKindRoute
   AppPProjectConnectionsNewConnectionIndexRoute: typeof AppPProjectConnectionsNewConnectionIndexRoute
 }
@@ -701,8 +742,10 @@ const AppPProjectRouteChildren: AppPProjectRouteChildren = {
   AppPProjectAccessServiceAccountsRoute: AppPProjectAccessServiceAccountsRoute,
   AppPProjectConnectionsConnectionRoute:
     AppPProjectConnectionsConnectionRouteWithChildren,
+  AppPProjectStorageAddStorageRoute: AppPProjectStorageAddStorageRoute,
   AppPProjectAccessIndexRoute: AppPProjectAccessIndexRoute,
   AppPProjectConnectionsIndexRoute: AppPProjectConnectionsIndexRoute,
+  AppPProjectStorageIndexRoute: AppPProjectStorageIndexRoute,
   AppPProjectConnectionsNewConnectionKindRoute:
     AppPProjectConnectionsNewConnectionKindRoute,
   AppPProjectConnectionsNewConnectionIndexRoute:

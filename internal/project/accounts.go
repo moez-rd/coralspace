@@ -9,12 +9,9 @@ import (
 )
 
 func (p *Projects) ServiceAccounts(ctx context.Context, owner access.User, name string) ([]access.ServiceAccount, error) {
-	project, err := p.Get(ctx, owner, name)
+	project, err := p.Owned(ctx, owner, name)
 	if err != nil {
 		return nil, err
-	}
-	if project.Role != access.Owner {
-		return nil, ErrOwnersOnly
 	}
 	return access.ServiceAccounts(ctx, p.database.Queries, project.ID)
 }

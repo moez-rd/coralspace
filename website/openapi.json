@@ -374,8 +374,16 @@
       "NewCatalog": {
         "additionalProperties": false,
         "properties": {
+          "bucket": {
+            "description": "An empty bucket of that storage, for when its key may not make one. Left out, the catalog gets a new bucket.",
+            "type": "string"
+          },
           "name": {
             "description": "1 to 40 lowercase letters, digits and _, starting with a letter. Unique in the project, and fixed.",
+            "type": "string"
+          },
+          "storage": {
+            "description": "The name of a storage that the project has registered. The built-in storage if left out.",
             "type": "string"
           }
         },
@@ -605,6 +613,71 @@
         },
         "required": [
           "name"
+        ],
+        "type": "object"
+      },
+      "NewStorage": {
+        "additionalProperties": false,
+        "properties": {
+          "accessKeyId": {
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "endpoint": {
+            "description": "Starts with https:// or http://. Fixed.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "name": {
+            "description": "1 to 40 lowercase letters, digits and _, starting with a letter. Unique in the project, and fixed.",
+            "type": "string"
+          },
+          "pathStyle": {
+            "description": "Most S3 outside AWS needs it.",
+            "type": "boolean"
+          },
+          "region": {
+            "description": "us-east-1 if left out. AWS needs it.",
+            "maxLength": 63,
+            "type": "string"
+          },
+          "roleArn": {
+            "description": "The role that the key assumes. AWS needs it.",
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "secretAccessKey": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "endpoint",
+          "accessKeyId",
+          "secretAccessKey"
+        ],
+        "type": "object"
+      },
+      "NewStorageKey": {
+        "additionalProperties": false,
+        "properties": {
+          "accessKeyId": {
+            "maxLength": 255,
+            "minLength": 1,
+            "type": "string"
+          },
+          "secretAccessKey": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "accessKeyId",
+          "secretAccessKey"
         ],
         "type": "object"
       },
@@ -869,6 +942,68 @@
           "addedRows",
           "rows",
           "bytes"
+        ],
+        "type": "object"
+      },
+      "Storage": {
+        "additionalProperties": false,
+        "properties": {
+          "accessKeyId": {
+            "description": "Of a registered storage. No answer holds the secret access key.",
+            "type": "string"
+          },
+          "catalogs": {
+            "description": "The project's catalogs that keep their files there.",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "endpoint": {
+            "type": "string"
+          },
+          "keyReplacedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "kind": {
+            "description": "built_in comes with the platform and serves every project. s3 is registered by the project.",
+            "enum": [
+              "built_in",
+              "s3"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "Of a registered storage.",
+            "type": "string"
+          },
+          "pathStyle": {
+            "description": "Whether the bucket is in the path of a URL, and not in its host.",
+            "type": "boolean"
+          },
+          "publishedEndpoint": {
+            "description": "Where engines outside the platform reach the built-in storage.",
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "roleArn": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "endpoint",
+          "region",
+          "pathStyle",
+          "catalogs",
+          "createdAt"
         ],
         "type": "object"
       },
@@ -1597,7 +1732,7 @@
         ]
       },
       "post": {
-        "description": "For the project's owners.",
+        "description": "For the project's owners. First writes, reads and deletes a test file. If a registered storage refuses, answers 422 with the reason, at the field bucket if the request must name one.",
         "operationId": "create-catalog",
         "parameters": [
           {
@@ -4210,6 +4345,389 @@
         "summary": "Revoke a secret of a service account",
         "tags": [
           "Service accounts"
+        ]
+      }
+    },
+    "/projects/{project}/storages": {
+      "get": {
+        "description": "For the project's owners. Lists the built-in storage first, then what the project has registered.",
+        "operationId": "list-storages",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Storage"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "List the storage a project can use",
+        "tags": [
+          "Storage"
+        ]
+      },
+      "post": {
+        "description": "For the project's owners. Calls AssumeRole with the key first, and saves nothing if that fails.",
+        "operationId": "register-storage",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewStorage"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Storage"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Register an S3 storage",
+        "tags": [
+          "Storage"
+        ]
+      }
+    },
+    "/projects/{project}/storages/{storage}": {
+      "delete": {
+        "description": "For the project's owners. No catalog may use it. Its buckets and files stay. The name can be used again.",
+        "operationId": "delete-storage",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The storage's name.",
+            "in": "path",
+            "name": "storage",
+            "required": true,
+            "schema": {
+              "description": "The storage's name.",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Delete a storage",
+        "tags": [
+          "Storage"
+        ]
+      }
+    },
+    "/projects/{project}/storages/{storage}/key": {
+      "put": {
+        "description": "For the project's owners. Calls AssumeRole with the new key first, and keeps the old one if that fails.",
+        "operationId": "replace-storage-key",
+        "parameters": [
+          {
+            "description": "The project's name.",
+            "in": "path",
+            "name": "project",
+            "required": true,
+            "schema": {
+              "description": "The project's name.",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The storage's name.",
+            "in": "path",
+            "name": "storage",
+            "required": true,
+            "schema": {
+              "description": "The storage's name.",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewStorageKey"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Replace the key of a storage",
+        "tags": [
+          "Storage"
         ]
       }
     }
