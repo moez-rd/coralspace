@@ -110,7 +110,7 @@ The last event is the result:
 |---|---|
 | `status` | `ok` or `error` |
 | `error` | One line that tells the user why it failed |
-| `result` | Any JSON, which the run shows as given |
+| `result` | Any JSON, which the run shows as given, also when it failed |
 
 ## How a run ends
 

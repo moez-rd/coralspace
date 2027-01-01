@@ -15,7 +15,7 @@ from pyiceberg.types import DecimalType, IcebergType
 from s3fs import S3FileSystem
 from sqlalchemy import Engine, Table
 
-from runner.contract import Failure
+from contract import Failure
 from runner.source import EvenIfEmpty, adapt, open_database, reflect
 
 MERGES = ("upsert", "insert-only")

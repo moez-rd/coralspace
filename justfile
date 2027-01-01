@@ -9,7 +9,8 @@ mod website
 # Build the platform's image, coralspace:dev, and those of its tools, such as coralspace-dlt:dev
 images:
     docker build --platform linux/amd64 --tag coralspace:dev .
-    docker build --platform linux/amd64 --tag coralspace-dlt:dev runners/dlt
+    docker build --platform linux/amd64 --tag coralspace-dlt:dev --file runners/dlt/Dockerfile runners
+    docker build --platform linux/amd64 --tag coralspace-dbt:dev --file runners/dbt/Dockerfile runners
 
 # Go tests with a throwaway PostgreSQL and RustFS; takes arguments of `go test`
 test *args:
@@ -17,8 +18,10 @@ test *args:
 
 # Lint and tests of the tools' runners, in their images
 test-runners:
-    docker build --platform linux/amd64 --target test --tag coralspace-dlt:tests runners/dlt
+    docker build --platform linux/amd64 --target test --tag coralspace-dlt:tests --file runners/dlt/Dockerfile runners
     docker run --rm coralspace-dlt:tests
+    docker build --platform linux/amd64 --target test --tag coralspace-dbt:tests --file runners/dbt/Dockerfile runners
+    docker run --rm coralspace-dbt:tests
 
 # gofmt, go vet and golangci-lint
 check:

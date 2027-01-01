@@ -12,6 +12,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"io"
+	"io/fs"
 	"math/big"
 	"net"
 	"net/http"
@@ -232,6 +233,7 @@ func startGitHost(t *testing.T, outside *outside, host, address string) gitHost 
 	git := gitHost{folder: t.TempDir()}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /shop/{repository}/info/refs", git.refs)
+	mux.HandleFunc("POST /shop/{repository}/git-upload-pack", git.pack)
 	mux.HandleFunc("GET /page/info/refs", func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte("<html>")) })
 	mux.HandleFunc("GET /moved/info/refs", func(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/shop/public.git/info/refs?"+r.URL.RawQuery, http.StatusMovedPermanently)
@@ -288,15 +290,50 @@ func (g gitHost) run(t *testing.T, repository string, args ...string) string {
 	return strings.TrimSpace(string(output))
 }
 
-func (g gitHost) refs(w http.ResponseWriter, r *http.Request) {
+// Puts these files, and no others, on the branch main, under this tag too. Returns the commit.
+func (g gitHost) commit(t *testing.T, repository, tag string, files fs.FS) string {
+	t.Helper()
+	folder := t.TempDir()
+	if err := os.CopyFS(folder, files); err != nil {
+		t.Fatal(err)
+	}
+	in := []string{"-c", "core.bare=false", "--git-dir=.", "--work-tree=" + folder}
+	g.run(t, repository, append(in, "add", "--all")...)
+	g.run(t, repository, append(in, "commit", "--quiet", "--allow-empty", "--message=models")...)
+	g.run(t, repository, "tag", tag)
+	return g.run(t, repository, "rev-parse", "HEAD")
+}
+
+// The folder of the repository, or "" if the answer has been given.
+func (g gitHost) open(w http.ResponseWriter, r *http.Request) string {
 	folder := filepath.Join(g.folder, filepath.Base(r.PathValue("repository")))
 	if _, err := os.Stat(folder); err != nil {
 		http.NotFound(w, r)
-		return
+		return ""
 	}
 	user, token, _ := r.BasicAuth()
 	if filepath.Base(folder) != "public.git" && (user != "x-access-token" || token != gitToken) {
+		w.Header().Set("WWW-Authenticate", "Basic")
 		w.WriteHeader(http.StatusUnauthorized)
+		return ""
+	}
+	return folder
+}
+
+func (g gitHost) pack(w http.ResponseWriter, r *http.Request) {
+	folder := g.open(w, r)
+	if folder == "" {
+		return
+	}
+	w.Header().Set("Content-Type", "application/x-git-upload-pack-result")
+	command := exec.CommandContext(r.Context(), "git", "upload-pack", "--stateless-rpc", folder)
+	command.Stdin, command.Stdout = r.Body, w
+	_ = command.Run()
+}
+
+func (g gitHost) refs(w http.ResponseWriter, r *http.Request) {
+	folder := g.open(w, r)
+	if folder == "" {
 		return
 	}
 	if r.URL.Query().Get("service") != "git-upload-pack" {

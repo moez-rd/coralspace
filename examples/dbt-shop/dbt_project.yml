@@ -1,0 +1,12 @@
+# Builds tables from the shop of examples/source-postgres, once an ingestion has loaded it into the namespace raw:
+# docs/integrations/transformation/dbt.md.
+
+name: shop
+version: "1.0"
+# The profile on your own computer. A run has its own.
+profile: shop
+
+models:
+  shop:
+    # dbt makes views unless told otherwise, which a catalog does not have.
+    +materialized: table

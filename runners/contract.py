@@ -13,7 +13,11 @@ LONGEST_ERROR = 2000
 
 
 class Failure(Exception):
-    """Its text tells the user why the run failed."""
+    """Its text tells the user why the run failed. The result, if there is one, is what the run did all the same."""
+
+    def __init__(self, reason: str, result: Any = None):
+        super().__init__(reason)
+        self.result = result
 
 
 def run(work: Callable[[dict, Callable[..., None]], Any]) -> int:
@@ -31,7 +35,9 @@ def run(work: Callable[[dict, Callable[..., None]], Any]) -> int:
         reason = str(error) if isinstance(error, Failure) else f"{type(error).__name__}: {error}"
         if error.__cause__ or not isinstance(error, Failure):
             traceback.print_exc()
-        say("result", status="error", error=" ".join(reason.split())[:LONGEST_ERROR])
+        result = error.result if isinstance(error, Failure) else None
+        done = {} if result is None else {"result": result}
+        say("result", status="error", error=" ".join(reason.split())[:LONGEST_ERROR], **done)
         return 1
     say("result", status="ok", result=result)
     return 0

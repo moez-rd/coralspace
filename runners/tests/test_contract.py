@@ -26,7 +26,7 @@ def test_a_run_spec_of_another_contract_is_refused(text, reason):
 
 
 def program(body: str) -> tuple[int, list[dict], str]:
-    return run('{"contract": 1}', "-c", f"import os, sys\nfrom runner.contract import Failure, run\n{body}\nsys.exit(run(work))")
+    return run('{"contract": 1}', "-c", f"import os, sys\nfrom contract import Failure, run\n{body}\nsys.exit(run(work))")
 
 
 def test_events_end_in_the_result():
@@ -64,10 +64,18 @@ def work(spec, say):
     assert "Traceback" in log
 
 
+def test_a_run_that_failed_can_tell_what_it_did():
+    code, events, _ = program("""
+def work(spec, say):
+    raise Failure("one of two failed", {"tables": 1})
+""")
+    assert (code, events) == (1, [{"event": "result", "status": "error", "error": "one of two failed", "result": {"tables": 1}}])
+
+
 def test_sigterm_stops_it_at_once():
     waiting = """
 import time
-from runner.contract import run
+from contract import run
 def work(spec, say):
     say("waiting")
     time.sleep(60)

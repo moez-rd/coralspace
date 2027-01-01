@@ -1,23 +1,17 @@
 package api_test
 
 import (
-	"bytes"
 	"crypto/rand"
-	"encoding/json"
 	"fmt"
 	"net"
 	"net/url"
 	"os"
-	"os/exec"
 	"reflect"
-	"runtime"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"testing"
-
-	"github.com/apache/arrow-go/v18/arrow/array"
 
 	"github.com/moez-rd/coralspace/internal/db/dbtest"
 )
@@ -41,6 +35,8 @@ func startDlt(t *testing.T, tables string) dltLoading {
 	if image == "" {
 		t.Skip("needs Docker and the image of runners/dlt: run `just test`")
 	}
+	// Most of its time it waits for containers.
+	t.Parallel()
 	rust := startRustFS(t)
 	// Without the proxy, which containers do not reach.
 	c := startTargetingOn(t, testTools(t), rust, rust.BuiltIn)
@@ -60,36 +56,17 @@ func startDlt(t *testing.T, tables string) dltLoading {
 	return dltLoading{c, image, source, &user, c.launcher(t, "one"), reader, &sync.Mutex{}}
 }
 
-type dltRun struct {
-	events   []map[string]any
-	log      string
-	exitCode int
-}
-
-func (r dltRun) result() map[string]any { return r.events[len(r.events)-1] }
-
-func (r dltRun) mustLoad(t *testing.T, rows map[string]any) {
+func (r toolRun) mustLoad(t *testing.T, rows map[string]any) {
 	t.Helper()
 	tables := map[string]any{}
 	for table, count := range rows {
 		tables[table] = map[string]any{"rows": count}
 	}
-	want := map[string]any{"event": "result", "status": "ok", "result": map[string]any{"tables": tables}}
-	if r.exitCode != 0 || !reflect.DeepEqual(r.result(), want) {
-		t.Fatalf("exit code %d, result = %v, want %v, log:\n%s", r.exitCode, r.result(), want, r.log)
-	}
-}
-
-func (r dltRun) mustFail(t *testing.T, reason string) {
-	t.Helper()
-	said, _ := r.result()["error"].(string)
-	if r.exitCode != 1 || r.result()["status"] != "error" || !strings.Contains(said, reason) {
-		t.Errorf("exit code %d, result = %v, want the error %q, log:\n%s", r.exitCode, r.result(), reason, r.log)
-	}
+	r.mustSucceed(t, map[string]any{"tables": tables})
 }
 
 // Runs the ingestion of this name. What the change does to the run spec comes last.
-func (d dltLoading) run(t *testing.T, name, mode string, tables []string, changes ...func(spec map[string]any)) dltRun {
+func (d dltLoading) run(t *testing.T, name, mode string, tables []string, changes ...func(spec map[string]any)) toolRun {
 	t.Helper()
 	d.claiming.Lock()
 	d.runNow(d.owner, name)
@@ -98,11 +75,7 @@ func (d dltLoading) run(t *testing.T, name, mode string, tables []string, change
 
 	spec := claimed.Spec
 	spec["parameters"] = input{"tables": tables, "write_mode": mode}
-	serve, err := url.Parse(d.url)
-	if err != nil {
-		t.Fatal(err)
-	}
-	spec["catalog"].(map[string]any)["uri"] = "http://serve:" + serve.Port() + "/iceberg"
+	d.leadToServe(spec)
 	port, err := strconv.Atoi(d.user.Port())
 	if err != nil {
 		t.Fatal(err)
@@ -114,75 +87,14 @@ func (d dltLoading) run(t *testing.T, name, mode string, tables []string, change
 	for _, change := range changes {
 		change(spec)
 	}
-	text, err := json.Marshal(spec)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	address := "127.0.0.1"
-	if runtime.GOOS != "linux" {
-		// Docker's machine is a virtual one, and this leads from there to the one that runs the test.
-		address = "host-gateway"
-	}
-	container := exec.CommandContext(t.Context(), "docker", "run", "--rm", "--interactive", "--network", "host", "--add-host", "serve:"+address, d.image)
-	var events, log bytes.Buffer
-	container.Stdin, container.Stdout, container.Stderr = bytes.NewReader(text), &events, &log
-	_ = container.Run()
-	made := dltRun{log: log.String(), exitCode: container.ProcessState.ExitCode()}
-	for line := range strings.Lines(events.String()) {
-		var event map[string]any
-		if err := json.Unmarshal([]byte(line), &event); err != nil {
-			t.Fatalf("%q on the standard output: %v", line, err)
-		}
-		made.events = append(made.events, event)
-	}
-	if len(made.events) == 0 {
-		t.Fatalf("exit code %d without an event: %s", made.exitCode, made.log)
-	}
 	secrets := []string{password, claimed.token()}
 	if spec["namespace_key"] != nil {
 		key := claimed.namespaceKey(t)
 		secrets = append(secrets, key.SecretAccessKey, key.SessionToken)
 	}
-	for _, secret := range secrets {
-		if strings.Contains(events.String()+log.String(), secret) {
-			t.Errorf("the secret %q is in the events or the log", secret)
-		}
-	}
+	made := runImage(t, d.image, spec, secrets...)
 	d.one.finish(claimed.ID, made.exitCode, "")
 	return made
-}
-
-// Each as JSON, with the columns in the order of their names.
-func (d dltLoading) mustHold(t *testing.T, path string, want ...string) {
-	t.Helper()
-	loaded, err := d.reader.inGo().LoadTable(t.Context(), strings.Split(path, "."))
-	if err != nil {
-		t.Fatal(err)
-	}
-	found, err := loaded.Scan().ToArrowTable(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer found.Release()
-	var got []string
-	for reader := array.NewTableReader(found, 0); reader.Next(); {
-		text, err := reader.RecordBatch().MarshalJSON()
-		if err != nil {
-			t.Fatal(err)
-		}
-		var rows []json.RawMessage
-		if err := json.Unmarshal(text, &rows); err != nil {
-			t.Fatal(err)
-		}
-		for _, row := range rows {
-			got = append(got, string(row))
-		}
-	}
-	slices.Sort(got)
-	if !slices.Equal(got, want) {
-		t.Errorf("rows of %s =\n%s\nwant\n%s", path, strings.Join(got, "\n"), strings.Join(want, "\n"))
-	}
 }
 
 func TestDltLoadsTablesWithTheirTypes(t *testing.T) {
@@ -213,9 +125,9 @@ INSERT INTO kinds VALUES (
 		t.Errorf("events = %v", events)
 	}
 
-	d.mustHold(t, "raw.order_items", `{"id":1,"product_name":"tea"}`, `{"id":2,"product_name":"rice"}`)
-	d.mustHold(t, "raw.empty")
-	d.mustHold(t, "raw.kinds",
+	d.reader.mustHold(t, "raw.order_items", `{"id":1,"product_name":"tea"}`, `{"id":2,"product_name":"rice"}`)
+	d.reader.mustHold(t, "raw.empty")
+	d.reader.mustHold(t, "raw.kinds",
 		`{"a":1,"b":9007199254740993,"c":1.5,"d":0.1,"e":"12.345678901","f":"1.25","g":"1234567890123456789012345678901234567890.5000000000",`+
 			`"h":"abc","i":"AAE=","j":"2026-12-31","k":"10:11:12.123456","l":"10:11:12+07","m":"2026-12-31T10:11:12.123456",`+
 			`"n":"2026-12-31T03:11:12Z","o":"1 day 02:00:00","p":"a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11","q":"{\"a\": 1}",`+
@@ -258,10 +170,10 @@ CREATE TABLE insert_only (LIKE append INCLUDING ALL); INSERT INTO insert_only TA
 		t.Run(table, func(t *testing.T) {
 			t.Parallel()
 			d.run(t, table, test.mode, []string{table}).mustLoad(t, map[string]any{"raw." + table: 2.0})
-			d.mustHold(t, "raw."+table, `{"id":1,"status":"new"}`, `{"id":2,"status":"new"}`)
+			d.reader.mustHold(t, "raw."+table, `{"id":1,"status":"new"}`, `{"id":2,"status":"new"}`)
 			dbtest.Exec(t, d.source.String(), fmt.Sprintf(test.change, table))
 			d.run(t, table, test.mode, []string{table}).mustLoad(t, map[string]any{"raw." + table: test.rows})
-			d.mustHold(t, "raw."+table, test.want...)
+			d.reader.mustHold(t, "raw."+table, test.want...)
 		})
 	}
 }
@@ -298,7 +210,7 @@ CREATE TABLE retyped (id int PRIMARY KEY, amount int); INSERT INTO retyped VALUE
 			} else {
 				again.mustFail(t, test.refused)
 			}
-			d.mustHold(t, "raw."+table, test.want...)
+			d.reader.mustHold(t, "raw."+table, test.want...)
 		})
 	}
 }

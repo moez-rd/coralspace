@@ -1,0 +1,36 @@
+version: 2
+
+sources:
+  - name: raw
+    tables:
+      - name: customers
+      - name: products
+      - name: orders
+      - name: order_items
+
+models:
+  - name: order_totals
+    description: Each order with what it came to.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: source('raw', 'customers')
+                field: id
+      - name: total
+        data_tests: [not_null]
+
+  - name: daily_sales
+    description: The orders of each day, in UTC, without the cancelled ones.
+    columns:
+      - name: day
+        data_tests: [unique, not_null]
+
+  - name: customer_sales
+    description: Each customer with their orders, without the cancelled ones. Those who ordered nothing are there too.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]

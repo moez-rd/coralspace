@@ -9,7 +9,7 @@ from sqlalchemy import URL, Engine, MetaData, Table, Text, cast, create_engine, 
 from sqlalchemy.dialects.postgresql import ARRAY, DOMAIN
 from sqlalchemy.exc import NoSuchTableError
 
-from runner.contract import Failure
+from contract import Failure
 
 # libpq looks for none by itself.
 SYSTEM_CAS = "/etc/ssl/certs/ca-certificates.crt"

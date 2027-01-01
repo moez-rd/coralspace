@@ -28,7 +28,8 @@ launcher has no other secret than its token and opens no port. Each run gets a n
 Compose does not build the images of the tools. Without them, no run starts:
 
 ```sh
-docker build --tag coralspace-dlt:dev ../../runners/dlt
+docker build --tag coralspace-dlt:dev --file ../../runners/dlt/Dockerfile ../../runners
+docker build --tag coralspace-dbt:dev --file ../../runners/dbt/Dockerfile ../../runners
 ```
 
 With `--profile demo`, a [database to load](integrations/ingestion/dlt.md#try-it) and
