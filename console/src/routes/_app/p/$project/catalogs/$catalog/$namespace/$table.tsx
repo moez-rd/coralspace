@@ -1,5 +1,5 @@
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useMatch, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { dropTable } from "#/api";
 import { DeleteDialog } from "#/components/DeleteDialog";
@@ -10,8 +10,11 @@ import { Button } from "#/components/ui/Button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "#/components/ui/Menu";
 import { Tabs } from "#/components/ui/Tabs";
 import { tableQuery, tablesQuery } from "#/lib/api.ts";
+import { cn } from "#/lib/cn";
 import { ago, bytes, plural } from "#/lib/format.ts";
 import { useProject, useProjectChange } from "#/lib/project.ts";
+import { selectAll } from "#/lib/sql.ts";
+import { buttonStyles } from "#/lib/styles";
 import { toast } from "#/lib/toast";
 
 export const Route = createFileRoute("/_app/p/$project/catalogs/$catalog/$namespace/$table")({
@@ -32,6 +35,10 @@ function TablePage({ catalog, namespace, name }: { catalog: string; namespace: s
   const { data: table } = useSuspenseQuery(tableQuery(project.name, catalog, namespace, name));
   const navigate = useNavigate();
   const [dropping, setDropping] = useState(false);
+  const previewed = useMatch({
+    from: "/_app/p/$project/catalogs/$catalog/$namespace/$table/preview",
+    shouldThrow: false,
+  });
   const inProject = { project: project.name };
   const inNamespace = { ...inProject, catalog, namespace };
   const path = `${catalog}.${namespace}.${name}`;
@@ -59,7 +66,8 @@ function TablePage({ catalog, namespace, name }: { catalog: string; namespace: s
   ];
   const params = { ...inNamespace, table: name };
   return (
-    <div className="flex flex-col gap-5 px-8 pt-6 pb-12">
+    // The preview scrolls by itself, so that the names of its columns stay in view.
+    <div className={cn("flex flex-col gap-5 px-8 pt-6", previewed ? "h-dvh" : "pb-12")}>
       <div className="-mx-8 flex flex-col gap-3 border-border border-b px-8">
         <PageHeader
           breadcrumb={[
@@ -72,19 +80,30 @@ function TablePage({ catalog, namespace, name }: { catalog: string; namespace: s
           title={path}
           summary={[...holds, current ? `last written ${ago(current.writtenAt)}` : "Not written yet"].join(" · ")}
           actions={
-            table.level === "write" && (
-              <Menu>
-                <MenuTrigger render={<Button type="button" variant="quiet" iconOnly aria-label="More actions" />}>
-                  <Icon name="more" />
-                </MenuTrigger>
-                <MenuContent align="end">
-                  <MenuItem className="text-danger data-[highlighted]:text-danger" onClick={() => setDropping(true)}>
-                    <Icon name="delete" />
-                    Drop table
-                  </MenuItem>
-                </MenuContent>
-              </Menu>
-            )
+            <>
+              <Link
+                to="/p/$project/sql"
+                params={inProject}
+                search={{ q: selectAll([catalog, namespace, name]) }}
+                className={buttonStyles("quiet")}
+              >
+                <Icon name="query" />
+                Query
+              </Link>
+              {table.level === "write" && (
+                <Menu>
+                  <MenuTrigger render={<Button type="button" variant="quiet" iconOnly aria-label="More actions" />}>
+                    <Icon name="more" />
+                  </MenuTrigger>
+                  <MenuContent align="end">
+                    <MenuItem className="text-danger data-[highlighted]:text-danger" onClick={() => setDropping(true)}>
+                      <Icon name="delete" />
+                      Drop table
+                    </MenuItem>
+                  </MenuContent>
+                </Menu>
+              )}
+            </>
           }
         />
         <Tabs
@@ -97,6 +116,7 @@ function TablePage({ catalog, namespace, name }: { catalog: string; namespace: s
               params,
               count: snapshots.length,
             },
+            { label: "Preview", to: "/p/$project/catalogs/$catalog/$namespace/$table/preview", params },
             { label: "Access", to: "/p/$project/catalogs/$catalog/$namespace/$table/access", params },
           ]}
         />

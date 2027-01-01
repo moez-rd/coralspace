@@ -27,6 +27,12 @@ export function duration(ms: number) {
   return `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
 
+/** "420 ms", "1.8 s", and from a minute on as `duration`. */
+export function preciseDuration(ms: number) {
+  if (ms < 999.5) return `${Math.round(ms)} ms`;
+  return ms < 59_950 ? `${(ms / 1000).toFixed(1)} s` : duration(ms);
+}
+
 /** "5 h ago". */
 export function ago(iso: string, now = new Date()) {
   const seconds = Math.max(0, Math.floor((now.getTime() - Date.parse(iso)) / 1000));

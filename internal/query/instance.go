@@ -75,6 +75,8 @@ func (i *instance) start(ctx context.Context, settings Settings) error {
 		"SET allow_extension_repositories = 'forbidden'",
 		"SET allow_persistent_secrets = false",
 		"SET max_temp_directory_size = "+literal(mib(settings.TempSize)),
+		// Or a TIMETZ loses its offset, a large UHUGEINT turns negative, and no one can tell a HUGEINT from a DECIMAL.
+		"SET arrow_lossless_conversion = true",
 	)
 }
 

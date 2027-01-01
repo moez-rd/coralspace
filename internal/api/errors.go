@@ -13,6 +13,7 @@ import (
 	"github.com/moez-rd/coralspace/internal/connection"
 	"github.com/moez-rd/coralspace/internal/project"
 	"github.com/moez-rd/coralspace/internal/run"
+	"github.com/moez-rd/coralspace/internal/sql"
 	"github.com/moez-rd/coralspace/internal/storage"
 )
 
@@ -68,6 +69,15 @@ var refusals = []struct {
 	{storage.ErrInUse, http.StatusConflict, ""},
 }
 
+var sqlStatus = map[sql.Outcome]int{
+	sql.Refused:   http.StatusForbidden,
+	sql.Failed:    http.StatusBadRequest,
+	sql.Busy:      http.StatusServiceUnavailable,
+	sql.TimeLimit: http.StatusGatewayTimeout,
+	// Whoever asked is gone.
+	sql.Cancelled: http.StatusBadRequest,
+}
+
 // For an operation whose body has another name for the field than refusals.
 type atField struct {
 	error
@@ -114,6 +124,9 @@ func toHTTP(ctx context.Context, operation huma.Operation, err error) error {
 	}
 	if used, ok := errors.AsType[*project.UsedError](err); ok {
 		return refused(http.StatusConflict, used.Error(), "")
+	}
+	if failed, ok := errors.AsType[*sql.Failure](err); ok {
+		return refused(sqlStatus[failed.Outcome], failed.Reason, "")
 	}
 	logFailure(ctx, operation, err)
 	return huma.Error500InternalServerError(failedRequest)

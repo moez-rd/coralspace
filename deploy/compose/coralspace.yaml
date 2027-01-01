@@ -40,6 +40,8 @@ storage:
 
 # SQL that users run. Each query has a DuckDB of its own.
 query:
+  # Where serve reaches query.
+  url: http://query:8080
   # Where query reaches serve.
   serve_url: http://serve:8082
   # Of all queries together. A fifth is kept free, and the rest divided by memory_per_query is how many run at once.

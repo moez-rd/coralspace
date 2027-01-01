@@ -132,6 +132,13 @@ function Setup({ project, hasCatalog }: { project: Project; hasCatalog: boolean 
           done: transformations.length > 0,
           to: "/p/$project/transformations/new-transformation",
         },
+        {
+          title: "Query a table",
+          hint: "In SQL, once a run has written one.",
+          // The list goes with the first run, and only then is there a table.
+          done: false,
+          to: "/p/$project/sql",
+        },
       ]}
     />
   );

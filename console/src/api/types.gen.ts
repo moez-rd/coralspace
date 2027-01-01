@@ -708,6 +708,41 @@ export type RunWait = {
     run?: number;
 };
 
+export type SqlColumn = {
+    /**
+     * Two columns can have the same one.
+     */
+    name: string;
+    /**
+     * As SQL names it.
+     */
+    type: string;
+};
+
+export type SqlRequest = {
+    rowLimit?: 100 | 1000 | 10000;
+    /**
+     * One SELECT. DESCRIBE, SHOW, SUMMARIZE and VALUES count as one. It names a table as catalog.namespace.table.
+     */
+    sql: string;
+};
+
+export type SqlResult = {
+    columns: Array<SqlColumn>;
+    /**
+     * How long it took, with the wait for its turn.
+     */
+    durationMs: number;
+    /**
+     * Set if there are more rows than these. rows: the row limit was reached. bytes: 64 MB were.
+     */
+    limitReached?: 'rows' | 'bytes';
+    /**
+     * An array for each row, with a value for each column. Integers past 2^53, decimals, dates, times and timestamps are strings, and so are the floats nan, inf and -inf.
+     */
+    rows: Array<Array<unknown>>;
+};
+
 export type ServiceAccount = {
     createdAt: string;
     enabled: boolean;
@@ -3385,6 +3420,64 @@ export type RevokeServiceAccountSecretResponses = {
 };
 
 export type RevokeServiceAccountSecretResponse = RevokeServiceAccountSecretResponses[keyof RevokeServiceAccountSecretResponses];
+
+export type RunSqlData = {
+    body: SqlRequest;
+    path: {
+        /**
+         * The project's name.
+         */
+        project: string;
+    };
+    query?: never;
+    url: '/projects/{project}/sql';
+};
+
+export type RunSqlErrors = {
+    /**
+     * Bad Request
+     */
+    400: ErrorModel;
+    /**
+     * Unauthorized
+     */
+    401: ErrorModel;
+    /**
+     * Forbidden
+     */
+    403: ErrorModel;
+    /**
+     * Not Found
+     */
+    404: ErrorModel;
+    /**
+     * Unprocessable Entity
+     */
+    422: ErrorModel;
+    /**
+     * Internal Server Error
+     */
+    500: ErrorModel;
+    /**
+     * Service Unavailable
+     */
+    503: ErrorModel;
+    /**
+     * Gateway Timeout
+     */
+    504: ErrorModel;
+};
+
+export type RunSqlError = RunSqlErrors[keyof RunSqlErrors];
+
+export type RunSqlResponses = {
+    /**
+     * OK
+     */
+    200: SqlResult;
+};
+
+export type RunSqlResponse = RunSqlResponses[keyof RunSqlResponses];
 
 export type ListStoragesData = {
     body?: never;

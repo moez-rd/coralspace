@@ -8,17 +8,21 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"iter"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/apache/arrow-go/v18/arrow"
 	"github.com/apache/arrow-go/v18/arrow/array"
 	"github.com/apache/arrow-go/v18/arrow/ipc"
+	"github.com/apache/arrow-go/v18/arrow/util"
 	"github.com/duckdb/duckdb-go/v2"
 
 	"github.com/moez-rd/coralspace/internal/access"
@@ -31,6 +35,8 @@ const (
 	// For the trailer, once the time limit has ended a query whose reader is slow.
 	writeGrace = 5 * time.Second
 	openAgain  = time.Second
+	// Of what is sent at once, so that no reader has to hold much more than it wants. One row may be larger.
+	pieceSize = 4 << 20
 )
 
 type Settings struct {
@@ -175,7 +181,7 @@ type refusal struct {
 
 func (r *refusal) Error() string { return r.reason }
 
-var errBusy = &refusal{status: http.StatusServiceUnavailable, outcome: "busy", reason: "busy: every place for a query is taken; try again soon"}
+var errBusy = &refusal{status: http.StatusServiceUnavailable, outcome: "busy", reason: "every place for a query is taken; try again soon"}
 
 // For what is no fault of the SQL.
 func failed(cause error) *refusal {
@@ -271,24 +277,26 @@ func (q *Queries) run(w http.ResponseWriter, r *http.Request, token string, want
 	// The deadline would hold for the next request too.
 	w.Header().Set("Connection", "close")
 	w.Header().Set("Content-Type", "application/vnd.apache.arrow.stream")
-	w.Header().Set("Trailer", ErrorTrailer)
+	w.Header().Set("Trailer", StatusTrailer+", "+ErrorTrailer)
 	stream := ipc.NewWriter(w, ipc.WithSchema(reader.Schema()))
 	for ; more; more = reader.Next() {
-		batch := reader.RecordBatch()
-		err := stream.Write(batch)
-		if err == nil {
-			err = control.Flush()
+		for piece := range pieces(reader.RecordBatch()) {
+			err := stream.Write(piece)
+			if err == nil {
+				err = control.Flush()
+			}
+			if err != nil {
+				// The reader is gone, or too slow for the time limit.
+				cancel()
+				return rows, explain(ctx, err, limit)
+			}
+			rows += piece.NumRows()
 		}
-		if err != nil {
-			// The reader is gone, or too slow for the time limit.
-			cancel()
-			return rows, explain(ctx, err, limit)
-		}
-		rows += batch.NumRows()
 	}
 	if err := reader.Err(); err != nil {
 		refused := explain(ctx, err, limit)
-		w.Header().Set(ErrorTrailer, refused.reason)
+		w.Header().Set(StatusTrailer, strconv.Itoa(refused.status))
+		w.Header().Set(ErrorTrailer, inTrailer(refused.reason))
 		return rows, refused
 	}
 	// Its last bytes tell the reader that the result is whole.
@@ -297,6 +305,30 @@ func (q *Queries) run(w http.ResponseWriter, r *http.Request, token string, want
 		return rows, explain(ctx, err, limit)
 	}
 	return rows, nil
+}
+
+// A header has one line, and the reasons of DuckDB have more. Go reads no trailers over 4 KiB.
+func inTrailer(reason string) string {
+	const longest = 1000
+	if len(reason) > longest {
+		reason = strings.ToValidUTF8(reason[:longest], "") + "…"
+	}
+	return url.PathEscape(reason)
+}
+
+func pieces(batch arrow.RecordBatch) iter.Seq[arrow.RecordBatch] {
+	return func(yield func(arrow.RecordBatch) bool) {
+		rows := batch.NumRows()
+		step := max(1, rows*pieceSize/max(pieceSize, util.TotalRecordSize(batch)))
+		for from := int64(0); from < rows; from += step {
+			piece := batch.NewSlice(from, min(rows, from+step))
+			goOn := yield(piece)
+			piece.Release()
+			if !goOn {
+				return
+			}
+		}
+	}
 }
 
 func answerRefusal(w http.ResponseWriter, refused *refusal) error {
@@ -351,7 +383,7 @@ func explain(ctx context.Context, err error, limit time.Duration) *refusal {
 		return refused
 	}
 	if errors.Is(err, errOnlySelect) {
-		return &refusal{status: http.StatusBadRequest, outcome: "refused", reason: err.Error()}
+		return &refusal{status: http.StatusForbidden, outcome: "refused", reason: err.Error()}
 	}
 	return &refusal{status: http.StatusBadRequest, outcome: "failed", reason: err.Error()}
 }

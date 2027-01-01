@@ -267,6 +267,8 @@ func (l lake) token(timeLimit time.Duration) string {
 
 type result struct {
 	status int
+	// The one in the trailer.
+	late string
 	// Why there are no rows, or not all.
 	reason string
 	rows   []string
@@ -338,7 +340,10 @@ func (q queries) askAs(token string, wanted query.Request) result {
 	if _, err := io.Copy(io.Discard, res.Body); err != nil {
 		q.t.Fatal(err)
 	}
-	got.reason = res.Trailer.Get(query.ErrorTrailer)
+	if got.reason, err = url.PathUnescape(res.Trailer.Get(query.ErrorTrailer)); err != nil {
+		q.t.Fatal(err)
+	}
+	got.late = res.Trailer.Get(query.StatusTrailer)
 	got.whole = got.reason == ""
 	return got
 }

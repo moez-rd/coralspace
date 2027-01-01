@@ -1,5 +1,5 @@
 import { Popover } from "@base-ui/react/popover";
-import { type CSSProperties, memo, type ReactNode, useId, useMemo, useState } from "react";
+import { type CSSProperties, memo, type ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import { Icon } from "#/components/Icon";
 import { cn } from "#/lib/cn";
 import {
@@ -13,10 +13,11 @@ import {
   type ValueCount,
 } from "#/lib/columnStats";
 import { loadStatisticsFolded, saveStatisticsFolded } from "#/lib/gridStatistics";
+import { cellText } from "#/lib/results.ts";
 
 export interface DataColumn {
   name: string;
-  /** The Spark SQL type, such as `bigint` or `decimal(12,2)`. */
+  /** The SQL type, such as `BIGINT` or `DECIMAL(12,2)`. */
   type: string;
 }
 
@@ -125,7 +126,7 @@ export function DataGrid({
         </thead>
         <tbody>
           {rows.length > 0 ? (
-            <Rows rows={rows} kinds={kinds} />
+            <Rows rows={rows} kinds={kinds} columnCount={columns.length} />
           ) : (
             <tr>
               <td colSpan={columns.length + 1} className={cn(cellStyles, "bg-bg text-muted")}>
@@ -146,21 +147,58 @@ const headerStyles = cn(
 );
 const cellStyles = cn(lineStyles, "px-3 py-1.5 align-top whitespace-nowrap tabular-nums");
 
-/** The rows, kept apart so that folding the statistics does not draw them again. */
-const Rows = memo(function Rows({ rows, kinds }: { rows: unknown[][]; kinds: ColumnKind[] }) {
-  return rows.map((row, rowIndex) => (
-    <tr key={rowIndex} className="group">
-      <td className={cn(cellStyles, "w-px bg-bg text-right text-muted group-hover:bg-hover")}>{rowIndex + 1}</td>
-      {row.map((value, index) => (
-        <td
-          key={index}
-          className={cn(cellStyles, "bg-bg group-hover:bg-hover", kinds[index] === "number" && "text-right")}
-        >
-          <Cell value={value} />
-        </td>
+const FIRST_ROWS = 200;
+
+/**
+ * The rows, kept apart so that folding the statistics does not draw them again. Ten thousand of them with fifty columns
+ * hold the browser up for seconds, so the first ones are drawn, and twice as many each time the scroll nears their end.
+ */
+const Rows = memo(function Rows({
+  rows,
+  kinds,
+  columnCount,
+}: {
+  rows: unknown[][];
+  kinds: ColumnKind[];
+  columnCount: number;
+}) {
+  const [drawn, setDrawn] = useState({ of: rows, count: FIRST_ROWS });
+  const count = drawn.of === rows ? drawn.count : FIRST_ROWS;
+  const end = useRef<HTMLTableRowElement>(null);
+  useEffect(() => {
+    if (!end.current) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => entry?.isIntersecting && setDrawn({ of: rows, count: count * 2 }),
+      { root: end.current.closest("[role=region]"), rootMargin: "2000px" },
+    );
+    observer.observe(end.current);
+    return () => observer.disconnect();
+  }, [rows, count]);
+  return (
+    <>
+      {rows.slice(0, count).map((row, rowIndex) => (
+        <tr key={rowIndex} className="group">
+          <td className={cn(cellStyles, "w-px bg-bg text-right text-muted group-hover:bg-hover")}>{rowIndex + 1}</td>
+          {row.map((value, index) => (
+            <td
+              key={index}
+              className={cn(cellStyles, "bg-bg group-hover:bg-hover", kinds[index] === "number" && "text-right")}
+            >
+              <Cell value={value} />
+            </td>
+          ))}
+        </tr>
       ))}
-    </tr>
-  ));
+      {count < rows.length && (
+        // Without this, the browser would keep it in view, and all rows would be drawn one after the other.
+        <tr ref={end} className="[overflow-anchor:none]">
+          <td colSpan={columnCount + 1} className={cn(cellStyles, "bg-bg text-muted")}>
+            {formatCount(rows.length - count)} more rows…
+          </td>
+        </tr>
+      )}
+    </>
+  );
 });
 
 /** Long text is cut; its full value shows on hover, and copies whole. */
@@ -168,7 +206,7 @@ function Cell({ value }: { value: unknown }) {
   if (value === null || value === undefined) {
     return <span className="text-muted italic">NULL</span>;
   }
-  const text = typeof value === "object" ? JSON.stringify(value) : String(value);
+  const text = cellText(value);
   return (
     <div className="max-w-[22rem] truncate" title={text.length > 40 ? text : undefined}>
       {text}

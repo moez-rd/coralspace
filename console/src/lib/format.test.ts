@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { ago, bytes, duration, plural, when } from "#/lib/format.ts";
+import { ago, bytes, duration, plural, preciseDuration, when } from "#/lib/format.ts";
 
 test("a time shows only what sets it apart from now", () => {
   const now = new Date(2026, 0, 2, 9, 30);
@@ -38,4 +38,13 @@ test("a duration shows its two largest units", () => {
   expect(duration(59_600)).toBe("1 min 0 s");
   expect(duration(125_000)).toBe("2 min 5 s");
   expect(duration(3_780_000)).toBe("1 h 3 min");
+});
+
+test("a short time is precise", () => {
+  expect(preciseDuration(0.4)).toBe("0 ms");
+  expect(preciseDuration(420)).toBe("420 ms");
+  expect(preciseDuration(999.7)).toBe("1.0 s");
+  expect(preciseDuration(1840)).toBe("1.8 s");
+  expect(preciseDuration(59_960)).toBe("1 min 0 s");
+  expect(preciseDuration(125_000)).toBe("2 min 5 s");
 });

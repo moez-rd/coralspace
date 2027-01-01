@@ -18,6 +18,7 @@ import { Route as AppPlatformProjectsRouteImport } from './routes/_app/platform/
 import { Route as AppPProjectIndexRouteImport } from './routes/_app/p/$project/index'
 import { Route as AppPProjectCatalogsRouteImport } from './routes/_app/p/$project/catalogs'
 import { Route as AppPProjectSettingsRouteImport } from './routes/_app/p/$project/settings'
+import { Route as AppPProjectSqlRouteImport } from './routes/_app/p/$project/sql'
 import { Route as AppPProjectAccessIndexRouteImport } from './routes/_app/p/$project/access/index'
 import { Route as AppPProjectAccessGrantsRouteImport } from './routes/_app/p/$project/access/grants'
 import { Route as AppPProjectAccessMembersRouteImport } from './routes/_app/p/$project/access/members'
@@ -53,6 +54,7 @@ import { Route as AppPProjectCatalogsCatalogNamespaceIndexRouteImport } from './
 import { Route as AppPProjectCatalogsCatalogNamespaceTableRouteImport } from './routes/_app/p/$project/catalogs/$catalog/$namespace/$table'
 import { Route as AppPProjectCatalogsCatalogNamespaceTableIndexRouteImport } from './routes/_app/p/$project/catalogs/$catalog/$namespace/$table/index'
 import { Route as AppPProjectCatalogsCatalogNamespaceTableAccessRouteImport } from './routes/_app/p/$project/catalogs/$catalog/$namespace/$table/access'
+import { Route as AppPProjectCatalogsCatalogNamespaceTablePreviewRouteImport } from './routes/_app/p/$project/catalogs/$catalog/$namespace/$table/preview'
 import { Route as AppPProjectCatalogsCatalogNamespaceTableSnapshotsRouteImport } from './routes/_app/p/$project/catalogs/$catalog/$namespace/$table/snapshots'
 
 const AppRoute = AppRouteImport.update({
@@ -97,6 +99,11 @@ const AppPProjectCatalogsRoute = AppPProjectCatalogsRouteImport.update({
 const AppPProjectSettingsRoute = AppPProjectSettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => AppPProjectRoute,
+} as any)
+const AppPProjectSqlRoute = AppPProjectSqlRouteImport.update({
+  id: '/sql',
+  path: '/sql',
   getParentRoute: () => AppPProjectRoute,
 } as any)
 const AppPProjectAccessIndexRoute = AppPProjectAccessIndexRouteImport.update({
@@ -304,6 +311,12 @@ const AppPProjectCatalogsCatalogNamespaceTableAccessRoute =
     path: '/access',
     getParentRoute: () => AppPProjectCatalogsCatalogNamespaceTableRoute,
   } as any)
+const AppPProjectCatalogsCatalogNamespaceTablePreviewRoute =
+  AppPProjectCatalogsCatalogNamespaceTablePreviewRouteImport.update({
+    id: '/preview',
+    path: '/preview',
+    getParentRoute: () => AppPProjectCatalogsCatalogNamespaceTableRoute,
+  } as any)
 const AppPProjectCatalogsCatalogNamespaceTableSnapshotsRoute =
   AppPProjectCatalogsCatalogNamespaceTableSnapshotsRouteImport.update({
     id: '/snapshots',
@@ -319,6 +332,7 @@ export interface FileRoutesByFullPath {
   '/platform/projects': typeof AppPlatformProjectsRoute
   '/p/$project/catalogs': typeof AppPProjectCatalogsRouteWithChildren
   '/p/$project/settings': typeof AppPProjectSettingsRoute
+  '/p/$project/sql': typeof AppPProjectSqlRoute
   '/p/$project/': typeof AppPProjectIndexRoute
   '/p/$project/access/grants': typeof AppPProjectAccessGrantsRoute
   '/p/$project/access/members': typeof AppPProjectAccessMembersRoute
@@ -354,6 +368,7 @@ export interface FileRoutesByFullPath {
   '/p/$project/catalogs/$catalog/$namespace/$table': typeof AppPProjectCatalogsCatalogNamespaceTableRouteWithChildren
   '/p/$project/catalogs/$catalog/$namespace/': typeof AppPProjectCatalogsCatalogNamespaceIndexRoute
   '/p/$project/catalogs/$catalog/$namespace/$table/access': typeof AppPProjectCatalogsCatalogNamespaceTableAccessRoute
+  '/p/$project/catalogs/$catalog/$namespace/$table/preview': typeof AppPProjectCatalogsCatalogNamespaceTablePreviewRoute
   '/p/$project/catalogs/$catalog/$namespace/$table/snapshots': typeof AppPProjectCatalogsCatalogNamespaceTableSnapshotsRoute
   '/p/$project/catalogs/$catalog/$namespace/$table/': typeof AppPProjectCatalogsCatalogNamespaceTableIndexRoute
 }
@@ -363,6 +378,7 @@ export interface FileRoutesByTo {
   '/': typeof AppIndexRoute
   '/platform/projects': typeof AppPlatformProjectsRoute
   '/p/$project/settings': typeof AppPProjectSettingsRoute
+  '/p/$project/sql': typeof AppPProjectSqlRoute
   '/p/$project': typeof AppPProjectIndexRoute
   '/p/$project/access/grants': typeof AppPProjectAccessGrantsRoute
   '/p/$project/access/members': typeof AppPProjectAccessMembersRoute
@@ -392,6 +408,7 @@ export interface FileRoutesByTo {
   '/p/$project/transformations/new-transformation': typeof AppPProjectTransformationsNewTransformationIndexRoute
   '/p/$project/catalogs/$catalog/$namespace': typeof AppPProjectCatalogsCatalogNamespaceIndexRoute
   '/p/$project/catalogs/$catalog/$namespace/$table/access': typeof AppPProjectCatalogsCatalogNamespaceTableAccessRoute
+  '/p/$project/catalogs/$catalog/$namespace/$table/preview': typeof AppPProjectCatalogsCatalogNamespaceTablePreviewRoute
   '/p/$project/catalogs/$catalog/$namespace/$table/snapshots': typeof AppPProjectCatalogsCatalogNamespaceTableSnapshotsRoute
   '/p/$project/catalogs/$catalog/$namespace/$table': typeof AppPProjectCatalogsCatalogNamespaceTableIndexRoute
 }
@@ -405,6 +422,7 @@ export interface FileRoutesById {
   '/_app/platform/projects': typeof AppPlatformProjectsRoute
   '/_app/p/$project/catalogs': typeof AppPProjectCatalogsRouteWithChildren
   '/_app/p/$project/settings': typeof AppPProjectSettingsRoute
+  '/_app/p/$project/sql': typeof AppPProjectSqlRoute
   '/_app/p/$project/': typeof AppPProjectIndexRoute
   '/_app/p/$project/access/grants': typeof AppPProjectAccessGrantsRoute
   '/_app/p/$project/access/members': typeof AppPProjectAccessMembersRoute
@@ -440,6 +458,7 @@ export interface FileRoutesById {
   '/_app/p/$project/catalogs/$catalog/$namespace/$table': typeof AppPProjectCatalogsCatalogNamespaceTableRouteWithChildren
   '/_app/p/$project/catalogs/$catalog/$namespace/': typeof AppPProjectCatalogsCatalogNamespaceIndexRoute
   '/_app/p/$project/catalogs/$catalog/$namespace/$table/access': typeof AppPProjectCatalogsCatalogNamespaceTableAccessRoute
+  '/_app/p/$project/catalogs/$catalog/$namespace/$table/preview': typeof AppPProjectCatalogsCatalogNamespaceTablePreviewRoute
   '/_app/p/$project/catalogs/$catalog/$namespace/$table/snapshots': typeof AppPProjectCatalogsCatalogNamespaceTableSnapshotsRoute
   '/_app/p/$project/catalogs/$catalog/$namespace/$table/': typeof AppPProjectCatalogsCatalogNamespaceTableIndexRoute
 }
@@ -453,6 +472,7 @@ export interface FileRouteTypes {
     | '/platform/projects'
     | '/p/$project/catalogs'
     | '/p/$project/settings'
+    | '/p/$project/sql'
     | '/p/$project/'
     | '/p/$project/access/grants'
     | '/p/$project/access/members'
@@ -488,6 +508,7 @@ export interface FileRouteTypes {
     | '/p/$project/catalogs/$catalog/$namespace/$table'
     | '/p/$project/catalogs/$catalog/$namespace/'
     | '/p/$project/catalogs/$catalog/$namespace/$table/access'
+    | '/p/$project/catalogs/$catalog/$namespace/$table/preview'
     | '/p/$project/catalogs/$catalog/$namespace/$table/snapshots'
     | '/p/$project/catalogs/$catalog/$namespace/$table/'
   fileRoutesByTo: FileRoutesByTo
@@ -497,6 +518,7 @@ export interface FileRouteTypes {
     | '/'
     | '/platform/projects'
     | '/p/$project/settings'
+    | '/p/$project/sql'
     | '/p/$project'
     | '/p/$project/access/grants'
     | '/p/$project/access/members'
@@ -526,6 +548,7 @@ export interface FileRouteTypes {
     | '/p/$project/transformations/new-transformation'
     | '/p/$project/catalogs/$catalog/$namespace'
     | '/p/$project/catalogs/$catalog/$namespace/$table/access'
+    | '/p/$project/catalogs/$catalog/$namespace/$table/preview'
     | '/p/$project/catalogs/$catalog/$namespace/$table/snapshots'
     | '/p/$project/catalogs/$catalog/$namespace/$table'
   id:
@@ -538,6 +561,7 @@ export interface FileRouteTypes {
     | '/_app/platform/projects'
     | '/_app/p/$project/catalogs'
     | '/_app/p/$project/settings'
+    | '/_app/p/$project/sql'
     | '/_app/p/$project/'
     | '/_app/p/$project/access/grants'
     | '/_app/p/$project/access/members'
@@ -573,6 +597,7 @@ export interface FileRouteTypes {
     | '/_app/p/$project/catalogs/$catalog/$namespace/$table'
     | '/_app/p/$project/catalogs/$catalog/$namespace/'
     | '/_app/p/$project/catalogs/$catalog/$namespace/$table/access'
+    | '/_app/p/$project/catalogs/$catalog/$namespace/$table/preview'
     | '/_app/p/$project/catalogs/$catalog/$namespace/$table/snapshots'
     | '/_app/p/$project/catalogs/$catalog/$namespace/$table/'
   fileRoutesById: FileRoutesById
@@ -645,6 +670,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/p/$project/settings'
       preLoaderRoute: typeof AppPProjectSettingsRouteImport
+      parentRoute: typeof AppPProjectRoute
+    }
+    '/_app/p/$project/sql': {
+      id: '/_app/p/$project/sql'
+      path: '/sql'
+      fullPath: '/p/$project/sql'
+      preLoaderRoute: typeof AppPProjectSqlRouteImport
       parentRoute: typeof AppPProjectRoute
     }
     '/_app/p/$project/access/': {
@@ -892,6 +924,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppPProjectCatalogsCatalogNamespaceTableAccessRouteImport
       parentRoute: typeof AppPProjectCatalogsCatalogNamespaceTableRoute
     }
+    '/_app/p/$project/catalogs/$catalog/$namespace/$table/preview': {
+      id: '/_app/p/$project/catalogs/$catalog/$namespace/$table/preview'
+      path: '/preview'
+      fullPath: '/p/$project/catalogs/$catalog/$namespace/$table/preview'
+      preLoaderRoute: typeof AppPProjectCatalogsCatalogNamespaceTablePreviewRouteImport
+      parentRoute: typeof AppPProjectCatalogsCatalogNamespaceTableRoute
+    }
     '/_app/p/$project/catalogs/$catalog/$namespace/$table/snapshots': {
       id: '/_app/p/$project/catalogs/$catalog/$namespace/$table/snapshots'
       path: '/snapshots'
@@ -904,6 +943,7 @@ declare module '@tanstack/react-router' {
 
 interface AppPProjectCatalogsCatalogNamespaceTableRouteChildren {
   AppPProjectCatalogsCatalogNamespaceTableAccessRoute: typeof AppPProjectCatalogsCatalogNamespaceTableAccessRoute
+  AppPProjectCatalogsCatalogNamespaceTablePreviewRoute: typeof AppPProjectCatalogsCatalogNamespaceTablePreviewRoute
   AppPProjectCatalogsCatalogNamespaceTableSnapshotsRoute: typeof AppPProjectCatalogsCatalogNamespaceTableSnapshotsRoute
   AppPProjectCatalogsCatalogNamespaceTableIndexRoute: typeof AppPProjectCatalogsCatalogNamespaceTableIndexRoute
 }
@@ -912,6 +952,8 @@ const AppPProjectCatalogsCatalogNamespaceTableRouteChildren: AppPProjectCatalogs
   {
     AppPProjectCatalogsCatalogNamespaceTableAccessRoute:
       AppPProjectCatalogsCatalogNamespaceTableAccessRoute,
+    AppPProjectCatalogsCatalogNamespaceTablePreviewRoute:
+      AppPProjectCatalogsCatalogNamespaceTablePreviewRoute,
     AppPProjectCatalogsCatalogNamespaceTableSnapshotsRoute:
       AppPProjectCatalogsCatalogNamespaceTableSnapshotsRoute,
     AppPProjectCatalogsCatalogNamespaceTableIndexRoute:
@@ -1028,6 +1070,7 @@ const AppPProjectTransformationsNameRouteWithChildren =
 interface AppPProjectRouteChildren {
   AppPProjectCatalogsRoute: typeof AppPProjectCatalogsRouteWithChildren
   AppPProjectSettingsRoute: typeof AppPProjectSettingsRoute
+  AppPProjectSqlRoute: typeof AppPProjectSqlRoute
   AppPProjectIndexRoute: typeof AppPProjectIndexRoute
   AppPProjectAccessGrantsRoute: typeof AppPProjectAccessGrantsRoute
   AppPProjectAccessMembersRoute: typeof AppPProjectAccessMembersRoute
@@ -1054,6 +1097,7 @@ interface AppPProjectRouteChildren {
 const AppPProjectRouteChildren: AppPProjectRouteChildren = {
   AppPProjectCatalogsRoute: AppPProjectCatalogsRouteWithChildren,
   AppPProjectSettingsRoute: AppPProjectSettingsRoute,
+  AppPProjectSqlRoute: AppPProjectSqlRoute,
   AppPProjectIndexRoute: AppPProjectIndexRoute,
   AppPProjectAccessGrantsRoute: AppPProjectAccessGrantsRoute,
   AppPProjectAccessMembersRoute: AppPProjectAccessMembersRoute,

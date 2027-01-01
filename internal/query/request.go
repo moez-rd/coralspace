@@ -3,7 +3,9 @@ package query
 // The body of POST /query. The user's token is in its Authorization header.
 //
 // The answer is a stream of Arrow IPC. What fails before its first rows is a status with the reason as text, and what
-// fails later a trailer, ErrorTrailer. Whoever closes the connection ends the query.
+// fails later the same two in trailers. Whoever closes the connection ends the query.
+//
+// 403 is a statement that may not run, 400 a fault of the SQL, 503 no place for it in time, 504 its time limit.
 type Request struct {
 	// Names the query in the log.
 	ID               string `json:"id"`
@@ -19,4 +21,7 @@ type Catalog struct {
 	Bucket    string `json:"bucket"`
 }
 
-const ErrorTrailer = "Query-Error"
+const (
+	StatusTrailer = "Query-Status"
+	ErrorTrailer  = "Query-Error"
+)

@@ -26,9 +26,11 @@ import {
   listTransformationRuns,
   listTransformations,
   type RunSummary,
+  runSql,
 } from "#/api";
 import { client } from "#/api/client.gen.ts";
 import { isActive } from "#/lib/runs.ts";
+import { selectAll } from "#/lib/sql.ts";
 import type { Target, TargetKind, Use } from "#/lib/targets.ts";
 
 export class ApiError extends Error {
@@ -60,7 +62,9 @@ export function apiError(response: Pick<Response, "status" | "statusText">, body
   }
   const field = errors?.[0]?.location?.match(/^body\.(?:\w+\.)*?((?:parameters\.)?\w+)$/)?.[1];
   // The API writes reasons as Go does, without a capital letter and a full stop.
-  return new ApiError(response.status, `${detail.charAt(0).toUpperCase()}${detail.slice(1)}.`, field);
+  // Those of DuckDB have their own end.
+  const end = /[.!?]$|\n/.test(detail) ? "" : ".";
+  return new ApiError(response.status, `${detail.charAt(0).toUpperCase()}${detail.slice(1)}${end}`, field);
 }
 
 /** What a form shows under its field `name`. */
@@ -219,6 +223,22 @@ export const tableQuery = (project: string, catalog: string, namespace: string, 
   queryOptions({
     queryKey: ["projects", project, "catalogs", catalog, "namespaces", namespace, "tables", table],
     queryFn: () => orNull(getTable({ path: { project, catalog, namespace, table } })),
+  });
+
+export const previewQuery = (project: string, catalog: string, namespace: string, table: string) =>
+  queryOptions({
+    queryKey: ["projects", project, "catalogs", catalog, "namespaces", namespace, "tables", table, "preview"],
+    queryFn: async ({ signal }) =>
+      (
+        await runSql({
+          path: { project },
+          body: { sql: selectAll([catalog, namespace, table]), rowLimit: 100 },
+          signal,
+        })
+      ).data,
+    // It takes one of the user's places for a query: it is read when its tab opens, and not when the window is shown again.
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 0,
   });
 
 export const platformMemoryQuery = queryOptions({

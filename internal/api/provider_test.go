@@ -2,6 +2,7 @@ package api_test
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
@@ -37,6 +38,7 @@ import (
 	"github.com/moez-rd/coralspace/internal/memory"
 	"github.com/moez-rd/coralspace/internal/project"
 	"github.com/moez-rd/coralspace/internal/run"
+	"github.com/moez-rd/coralspace/internal/sql"
 	"github.com/moez-rd/coralspace/internal/storage"
 	"github.com/moez-rd/coralspace/internal/tool"
 )
@@ -178,6 +180,12 @@ type settings struct {
 	clock *clock
 	// Empty for a free port.
 	address string
+	// Nil for one that does not answer.
+	query http.Handler
+	// 0 for two minutes.
+	queryTimeLimit time.Duration
+	// 0 for two and for three.
+	queriesPerPrincipal, queriesPerProject int
 }
 
 // The time of tokens and runs.
@@ -283,7 +291,20 @@ func start(t *testing.T, s settings) platform {
 		t.Fatal(err)
 	}
 	runs := run.New(database, projects, catalogs, connections, targets, tokens, inside, s.clock.now)
-	server.Config.Handler = checkContract(t, api.Public(database, users, tokens, projects, catalogs, connections, targets, runs, publicURL, s.console))
+	if s.query == nil {
+		s.query = http.NotFoundHandler()
+	}
+	query := httptest.NewServer(s.query)
+	t.Cleanup(query.Close)
+	queryURL, err := url.Parse(query.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	queries := sql.New(catalogs, tokens, sql.Settings{
+		URL: queryURL, TimeLimit: cmp.Or(s.queryTimeLimit, queryTime),
+		PerPrincipal: cmp.Or(s.queriesPerPrincipal, 2), PerProject: cmp.Or(s.queriesPerProject, 3),
+	})
+	server.Config.Handler = checkContract(t, api.Public(database, users, tokens, projects, catalogs, connections, targets, runs, queries, publicURL, s.console))
 	server.Start()
 	launchers := httptest.NewServer(runs.LauncherAPI(launcherToken))
 	data := httptest.NewServer(api.Data(database, tokens, storages))

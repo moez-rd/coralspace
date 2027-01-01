@@ -62,6 +62,7 @@ type BuiltInStorage struct {
 }
 
 type Query struct {
+	URL                 URL           `yaml:"url"`
 	ServeURL            URL           `yaml:"serve_url"`
 	Memory              string        `yaml:"memory"`
 	MemoryPerQuery      string        `yaml:"memory_per_query"`
@@ -176,6 +177,8 @@ func (c Config) checkServe() error {
 		return errors.New("storage.built_in.published_endpoint is not set")
 	case c.Storage.BuiltIn.Region == "":
 		return errors.New("storage.built_in.region is not set")
+	case c.Query.URL.URL == nil:
+		return errors.New("query.url is not set")
 	case c.Query.TimeLimit < time.Second || c.Query.TimeLimit > longestQuery:
 		return fmt.Errorf("query.time_limit is %s: it must be from 1s to %s", c.Query.TimeLimit, longestQuery)
 	case c.Query.QueriesPerPrincipal < 1:

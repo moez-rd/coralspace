@@ -12,6 +12,7 @@ import (
 	"github.com/moez-rd/coralspace/internal/db"
 	"github.com/moez-rd/coralspace/internal/db/sqlc"
 	"github.com/moez-rd/coralspace/internal/project"
+	"github.com/moez-rd/coralspace/internal/query"
 	"github.com/moez-rd/coralspace/internal/storage"
 )
 
@@ -54,19 +55,40 @@ func New(database *db.DB, projects *project.Projects, storages *storage.Storages
 }
 
 func (c *Catalogs) List(ctx context.Context, user access.User, projectName string) ([]Catalog, error) {
-	in, reach, err := c.projects.Reach(ctx, user, projectName)
+	_, rows, err := c.readable(ctx, user, projectName)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := c.database.ListCatalogs(ctx, in.ID)
-	if err != nil {
-		return nil, fmt.Errorf("list the catalogs of project %q: %w", projectName, err)
-	}
 	catalogs := make([]Catalog, len(rows))
 	for i, row := range rows {
-		catalogs[i] = Catalog(row)
+		catalogs[i] = Catalog{row.Name, row.CreatedAt}
 	}
-	return access.Readable(reach, catalogs, func(one Catalog) access.Object { return access.Object{Catalog: one.Name} }), nil
+	return catalogs, nil
+}
+
+// What the user's SQL can name. A catalog that they may not read is left out: DuckDB could not attach it.
+func (c *Catalogs) ForQuery(ctx context.Context, user access.User, projectName string) (project.Project, []query.Catalog, error) {
+	in, rows, err := c.readable(ctx, user, projectName)
+	if err != nil {
+		return project.Project{}, nil, err
+	}
+	catalogs := make([]query.Catalog, len(rows))
+	for i, row := range rows {
+		catalogs[i] = query.Catalog{Name: row.Name, Warehouse: in.Name + "/" + row.Name, Bucket: row.Bucket}
+	}
+	return in, catalogs, nil
+}
+
+func (c *Catalogs) readable(ctx context.Context, user access.User, projectName string) (project.Project, []sqlc.ListCatalogsRow, error) {
+	in, reach, err := c.projects.Reach(ctx, user, projectName)
+	if err != nil {
+		return project.Project{}, nil, err
+	}
+	rows, err := c.database.ListCatalogs(ctx, in.ID)
+	if err != nil {
+		return project.Project{}, nil, fmt.Errorf("list the catalogs of project %q: %w", projectName, err)
+	}
+	return in, access.Readable(reach, rows, func(one sqlc.ListCatalogsRow) access.Object { return access.Object{Catalog: one.Name} }), nil
 }
 
 func (c *Catalogs) Get(ctx context.Context, user access.User, projectName, name string) (Catalog, error) {

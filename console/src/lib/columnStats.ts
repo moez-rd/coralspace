@@ -1,18 +1,21 @@
 /**
  * Statistics of one column of rows, as the API gives them: worked out in the browser from the
- * rows it already has. Decimals, dates and timestamps come as strings, and a float that JSON
- * cannot hold (NaN, infinity) as the string Python writes for it, such as "nan" or "inf".
+ * rows it already has. Decimals, dates, timestamps and integers past 2^53 come as strings, and so
+ * do the floats that JSON cannot hold: "nan", "inf" and "-inf".
  */
 
-/** How a column is summed up, from its Spark SQL type. */
+/** How a column is summed up, from its SQL type. */
 export type ColumnKind = "number" | "string" | "boolean" | "time" | "other";
 
 export function columnKind(type: string): ColumnKind {
   const name = type.trim().toLowerCase();
-  if (/^(tinyint|smallint|int|integer|bigint|byte|short|long|float|double|real|decimal|numeric|dec)\b/.test(name)) {
+  if (/\]$/.test(name) || /^(struct|map|union)\(/.test(name)) {
+    return "other";
+  }
+  if (/^(u?(tiny|small|big|huge)int|u?integer|float|double|decimal|bignum)\b/.test(name)) {
     return "number";
   }
-  if (/^(string|varchar|char)\b/.test(name)) {
+  if (/^(varchar|enum|uuid)$/.test(name)) {
     return "string";
   }
   if (name === "boolean") {
@@ -72,7 +75,7 @@ export type ColumnStats = Counts &
     | { kind: "other" }
   );
 
-/** The statistics of the values of one column, by the column's Spark SQL type. */
+/** The statistics of the values of one column, by the column's SQL type. */
 export function columnStats(type: string, values: readonly unknown[]): ColumnStats {
   const present = values.filter((value) => value !== null && value !== undefined);
   const counts: Counts = { rows: values.length, nulls: values.length - present.length };
@@ -106,11 +109,12 @@ function numberStats(present: unknown[]) {
     }
     finite.push(number);
     sum += number;
-    if (!min || number < min.value) {
-      min = { text: String(value), value: number };
+    const text = String(value);
+    if (!min || isLess(text, number, min.text, min.value)) {
+      min = { text, value: number };
     }
-    if (!max || number > max.value) {
-      max = { text: String(value), value: number };
+    if (!max || isLess(max.text, max.value, text, number)) {
+      max = { text, value: number };
     }
   }
   return {
@@ -120,6 +124,13 @@ function numberStats(present: unknown[]) {
     notFinite: present.length - finite.length,
     histogram: histogram(finite, min?.value, max?.value),
   };
+}
+
+/** Two integers past 2^53 may be the same number here, though their texts are not. */
+function isLess(text: string, value: number, otherText: string, other: number) {
+  const integer = /^-?\d+$/;
+  if (value === other && integer.test(text) && integer.test(otherText)) return BigInt(text) < BigInt(otherText);
+  return value < other;
 }
 
 function stringStats(present: unknown[]) {

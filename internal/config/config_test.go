@@ -26,6 +26,7 @@ const (
 	inside  = "internal_url: http://serve:8080, internal_subnets: [10.1.0.0/24], launch_subnet: 10.1.0.0/24, data_subnet: 10.1.0.0/24"
 	oidc    = "oidc: {issuer: https://id.example.test, client_id: lake}\n"
 	storage = "storage: {built_in: {endpoint: http://rustfs:9000, published_endpoint: https://s3.example.test}}\n"
+	query   = "query: {url: http://query:8080}\n"
 )
 
 func TestFileSetsKeys(t *testing.T) {
@@ -47,6 +48,8 @@ storage:
     endpoint: http://rustfs:9000
     published_endpoint: https://s3.example.test
     region: eu-west-1
+query:
+  url: http://query:8080
 `))
 	if err != nil {
 		t.Fatal(err)
@@ -86,7 +89,7 @@ storage:
 }
 
 func TestSessionsLastTwelveHoursUnlessSet(t *testing.T) {
-	cfg, err := config.LoadServe(write(t, "coralspace.yaml", serve+oidc+storage))
+	cfg, err := config.LoadServe(write(t, "coralspace.yaml", serve+oidc+storage+query))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +99,7 @@ func TestSessionsLastTwelveHoursUnlessSet(t *testing.T) {
 }
 
 func TestBuiltInStorageIsInUsEast1UnlessSet(t *testing.T) {
-	cfg, err := config.LoadServe(write(t, "coralspace.yaml", serve+oidc+storage))
+	cfg, err := config.LoadServe(write(t, "coralspace.yaml", serve+oidc+storage+query))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,7 +110,7 @@ func TestBuiltInStorageIsInUsEast1UnlessSet(t *testing.T) {
 
 func TestEnvironmentVariableSetsAList(t *testing.T) {
 	t.Setenv("CORALSPACE_PLATFORM_ADMINS", "[ana@example.test, budi@example.test]")
-	cfg, err := config.LoadServe(write(t, "coralspace.yaml", serve+oidc+storage))
+	cfg, err := config.LoadServe(write(t, "coralspace.yaml", serve+oidc+storage+query))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +120,7 @@ func TestEnvironmentVariableSetsAList(t *testing.T) {
 }
 
 func TestEnvironmentVariableOverridesKey(t *testing.T) {
-	path := write(t, "coralspace.yaml", "serve: {public_url: https://file.example.test, "+inside+"}\n"+oidc+storage)
+	path := write(t, "coralspace.yaml", "serve: {public_url: https://file.example.test, "+inside+"}\n"+oidc+storage+query)
 	for name, test := range map[string]struct{ variable, value, want string }{
 		"one key":      {"CORALSPACE_SERVE_PUBLIC_URL", "https://env.example.test", "https://env.example.test"},
 		"a whole part": {"CORALSPACE_SERVE", "{public_url: https://env.example.test, " + inside + "}", "https://env.example.test"},
@@ -138,13 +141,13 @@ func TestEnvironmentVariableOverridesKey(t *testing.T) {
 
 func TestEnvironmentVariableSetsKeyTheFileLeavesOut(t *testing.T) {
 	t.Setenv("CORALSPACE_SERVE_PUBLIC_URL", "https://env.example.test")
-	if _, err := config.LoadServe(write(t, "coralspace.yaml", "serve: {"+inside+"}\n"+oidc+storage)); err != nil {
+	if _, err := config.LoadServe(write(t, "coralspace.yaml", "serve: {"+inside+"}\n"+oidc+storage+query)); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func TestWrongConfigurationIsRefusedNamingItsCause(t *testing.T) {
-	const valid = serve + oidc + storage
+	const valid = serve + oidc + storage + query
 	for name, test := range map[string]struct{ file, variable, want string }{
 		"unknown key":      {file: valid + "sevre: {}\n", want: "sevre"},
 		"secret in file":   {file: valid + "database_url: postgres://db\n", want: "database_url"},
@@ -156,10 +159,11 @@ func TestWrongConfigurationIsRefusedNamingItsCause(t *testing.T) {
 		"no subnets":       {file: strings.Replace(valid, "internal_subnets: [10.1.0.0/24], ", "", 1), want: "serve.internal_subnets"},
 		"no launch subnet": {file: strings.Replace(valid, ", launch_subnet: 10.1.0.0/24", "", 1), want: "serve.launch_subnet"},
 		"no data subnet":   {file: strings.Replace(valid, ", data_subnet: 10.1.0.0/24", "", 1), want: "serve.data_subnet"},
-		"no query time":    {file: valid + "query: {time_limit: 0s}\n", want: "query.time_limit"},
-		"a day's query":    {file: valid + "query: {time_limit: 24h}\n", want: "query.time_limit"},
-		"no query at once": {file: valid + "query: {queries_per_principal: 0}\n", want: "query.queries_per_principal"},
-		"none per project": {file: valid + "query: {queries_per_project: 0}\n", want: "query.queries_per_project"},
+		"no query":         {file: serve + oidc + storage, want: "query.url"},
+		"no query time":    {file: strings.Replace(valid, "query: {", "query: {time_limit: 0s, ", 1), want: "query.time_limit"},
+		"a day's query":    {file: strings.Replace(valid, "query: {", "query: {time_limit: 24h, ", 1), want: "query.time_limit"},
+		"no query at once": {file: strings.Replace(valid, "query: {", "query: {queries_per_principal: 0, ", 1), want: "query.queries_per_principal"},
+		"none per project": {file: strings.Replace(valid, "query: {", "query: {queries_per_project: 0, ", 1), want: "query.queries_per_project"},
 		"no subnet":        {file: "serve: {public_url: https://lake.example.test, internal_subnets: [10.1.0.0]}\n", want: "10.1.0.0"},
 		"no lifetime":      {file: strings.Replace(valid, "serve: {", "serve: {session_lifetime: 0s, ", 1), want: "serve.session_lifetime"},
 		"no storage":       {file: serve + oidc, want: "storage.built_in.endpoint"},

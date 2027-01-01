@@ -293,11 +293,12 @@ func (q *Queries) GetTable(ctx context.Context, arg GetTableParams) (GetTableRow
 }
 
 const listCatalogs = `-- name: ListCatalogs :many
-SELECT name, created_at FROM catalogs WHERE project_id = $1 ORDER BY name
+SELECT name, bucket, created_at FROM catalogs WHERE project_id = $1 ORDER BY name
 `
 
 type ListCatalogsRow struct {
 	Name      string
+	Bucket    string
 	CreatedAt time.Time
 }
 
@@ -310,7 +311,7 @@ func (q *Queries) ListCatalogs(ctx context.Context, projectID uuid.UUID) ([]List
 	var items []ListCatalogsRow
 	for rows.Next() {
 		var i ListCatalogsRow
-		if err := rows.Scan(&i.Name, &i.CreatedAt); err != nil {
+		if err := rows.Scan(&i.Name, &i.Bucket, &i.CreatedAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -26,6 +26,7 @@ import (
 	"github.com/moez-rd/coralspace/internal/memory"
 	"github.com/moez-rd/coralspace/internal/project"
 	runs "github.com/moez-rd/coralspace/internal/run"
+	"github.com/moez-rd/coralspace/internal/sql"
 	"github.com/moez-rd/coralspace/internal/storage"
 	"github.com/moez-rd/coralspace/internal/tool"
 )
@@ -137,9 +138,13 @@ func runServe(ctx context.Context, configPath string) error {
 	connections := connection.New(database, projects, sealer, guard)
 	targets := runs.NewTargets(database, projects, connections, tools)
 	allRuns := runs.New(database, projects, catalogs, connections, targets, tokens, cfg.Serve.InternalURL.URL, time.Now)
+	queries := sql.New(catalogs, tokens, sql.Settings{
+		URL: cfg.Query.URL.URL, TimeLimit: cfg.Query.TimeLimit,
+		PerPrincipal: cfg.Query.QueriesPerPrincipal, PerProject: cfg.Query.QueriesPerProject,
+	})
 	go allRuns.Watch(ctx)
 	return answer(ctx, map[net.Listener]http.Handler{
-		listener:  api.Public(database, users, tokens, projects, catalogs, connections, targets, allRuns, cfg.Serve.PublicURL.URL, consoleFiles),
+		listener:  api.Public(database, users, tokens, projects, catalogs, connections, targets, allRuns, queries, cfg.Serve.PublicURL.URL, consoleFiles),
 		launchers: allRuns.LauncherAPI(launcherToken),
 		data:      api.Data(database, tokens, storages),
 	})

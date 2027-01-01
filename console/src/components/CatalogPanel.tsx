@@ -1,13 +1,12 @@
-import { type UseQueryResult, useQueries } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "@tanstack/react-router";
 import { useState } from "react";
 import type { Catalog, Project } from "#/api";
+import { useCatalogItems } from "#/components/catalogItems.ts";
 import { Icon } from "#/components/Icon";
 import { Button } from "#/components/ui/Button";
 import { FilterInput } from "#/components/ui/FilterInput";
 import { Tooltip } from "#/components/ui/Tooltip";
-import { Tree, type TreeItem } from "#/components/ui/Tree";
-import { namespacesQuery, tablesQuery } from "#/lib/api.ts";
+import { Tree } from "#/components/ui/Tree";
 import { buttonStyles } from "#/lib/styles";
 
 const PANEL_BUTTON = "border-transparent text-muted hover:text-text";
@@ -88,44 +87,11 @@ function CatalogTree({ project, catalogs }: { project: Project; catalogs: Catalo
     setRevealed(selected);
     setExpanded(new Set([...expanded, path.slice(0, 1).join("."), path.slice(0, 2).join(".")]));
   }
-  // What a catalog or a namespace holds is read when it first opens.
-  const namespaces = useQueries({
-    queries: catalogs.map(({ name }) => ({ ...namespacesQuery(project.name, name), enabled: expanded.has(name) })),
-  });
-  const known = catalogs.flatMap(({ name: catalog }, index) =>
-    (namespaces[index]?.data ?? []).map(({ name: namespace }) => ({
-      id: `${catalog}.${namespace}`,
-      catalog,
-      namespace,
-    })),
-  );
-  const tables = useQueries({
-    queries: known.map(({ id, catalog, namespace }) => ({
-      ...tablesQuery(project.name, catalog, namespace),
-      enabled: expanded.has(id),
-    })),
-  });
-  const items = catalogs.map(
-    ({ name: catalog }, index): TreeItem => ({
-      id: catalog,
-      label: catalog,
-      icon: "database",
-      branch: true,
-      emptyLabel: "No namespaces",
-      ...contents(namespaces[index], ({ name: namespace }) => {
-        const id = `${catalog}.${namespace}`;
-        const read = tables[known.findIndex((one) => one.id === id)];
-        return {
-          id,
-          label: namespace,
-          icon: "folder",
-          branch: true,
-          emptyLabel: "No tables",
-          ...contents(read, ({ name }) => ({ id: `${id}.${name}`, label: name, icon: "table" })),
-        };
-      }),
-    }),
-  );
+  const items = useCatalogItems(project.name, catalogs, expanded, (path) => ({
+    id: path.join("."),
+    label: path[2],
+    icon: "table",
+  }));
   return (
     <>
       {catalogs.length > 0 && <FilterInput label="Filter catalogs" value={filter} onChange={setFilter} />}
@@ -154,11 +120,4 @@ function CatalogTree({ project, catalogs }: { project: Project; catalogs: Catalo
       />
     </>
   );
-}
-
-/** What a branch holds, once read. */
-function contents<T>(read: UseQueryResult<T[] | null> | undefined, item: (one: T) => TreeItem): Partial<TreeItem> {
-  if (read?.data !== undefined) return { children: (read.data ?? []).map(item) };
-  if (read?.error) return { status: { error: read.error, retry: () => void read.refetch() } };
-  return { status: "loading" };
 }

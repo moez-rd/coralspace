@@ -1,6 +1,6 @@
 ---
 title: Run contract
-sidebar_position: 11
+sidebar_position: 12
 ---
 
 # Run contract

@@ -109,7 +109,7 @@ func TestOneSelectIsAllThatRuns(t *testing.T) {
 		"CHECKPOINT",
 		"VACUUM",
 	} {
-		if got := q.ask(sales, refused); got.status != http.StatusBadRequest || !strings.Contains(got.reason, "only one SELECT is allowed") {
+		if got := q.ask(sales, refused); got.status != http.StatusForbidden || !strings.Contains(got.reason, "only one SELECT is allowed") {
 			t.Errorf("%s = %s, want it refused", refused, got)
 		}
 	}
@@ -141,7 +141,18 @@ func TestFaultAfterTheFirstRowsIsATrailer(t *testing.T) {
 	sales := p.project("sales")
 	q := startQueries(t, p.settings())
 	got := q.ask(sales, "SELECT CASE WHEN range = 9000000 THEN error('said late') ELSE range END FROM range(10000000)")
-	if got.status != http.StatusOK || got.whole || got.count == 0 || got.count >= 10000000 || !strings.Contains(got.reason, "said late") {
+	if got.status != http.StatusOK || got.whole || got.count == 0 || got.count >= 10000000 || got.late != "400" || !strings.Contains(got.reason, "said late") {
+		t.Errorf("answer = %d %q after %d rows", got.status, got.reason, got.count)
+	}
+}
+
+func TestLongFaultAfterTheFirstRowsIsCut(t *testing.T) {
+	t.Parallel()
+	p := startPlatform(t)
+	sales := p.project("sales")
+	q := startQueries(t, p.settings())
+	got := q.ask(sales, "SELECT CASE WHEN range = 9000000 THEN error(repeat('é\n', 5000)) ELSE range END FROM range(10000000)")
+	if got.late != "400" || !strings.Contains(got.reason, "é\né\n") || !strings.HasSuffix(got.reason, "…") {
 		t.Errorf("answer = %d %q after %d rows", got.status, got.reason, got.count)
 	}
 }
@@ -276,7 +287,7 @@ func TestBusyAfterTenSeconds(t *testing.T) {
 
 	started := time.Now()
 	got := q.ask(sales, "SELECT 1")
-	if waited := time.Since(started); got.status != http.StatusServiceUnavailable || !strings.HasPrefix(got.reason, "busy") || waited < 9*time.Second || waited > 12*time.Second {
+	if waited := time.Since(started); got.status != http.StatusServiceUnavailable || !strings.Contains(got.reason, "every place for a query is taken") || waited < 9*time.Second || waited > 12*time.Second {
 		t.Errorf("answer = %s after %s", got, waited)
 	}
 
@@ -339,7 +350,7 @@ func TestTimeLimitEndsAQuery(t *testing.T) {
 	wanted.SQL = "SELECT range FROM range(100000000000)"
 	started = time.Now()
 	got := q.askAs(sales.token(time.Minute), wanted)
-	if got.status != http.StatusOK || got.whole || got.count == 0 || !strings.Contains(got.reason, "time limit of 1s") || time.Since(started) > 3*time.Second {
+	if got.status != http.StatusOK || got.whole || got.count == 0 || got.late != "504" || !strings.Contains(got.reason, "time limit of 1s") || time.Since(started) > 3*time.Second {
 		t.Errorf("after the first rows = %d %q after %s", got.status, got.reason, time.Since(started))
 	}
 }

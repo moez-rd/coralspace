@@ -36,3 +36,10 @@ test("an answer that is not the API's shows its status", () => {
   expect(apiError({ status: 502, statusText: "Bad Gateway" }, "<html>").message).toBe("502 Bad Gateway");
   expect(apiError({ status: 502, statusText: "" }, undefined).message).toBe("502");
 });
+
+test("a reason of DuckDB keeps its end", () => {
+  const message = (detail: string) => apiError({ status: 400, statusText: "Bad Request" }, { detail }).message;
+  expect(message("Catalog Error: Table x does not exist!")).toBe("Catalog Error: Table x does not exist!");
+  expect(message("Parser Error: wrong\n\nLINE 1: x\n        ^")).toBe("Parser Error: wrong\n\nLINE 1: x\n        ^");
+  expect(message("only one SELECT is allowed")).toBe("Only one SELECT is allowed.");
+});

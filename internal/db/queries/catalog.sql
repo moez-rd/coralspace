@@ -4,7 +4,7 @@ VALUES ($1, $2, $3, $4, $5)
 RETURNING created_at;
 
 -- name: ListCatalogs :many
-SELECT name, created_at FROM catalogs WHERE project_id = $1 ORDER BY name;
+SELECT name, bucket, created_at FROM catalogs WHERE project_id = $1 ORDER BY name;
 
 -- name: GetCatalog :one
 SELECT id, name, storage_id, bucket, created_at FROM catalogs WHERE project_id = $1 AND name = $2;

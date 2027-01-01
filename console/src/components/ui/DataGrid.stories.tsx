@@ -2,13 +2,13 @@ import preview from "#.storybook/preview";
 import { type DataColumn, DataGrid } from "./DataGrid";
 
 const ORDER_COLUMNS: DataColumn[] = [
-  { name: "order_id", type: "bigint" },
-  { name: "status", type: "string" },
-  { name: "amount", type: "decimal(12,2)" },
-  { name: "weight_kg", type: "double" },
-  { name: "paid", type: "boolean" },
-  { name: "ordered_at", type: "timestamp" },
-  { name: "items", type: "array<string>" },
+  { name: "order_id", type: "BIGINT" },
+  { name: "status", type: "VARCHAR" },
+  { name: "amount", type: "DECIMAL(12,2)" },
+  { name: "weight_kg", type: "DOUBLE" },
+  { name: "paid", type: "BOOLEAN" },
+  { name: "ordered_at", type: "TIMESTAMP" },
+  { name: "items", type: "VARCHAR[]" },
 ];
 
 /** Orders that look real and come out the same every time. */
@@ -29,7 +29,7 @@ function orders(count: number): unknown[][] {
       status === "cancelled" ? null : (20 + random() * 380).toFixed(2),
       Math.round(random() * 480) / 10,
       random() < 0.08 ? null : status === "delivered" || random() < 0.5,
-      `2026-12-${day}T${hour}:00:00`,
+      `2026-12-${day} ${hour}:00:00`,
       [pick(["feed", "salt", "hay"]), pick(["rope", "bell", "gate"])],
     ];
   });
@@ -60,9 +60,9 @@ export const Truncated = meta.story({
   args: {
     initiallyFolded: false,
     columns: [
-      { name: "tag", type: "string" },
-      { name: "note", type: "string" },
-      { name: "payload", type: "struct<source:string,lines:array<string>>" },
+      { name: "tag", type: "VARCHAR" },
+      { name: "note", type: "VARCHAR" },
+      { name: "payload", type: "STRUCT(source VARCHAR, lines VARCHAR[])" },
     ],
     rows: [
       [
@@ -83,14 +83,14 @@ export const SpecialCases = meta.story({
   args: {
     initiallyFolded: false,
     columns: [
-      { name: "tag", type: "string" },
-      { name: "reading", type: "double" },
-      { name: "reading", type: "double" },
-      { name: "pen", type: "string" },
-      { name: "checked_on", type: "date" },
-      { name: "deleted_at", type: "timestamp" },
-      { name: "flag", type: "boolean" },
-      { name: "note", type: "string" },
+      { name: "tag", type: "VARCHAR" },
+      { name: "reading", type: "DOUBLE" },
+      { name: "reading", type: "DOUBLE" },
+      { name: "pen", type: "VARCHAR" },
+      { name: "checked_on", type: "DATE" },
+      { name: "deleted_at", type: "TIMESTAMP" },
+      { name: "flag", type: "BOOLEAN" },
+      { name: "note", type: "VARCHAR" },
     ],
     rows: [
       ["A-101", 38.6, "nan", "north", "2026-12-01", null, null, "Fine"],
