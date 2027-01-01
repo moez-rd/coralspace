@@ -6,6 +6,7 @@ import { ConnectionNotFound } from "#/components/ConnectionNotFound";
 import { DeleteDialog } from "#/components/DeleteDialog";
 import { Icon } from "#/components/Icon";
 import { PageHeader } from "#/components/PageHeader";
+import { loadUses, UseLink, useUses } from "#/components/UsedBy";
 import { Banner } from "#/components/ui/Banner";
 import { Button } from "#/components/ui/Button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "#/components/ui/Menu";
@@ -18,6 +19,7 @@ import { buttonStyles } from "#/lib/styles";
 import { toast } from "#/lib/toast";
 
 export const Route = createFileRoute("/_app/p/$project/connections/$connection/")({
+  loader: ({ context, params }) => loadUses(context.queryClient, params.project),
   component: ConnectionPage,
 });
 
@@ -25,6 +27,7 @@ function ConnectionPage() {
   const project = useProject();
   const { connection: name } = Route.useParams();
   const { data: connection } = useSuspenseQuery(connectionQuery(project.name, name));
+  const uses = useUses()(name);
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState(false);
   const params = { project: project.name };
@@ -103,6 +106,17 @@ function ConnectionPage() {
           <time dateTime={connection.changedAt}>{when(connection.changedAt)}</time>
         </Property>
       </Properties>
+      <section className="flex flex-col gap-3">
+        <h2 className="m-0">Used by</h2>
+        {uses.length === 0 && <p className="m-0 text-muted">No ingestion or transformation.</p>}
+        <ul className="m-0 flex list-none flex-col gap-1.5 p-0 empty:hidden">
+          {uses.map((use) => (
+            <li key={use.name}>
+              <UseLink use={use} />
+            </li>
+          ))}
+        </ul>
+      </section>
       {deleting && (
         <DeleteDialog
           submit="Delete connection"

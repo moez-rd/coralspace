@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Icon } from "#/components/Icon";
 import { ListPage } from "#/components/ListPage";
+import { loadUses, UseLink, useUses } from "#/components/UsedBy";
 import { Badge } from "#/components/ui/Badge";
 import { EmptyState } from "#/components/ui/EmptyState";
 import { connectionsQuery } from "#/lib/api.ts";
@@ -11,13 +12,15 @@ import { useProject } from "#/lib/project.ts";
 import { buttonStyles } from "#/lib/styles";
 
 export const Route = createFileRoute("/_app/p/$project/connections/")({
-  loader: ({ context, params }) => context.queryClient.fetchQuery(connectionsQuery(params.project)),
+  loader: ({ context: { queryClient }, params: { project } }) =>
+    Promise.all([queryClient.fetchQuery(connectionsQuery(project)), loadUses(queryClient, project)]),
   component: ConnectionList,
 });
 
 function ConnectionList() {
   const project = useProject();
   const { data: connections } = useSuspenseQuery(connectionsQuery(project.name));
+  const usesOf = useUses();
   const add = project.role === "owner" && (
     <Link
       to="/p/$project/connections/new-connection"
@@ -56,6 +59,20 @@ function ConnectionList() {
           cell: ({ kind }) => <Badge tone="neutral">{kind}</Badge>,
         },
         { header: "Address", sortValue: addressOf, cell: addressOf },
+        {
+          header: "Used by",
+          cell: ({ name }) => {
+            const uses = usesOf(name);
+            if (uses.length === 0) return <span className="text-muted">nothing</span>;
+            return (
+              <span className="flex flex-wrap gap-x-3">
+                {uses.map((use) => (
+                  <UseLink key={use.name} use={use} />
+                ))}
+              </span>
+            );
+          },
+        },
         {
           header: "Changed",
           sortValue: (connection) => Date.parse(connection.changedAt),

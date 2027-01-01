@@ -31,6 +31,17 @@ export const TARGETS = {
   },
 } as const;
 
+export interface Use {
+  kind: TargetKind;
+  name: string;
+}
+
+export function usesOf(connection: string, targets: Record<TargetKind, Pick<Target, "name" | "connection">[]>): Use[] {
+  return (["ingestion", "transformation"] as const).flatMap((kind) =>
+    targets[kind].filter((target) => target.connection === connection).map(({ name }) => ({ kind, name })),
+  );
+}
+
 /** Where a new one writes to, when the page before its form says so. */
 export interface Destination {
   catalog?: string;
